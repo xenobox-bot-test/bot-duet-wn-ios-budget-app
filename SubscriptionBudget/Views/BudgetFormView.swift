@@ -9,6 +9,7 @@ struct BudgetFormView: View {
     @State private var currency: Currency
     @State private var rewritesHistory = false
     @State private var errorMessage: String?
+    @State private var averages: [AverageSpending] = []
 
     private let category: SpendingCategory
     private let hasLimit: Bool
@@ -33,6 +34,9 @@ struct BudgetFormView: View {
                     Picker("통화", selection: $currency) {
                         ForEach(Currency.allCases, id: \.self) { Text($0.rawValue) }
                     }
+                    if let average = averages.first(where: { $0.money.currency == currency }) {
+                        averageRow(average)
+                    }
                 }
                 HistoryRewriteSection(
                     rewritesHistory: $rewritesHistory,
@@ -55,6 +59,7 @@ struct BudgetFormView: View {
                         .foregroundStyle(Color.warning)
                 }
             }
+            .onAppear(perform: loadAverages)
             .navigationTitle("\(category.displayName) 예산")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -66,6 +71,26 @@ struct BudgetFormView: View {
                 }
             }
         }
+    }
+
+    private func averageRow(_ average: AverageSpending) -> some View {
+        Button {
+            amountText = AmountParser.editableText(for: average.money, locale: locale)
+        } label: {
+            AdaptiveRow {
+                Text(average.monthCount == 1 ? "지난달에 쓴 돈" : "최근 \(average.monthCount)개월 평균")
+            } trailing: {
+                Text(average.money.formatted(locale: locale))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("한도 칸에 이 금액을 넣어요")
+    }
+
+    private func loadAverages() {
+        let store = BudgetStore(context: modelContext)
+        averages = (try? store.averageSpending(for: category, calendar: calendar)) ?? []
     }
 
     private func save() {

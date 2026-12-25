@@ -106,6 +106,51 @@ final class BudgetForecastTests: XCTestCase {
         XCTAssertEqual(summary.categories(at: .exceeded).map(\.budget), [forecast])
     }
 
+    func testAverageCoversTheThreeMonthsBeforeThisOne() throws {
+        try spend(1_000, on: date(2026, 8, 31))
+        try spend(3_000, on: date(2026, 9, 1))
+        try spend(7_001, on: date(2026, 11, 30))
+        try spend(50_000, on: date(2026, 12, 1))
+        try spend(50_000, on: date(2026, 11, 2), in: .transport)
+
+        let averages = try averages()
+        XCTAssertEqual(averages.map(\.money), [won(3_333)])
+        XCTAssertEqual(averages.map(\.monthCount), [3])
+    }
+
+    func testAverageStartsWithTheFirstMonthThatHasSpending() throws {
+        XCTAssertTrue(try averages().isEmpty)
+        try spend(4_000, on: date(2026, 11, 10))
+        XCTAssertEqual(try averages().map(\.monthCount), [1])
+        XCTAssertEqual(try averages().map(\.money), [won(4_000)])
+        try spend(2_000, on: date(2026, 10, 10))
+        XCTAssertEqual(try averages().map(\.monthCount), [2])
+        XCTAssertEqual(try averages().map(\.money), [won(3_000)])
+    }
+
+    func testAverageCountsSubscriptionsAndKeepsCurrenciesApart() throws {
+        container.mainContext.insert(
+            RecurringSubscription(
+                name: "Meal",
+                money: Money(minorUnits: 900, currency: .usd),
+                billingCycle: .monthly,
+                startedAt: try date(2026, 10, 5),
+                nextRenewalAt: try date(2026, 12, 5),
+                category: .food,
+                timeZone: calendar.timeZone
+            )
+        )
+        try spend(6_000, on: date(2026, 9, 5))
+
+        let averages = try averages()
+        XCTAssertEqual(averages.map(\.money), [won(2_000), Money(minorUnits: 900, currency: .usd)])
+        XCTAssertEqual(averages.map(\.monthCount), [3, 2])
+    }
+
+    private func averages() throws -> [AverageSpending] {
+        try store.averageSpending(for: .food, before: date(2026, 12, 25), calendar: calendar)
+    }
+
     private func forecast(
         _ amount: Int,
         on day: Date? = nil,

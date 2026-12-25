@@ -84,6 +84,8 @@ final class ScreenAuditTests: XCTestCase {
         try check("budgets", titled: "카테고리 예산")
         open("식비")
         try check("budget form", titled: "식비 예산")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "₩600,000")).firstMatch.tap()
+        XCTAssertEqual(app.textFields["월 한도"].value as? String, "600000")
         app.navigationBars.buttons["취소"].tap()
 
         app.tabBars.buttons["구독"].tap()
