@@ -14,16 +14,15 @@ struct MonthSection<Element>: Identifiable {
         let dated = elements
             .map { (date: date($0), element: $0) }
             .sorted { $0.date > $1.date }
-        var months: [(interval: DateInterval, elements: [Element])] = []
+        var starts: [Date] = []
+        var months: [[Element]] = []
         for (date, element) in dated {
-            if let last = months.last, date >= last.interval.start {
-                months[months.count - 1].elements.append(element)
-            } else {
-                let interval = calendar.dateInterval(of: .month, for: date)
-                    ?? DateInterval(start: date, duration: 0)
-                months.append((interval, [element]))
+            if starts.last.map({ date < $0 }) ?? true {
+                starts.append(calendar.dateInterval(of: .month, for: date)?.start ?? date)
+                months.append([])
             }
+            months[months.count - 1].append(element)
         }
-        return months.map { MonthSection(month: $0.interval.start, elements: $0.elements) }
+        return zip(starts, months).map { MonthSection(month: $0, elements: $1) }
     }
 }
