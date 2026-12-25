@@ -15,6 +15,7 @@ final class RecurringSubscription {
     var pausedAt: Date?
     var pauses: [PausePeriod] = []
     var pastTerms: [PastTerms] = []
+    var pastCategories: [PastCategory] = []
 
     init(
         id: UUID = UUID(),
@@ -104,11 +105,11 @@ final class RecurringSubscription {
     }
 
     private func keepCurrentTerms(beforeMonthOf date: Date, calendar: Calendar) {
-        let month = MonthIndex.of(date, calendar: calendar)
-        guard
-            MonthIndex.of(startedAt, calendar: calendar) < month,
-            pastTerms.last.map({ $0.endsBeforeMonth < month }) ?? true
-        else { return }
+        guard let month = historyMonth(
+            for: date,
+            after: pastTerms.last?.endsBeforeMonth,
+            calendar: calendar
+        ) else { return }
         pastTerms.append(
             PastTerms(
                 amountMinorUnits: amountMinorUnits,
@@ -118,6 +119,31 @@ final class RecurringSubscription {
                 endsBeforeMonth: month
             )
         )
+    }
+
+    func setCategory(
+        _ category: SpendingCategory,
+        at date: Date,
+        calendar: Calendar,
+        rewritingHistory: Bool
+    ) {
+        if rewritingHistory {
+            pastCategories = []
+        } else if category.rawValue != categoryCode,
+            let month = historyMonth(
+                for: date,
+                after: pastCategories.last?.endsBeforeMonth,
+                calendar: calendar
+            ) {
+            pastCategories.append(PastCategory(categoryCode: categoryCode, endsBeforeMonth: month))
+        }
+        categoryCode = category.rawValue
+    }
+
+    private func historyMonth(for date: Date, after lastMonth: Int?, calendar: Calendar) -> Int? {
+        let month = MonthIndex.of(date, calendar: calendar)
+        let firstMonth = lastMonth ?? MonthIndex.of(startedAt, calendar: calendar)
+        return firstMonth < month ? month : nil
     }
 
     func planned() throws -> PlannedSubscription {
@@ -139,7 +165,8 @@ final class RecurringSubscription {
                     schedule: schedule(cycle: charge.cycle, nextRenewalAt: terms.nextRenewalAt),
                     endsBeforeMonth: terms.endsBeforeMonth
                 )
-            }
+            },
+            pastCategories: pastCategories
         )
     }
 
