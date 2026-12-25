@@ -4,7 +4,6 @@ import SwiftUI
 struct SpendingTrendView: View {
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var chosenCurrency: Currency?
     @State private var chosenMonth: Date?
 
@@ -22,11 +21,6 @@ struct SpendingTrendView: View {
                 details(of: month, in: currency)
             }
             chart(in: currency)
-            if dynamicTypeSize.isAccessibilitySize {
-                ForEach(trend.months.filter { $0.id != selectedMonth?.id }) { month in
-                    details(of: month, in: currency)
-                }
-            }
         }
     }
 

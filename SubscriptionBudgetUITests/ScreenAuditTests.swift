@@ -6,10 +6,18 @@ final class ScreenAuditTests: XCTestCase {
         case largest
     }
 
-    private struct VisibleText {
+    private struct VisibleText: CustomStringConvertible {
         let label: String
         let frame: CGRect
         let visibleFrame: CGRect
+
+        var isCutAtTheTop: Bool {
+            !visibleFrame.isEmpty && visibleFrame.minY > frame.minY
+        }
+
+        var description: String {
+            "\(label.prefix(20)) \(Int(frame.minY))-\(Int(frame.maxY)), seen \(Int(visibleFrame.height))"
+        }
     }
 
     private struct NotSettled: Error {
@@ -119,6 +127,21 @@ final class ScreenAuditTests: XCTestCase {
             app.swipeUp()
         }
         XCTAssertTrue(element.exists && element.isHittable, element.debugDescription)
+        moveCutLineOffTheTop()
+    }
+
+    private func moveCutLineOffTheTop() {
+        for _ in 0..<5 {
+            guard let line = (try? allTexts())?.first(where: \.isCutAtTheTop) else { return }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            let distance = line.frame.height - line.visibleFrame.height + 20
+            start.press(
+                forDuration: 0.1,
+                thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+                withVelocity: .slow,
+                thenHoldForDuration: 0.2
+            )
+        }
     }
 
     private func open(_ name: String) {
@@ -144,15 +167,27 @@ final class ScreenAuditTests: XCTestCase {
         case .standard: [.hitRegion, .sufficientElementDescription, .trait, .elementDetection]
         case .largest: .textClipped
         }
+        let cut = try cutTexts()
         try app.performAccessibilityAudit(for: types) { issue in
             if issue.auditType == .textClipped, issue.element?.elementType == .searchField { return true }
-            let element = issue.element.map { "'\($0.label)' \($0.frame)" } ?? "no element among \(texts)"
+            let element = issue.element.map { "'\($0.label)' \($0.frame)" } ?? "no element among \(texts), cut: \(cut)"
             self.findings.append("\(screen): \(issue.compactDescription) \(element)")
             return true
         }
     }
 
     private func visibleTexts() throws -> [VisibleText] {
+        try allTexts().filter {
+            !$0.visibleFrame.isEmpty
+                && $0.visibleFrame.height >= min($0.frame.height, Self.smallestVisibleHeight)
+        }
+    }
+
+    private func cutTexts() throws -> [VisibleText] {
+        try allTexts().filter { $0.visibleFrame.height < $0.frame.height }
+    }
+
+    private func allTexts() throws -> [VisibleText] {
         let root = try app.snapshot()
         var top = root.frame.minY, bottom = root.frame.maxY
         var texts: [XCUIElementSnapshot] = []
@@ -187,10 +222,8 @@ final class ScreenAuditTests: XCTestCase {
         _ = collect(root)
         let window = root.frame
         let content = CGRect(x: window.minX, y: top, width: window.width, height: bottom - top)
-        return texts.compactMap { text in
-            let visible = text.frame.intersection(content)
-            guard visible.height >= min(text.frame.height, Self.smallestVisibleHeight) else { return nil }
-            return VisibleText(label: text.label, frame: text.frame, visibleFrame: visible)
+        return texts.map {
+            VisibleText(label: $0.label, frame: $0.frame, visibleFrame: $0.frame.intersection(content))
         }
     }
 
