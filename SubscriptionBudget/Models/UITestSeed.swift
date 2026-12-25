@@ -26,10 +26,10 @@ enum UITestSeed {
         ProcessInfo.processInfo.environment["UITEST_DARK_MODE"] == nil ? nil : .dark
     }
 
-    static func importFile() -> URL? {
+    static func importFile(for kind: CSVImportKind) -> URL? {
         let url = URL.temporaryDirectory.appending(path: "import.csv")
         guard
-            let text = ProcessInfo.processInfo.environment["UITEST_IMPORT_CSV"],
+            let text = ProcessInfo.processInfo.environment[kind.testVariable],
             (try? Data(text.utf8).write(to: url)) != nil
         else { return nil }
         return url

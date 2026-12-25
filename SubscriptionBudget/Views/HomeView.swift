@@ -48,6 +48,8 @@ struct HomeView: View {
     @State private var filter = RecordFilter()
     @State private var editor: Editor?
     @State private var deletion: Deletion?
+    @State private var isChoosingFile = false
+    @State private var preview: ImportPreview<SubscriptionRecord>?
     @State private var errorMessage: String?
 
     var body: some View {
@@ -93,9 +95,14 @@ struct HomeView: View {
             )
             .toolbar {
                 FilterMenu(filter: $filter, showsActivity: true)
-                if let file = exportFile {
-                    ShareLink(item: file, preview: SharePreview(file.name)) {
-                        Label("CSV 내보내기", systemImage: "square.and.arrow.up")
+                Menu("CSV 파일", systemImage: "doc.text") {
+                    if let file = exportFile {
+                        ShareLink(item: file, preview: SharePreview(file.name)) {
+                            Label("CSV 내보내기", systemImage: "square.and.arrow.up")
+                        }
+                    }
+                    Button("CSV 가져오기", systemImage: "square.and.arrow.down") {
+                        isChoosingFile = true
                     }
                 }
                 Button("추가", systemImage: "plus") {
@@ -109,6 +116,16 @@ struct HomeView: View {
                 case .edit(let draft, let subscription):
                     SubscriptionFormView(draft: draft, subscription: subscription)
                 }
+            }
+            .csvImporter(.subscriptions, isPresented: $isChoosingFile, errorMessage: $errorMessage) { url in
+                let file = try await ImportSource.read(url) { [calendar] in
+                    try SubscriptionImport($0, calendar: calendar)
+                }
+                let plan = try SubscriptionStore(context: modelContext).plan(for: file, calendar: calendar)
+                preview = ImportPreview(file: file, plan: plan)
+            }
+            .sheet(item: $preview) {
+                SubscriptionImportView(file: $0.file, plan: $0.plan)
             }
             .alert(
                 deletion.map { "\($0.name) 구독을 삭제할까요?" } ?? "",
