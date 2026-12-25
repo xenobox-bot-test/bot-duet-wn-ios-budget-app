@@ -109,11 +109,12 @@ struct ExpenseListView: View {
     }
 
     private func header(_ section: MonthSection<Expense>) -> some View {
-        HStack {
+        AdaptiveRow {
             Text(section.month, format: .dateTime.year().month())
-            Spacer()
+        } trailing: {
             Text(total(section))
         }
+        .foregroundStyle(Color.supporting)
     }
 
     private func total(_ section: MonthSection<Expense>) -> String {

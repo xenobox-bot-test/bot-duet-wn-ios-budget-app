@@ -2,27 +2,27 @@ import SwiftUI
 
 struct SubscriptionRow: View {
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let subscription: RecurringSubscription
     let renewalDate: Date
 
     var body: some View {
-        HStack {
+        AdaptiveRow {
             VStack(alignment: .leading) {
                 Text(subscription.name)
                 Text(renewalDate, format: .dateTime.year().month().day())
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.supporting)
             }
-            Spacer()
-            VStack(alignment: .trailing) {
+        } trailing: {
+            VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing) {
                 Text(amount)
                 Text(subscription.isActive ? cycle : "중지됨")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.supporting)
             }
         }
         .contentShape(Rectangle())
-        .opacity(subscription.isActive ? 1 : 0.5)
     }
 
     private var amount: String {

@@ -6,7 +6,7 @@ struct ExpenseRow: View {
     let expense: Expense
 
     var body: some View {
-        HStack {
+        AdaptiveRow {
             VStack(alignment: .leading) {
                 Text(expense.title)
                 HStack {
@@ -14,9 +14,9 @@ struct ExpenseRow: View {
                     Text(expense.spentDate(in: calendar), format: .dateTime.month().day())
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.supporting)
             }
-            Spacer()
+        } trailing: {
             Text((try? expense.money().formatted(locale: locale)) ?? "금액 확인 필요")
         }
         .contentShape(Rectangle())

@@ -6,17 +6,19 @@ struct CategorySummaryRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(summary.category.displayName)
-                if let level = summary.budget?.level, let title = level.badgeTitle {
-                    Text(title)
-                        .font(.caption.bold())
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .foregroundStyle(.white)
-                        .background(level.tint, in: .capsule)
+            AdaptiveRow {
+                HStack {
+                    Text(summary.category.displayName)
+                    if let level = summary.budget?.level, let badge = level.badge {
+                        Text(badge.title)
+                            .font(.caption.bold())
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .foregroundStyle(badge.colors.text)
+                            .background(badge.colors.background, in: .capsule)
+                    }
                 }
-                Spacer()
+            } trailing: {
                 Text(summary.totals.formattedList(locale: locale))
             }
             if let budget = summary.budget {
@@ -24,11 +26,11 @@ struct CategorySummaryRow: View {
                     .tint(budget.level.tint)
                 Text(detail(budget))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.supporting)
                 if !budget.untracked.isEmpty {
                     Text("예산에 넣지 않은 다른 통화: \(budget.untracked.formattedList(locale: locale))")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.supporting)
                 }
             }
         }
@@ -45,11 +47,11 @@ struct CategorySummaryRow: View {
 }
 
 private extension BudgetLevel {
-    var badgeTitle: String? {
+    var badge: (title: String, colors: BadgeColors)? {
         switch self {
         case .within: nil
-        case .near: "한도 임박"
-        case .exceeded: "초과"
+        case .near: ("한도 임박", .near)
+        case .exceeded: ("초과", .exceeded)
         }
     }
 

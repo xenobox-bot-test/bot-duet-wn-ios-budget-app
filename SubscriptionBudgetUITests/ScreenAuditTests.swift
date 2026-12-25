@@ -39,6 +39,7 @@ final class ScreenAuditTests: XCTestCase {
         if variant == "largest text" {
             app.swipeUp()
             try audit("summary scrolled", variant)
+            assertAmountsStayOnOneLine("summary")
             app.swipeDown()
         }
 
@@ -54,6 +55,7 @@ final class ScreenAuditTests: XCTestCase {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Music")).firstMatch
         XCTAssertTrue(row.appears(within: 10))
         try audit("subscriptions", variant)
+        if variant == "largest text" { assertAmountsStayOnOneLine("subscriptions") }
         row.tap()
         XCTAssertTrue(app.navigationBars["구독 편집"].appears(within: 10))
         try audit("subscription form", variant)
@@ -62,6 +64,7 @@ final class ScreenAuditTests: XCTestCase {
         app.tabBars.buttons["지출"].tap()
         XCTAssertTrue(app.navigationBars["지출"].appears(within: 10))
         try audit("expenses", variant)
+        if variant == "largest text" { assertAmountsStayOnOneLine("expenses") }
 
         app.tabBars.buttons["월별"].tap()
         XCTAssertTrue(app.navigationBars["월별 고정 지출"].appears(within: 10))
@@ -69,11 +72,29 @@ final class ScreenAuditTests: XCTestCase {
         app.buttons["캘린더"].tap()
         try audit("calendar", variant)
         if variant == "largest text" {
+            assertDaysStayOnOneLine()
             app.swipeUp()
             try audit("calendar scrolled", variant)
         }
 
         XCTAssertTrue(findings.isEmpty, "\n" + findings.joined(separator: "\n"))
+    }
+
+    private func assertAmountsStayOnOneLine(_ screen: String) {
+        let lineHeight = 64.0
+        for text in app.staticTexts.allElementsBoundByIndex
+        where text.label.hasPrefix("₩") && !text.label.contains("+") && text.frame.height > lineHeight * 1.5 {
+            findings.append("[largest text] \(screen): '\(text.label)' is broken into lines \(text.frame)")
+        }
+    }
+
+    private func assertDaysStayOnOneLine() {
+        let days = app.buttons.matching(NSPredicate(format: "value BEGINSWITH %@", "결제"))
+        let short = days.element(boundBy: 4).frame.height
+        let long = days.element(boundBy: 24).frame.height
+        if short == 0 || abs(long - short) > 1 {
+            findings.append("[largest text] calendar: day heights \(short) and \(long)")
+        }
     }
 
     private func audit(_ screen: String, _ variant: String) throws {

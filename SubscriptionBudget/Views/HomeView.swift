@@ -59,12 +59,12 @@ struct HomeView: View {
                 Section("구독") {
                     if subscriptions.isEmpty {
                         Text("등록된 구독이 없어요")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.supporting)
                     }
                     let renewals = sortedRenewals
                     if !subscriptions.isEmpty && renewals.isEmpty {
                         Text("조건에 맞는 구독이 없어요")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.supporting)
                     }
                     ForEach(renewals) { renewal in
                         Button {
@@ -172,7 +172,7 @@ struct HomeView: View {
             }
         case .failure:
             Text("합계를 계산할 수 없어요")
-                .foregroundStyle(.red)
+                .foregroundStyle(Color.warning)
         }
     }
 

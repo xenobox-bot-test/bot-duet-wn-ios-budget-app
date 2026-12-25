@@ -56,7 +56,7 @@ struct BudgetFormView: View {
                 }
                 if let errorMessage {
                     Text(errorMessage)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.warning)
                 }
             }
             .navigationTitle("\(category.displayName) 예산")

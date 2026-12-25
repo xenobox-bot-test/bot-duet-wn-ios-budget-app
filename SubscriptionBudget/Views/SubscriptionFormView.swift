@@ -52,7 +52,7 @@ struct SubscriptionFormView: View {
                 }
                 if let errorMessage {
                     Text(errorMessage)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.warning)
                 }
             }
             .onChange(of: draft.startedAt, suggestRenewal)
