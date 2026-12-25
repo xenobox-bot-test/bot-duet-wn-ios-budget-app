@@ -11,6 +11,10 @@ final class ScreenAuditTests: XCTestCase {
         let frame: CGRect
         let visibleFrame: CGRect
 
+        var isCutAtTheTop: Bool {
+            !visibleFrame.isEmpty && visibleFrame.minY > frame.minY
+        }
+
         var description: String {
             "\(label.prefix(20)) \(Int(frame.minY))-\(Int(frame.maxY)), seen \(Int(visibleFrame.height))"
         }
@@ -123,6 +127,21 @@ final class ScreenAuditTests: XCTestCase {
             app.swipeUp()
         }
         XCTAssertTrue(element.exists && element.isHittable, element.debugDescription)
+        moveCutLineOffTheTop()
+    }
+
+    private func moveCutLineOffTheTop() {
+        for _ in 0..<5 {
+            guard let line = (try? allTexts())?.first(where: \.isCutAtTheTop) else { return }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            let distance = line.frame.height - line.visibleFrame.height + 20
+            start.press(
+                forDuration: 0.1,
+                thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+                withVelocity: .slow,
+                thenHoldForDuration: 0.2
+            )
+        }
     }
 
     private func open(_ name: String) {
