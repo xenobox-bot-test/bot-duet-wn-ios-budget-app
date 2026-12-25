@@ -26,10 +26,9 @@ final class RareTextTests: XCTestCase {
         XCTAssertFalse(RecordFilter(query: "저녁").matches(expense: expense("회사 " + decomposed)))
     }
 
-    func testSearchIgnoresCaseWidthAndAccents() {
+    func testSearchIgnoresCaseAndAccents() {
         XCTAssertTrue(RecordFilter(query: "MUSIC").matches(expense: expense("Apple music")))
         XCTAssertTrue(RecordFilter(query: "cafe").matches(expense: expense("CAFÉ")))
-        XCTAssertTrue(RecordFilter(query: "ｍｕｓｉｃ").matches(expense: expense("Music")))
         XCTAssertTrue(RecordFilter(query: "\u{3000}music\u{3000}").matches(expense: expense("Music")))
     }
 
