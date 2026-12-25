@@ -7,6 +7,7 @@ struct ExpenseFormView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @State private var draft: ExpenseDraft
+    @State private var frequentExpenses: [FrequentExpense] = []
     @State private var forecast: BudgetStatus?
     @State private var errorMessage: String?
 
@@ -20,6 +21,14 @@ struct ExpenseFormView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if draft.isUntouched, !frequentExpenses.isEmpty {
+                    Section {
+                        ForEach(frequentExpenses, content: frequentRow)
+                    } header: {
+                        Text("자주 쓰는 지출")
+                            .foregroundStyle(Color.supporting)
+                    }
+                }
                 TextField("내용", text: $draft.title)
                 TextField("금액", text: $draft.amountText)
                     .keyboardType(draft.currency.fractionDigits == 0 ? .numberPad : .decimalPad)
@@ -39,6 +48,7 @@ struct ExpenseFormView: View {
                         .foregroundStyle(Color.warning)
                 }
             }
+            .onAppear(perform: loadFrequentExpenses)
             .onChange(of: draft, initial: true) { updateForecast() }
             .navigationTitle(expense == nil ? "지출 추가" : "지출 편집")
             .navigationBarTitleDisplayMode(.inline)
@@ -51,6 +61,31 @@ struct ExpenseFormView: View {
                 }
             }
         }
+    }
+
+    private func frequentRow(_ frequent: FrequentExpense) -> some View {
+        Button {
+            draft.fill(from: frequent, locale: locale)
+        } label: {
+            AdaptiveRow {
+                VStack(alignment: .leading) {
+                    Text(frequent.latest.title)
+                    Text(frequent.latest.category.displayName)
+                        .font(.caption)
+                        .foregroundStyle(Color.supporting)
+                }
+            } trailing: {
+                Text(frequent.latest.money.formatted(locale: locale))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("입력 칸을 채워요. 저장하기 전에 고칠 수 있어요")
+    }
+
+    private func loadFrequentExpenses() {
+        guard expense == nil else { return }
+        frequentExpenses = (try? ExpenseStore(context: modelContext).frequentExpenses(calendar: calendar)) ?? []
     }
 
     private func updateForecast() {
