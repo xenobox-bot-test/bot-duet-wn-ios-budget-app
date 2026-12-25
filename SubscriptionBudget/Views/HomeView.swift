@@ -25,6 +25,7 @@ struct HomeView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Query private var subscriptions: [RecurringSubscription]
+    @State private var filter = RecordFilter()
     @State private var editor: Editor?
     @State private var errorMessage: String?
 
@@ -40,6 +41,10 @@ struct HomeView: View {
                             .foregroundStyle(.secondary)
                     }
                     let renewals = sortedRenewals
+                    if !subscriptions.isEmpty && renewals.isEmpty {
+                        Text("조건에 맞는 구독이 없어요")
+                            .foregroundStyle(.secondary)
+                    }
                     ForEach(renewals) { renewal in
                         Button {
                             edit(renewal.subscription)
@@ -57,7 +62,9 @@ struct HomeView: View {
                 }
             }
             .navigationTitle("구독 가계부")
+            .searchable(text: $filter.query, prompt: "구독 이름")
             .toolbar {
+                FilterMenu(filter: $filter, showsActivity: true)
                 if let file = exportFile {
                     ShareLink(item: file, preview: SharePreview(file.name)) {
                         Label("CSV 내보내기", systemImage: "square.and.arrow.up")
@@ -100,6 +107,7 @@ struct HomeView: View {
 
     private var sortedRenewals: [Renewal] {
         subscriptions
+            .filter { filter.matches(subscription: $0) }
             .map {
                 Renewal(
                     subscription: $0,

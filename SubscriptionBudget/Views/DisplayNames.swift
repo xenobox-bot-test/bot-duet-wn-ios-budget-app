@@ -41,3 +41,13 @@ extension ExpenseDraftError {
         }
     }
 }
+
+extension ActivityFilter {
+    var displayName: String {
+        switch self {
+        case .all: "전체"
+        case .active: "사용 중"
+        case .paused: "중지됨"
+        }
+    }
+}
