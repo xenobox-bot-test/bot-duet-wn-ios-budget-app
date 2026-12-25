@@ -99,7 +99,7 @@ final class ScreenAuditTests: XCTestCase {
             .hitRegion, .sufficientElementDescription, .elementDetection, .trait, .textClipped
         ]
         try app.performAccessibilityAudit(for: types) { issue in
-            if self.isKnownToFit(issue) { return true }
+            if issue.auditType == .textClipped, issue.element?.elementType == .searchField { return true }
             let element = issue.element.map { "'\($0.label)' \($0.frame)" } ?? "no element"
             self.findings.append("\(screen): \(issue.compactDescription) \(element)")
             return true
@@ -108,13 +108,6 @@ final class ScreenAuditTests: XCTestCase {
         attachment.name = screen
         attachment.lifetime = .keepAlways
         add(attachment)
-    }
-
-    private func isKnownToFit(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
-        guard issue.auditType == .textClipped, let element = issue.element else { return false }
-        return element.elementType == .searchField
-            || element.label.hasPrefix("예산을 넘었어요")
-            || element.label.hasPrefix("한도를 정하거나")
     }
 
     private func assertNoFindings() {

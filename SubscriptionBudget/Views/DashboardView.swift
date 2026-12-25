@@ -56,10 +56,11 @@ struct DashboardView: View {
     private func content(for summary: MonthlySummary) -> some View {
         if !summary.exceededCategories.isEmpty {
             Section {
-                Label {
-                    Text(exceededMessage(summary))
-                } icon: {
+                HStack(alignment: .firstTextBaseline) {
                     Image(systemName: "exclamationmark.triangle.fill")
+                        .accessibilityHidden(true)
+                    Text(exceededMessage(summary))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(Color.warning)
             }

@@ -42,6 +42,7 @@ struct BudgetFormView: View {
                             ? "지난달까지의 예산 초과도 지금 입력한 값으로 다시 계산해요."
                             : "한도를 정하거나 바꾸거나 없애면 이번 달부터 적용하고 지난달까지는 그대로 둬요."
                     )
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 if hasLimit {
                     Button("한도 없애기", role: .destructive) {
