@@ -13,6 +13,7 @@ final class RecurringSubscription {
     var categoryCode: String = "other"
     var isActive: Bool = true
     var pausedAt: Date?
+    var pauses: [PausePeriod] = []
 
     init(
         id: UUID = UUID(),
@@ -58,6 +59,15 @@ final class RecurringSubscription {
         isActive || pausedAt != nil
     }
 
+    func setActive(_ active: Bool, at date: Date) {
+        guard active != isActive else { return }
+        if active, let pausedAt {
+            pauses.append(PausePeriod(pausedAt: pausedAt, resumedAt: date))
+        }
+        pausedAt = active ? nil : date
+        isActive = active
+    }
+
     func planned() throws -> PlannedSubscription {
         let charge = try self.charge()
         return PlannedSubscription(
@@ -69,7 +79,8 @@ final class RecurringSubscription {
                 cycle: charge.cycle,
                 startedAt: startedAt,
                 nextRenewalAt: nextRenewalAt,
-                pausedAt: pausedAt
+                pausedAt: pausedAt,
+                pauses: pauses
             )
         )
     }

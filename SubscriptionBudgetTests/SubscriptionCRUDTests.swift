@@ -64,8 +64,25 @@ final class SubscriptionCRUDTests: XCTestCase {
         XCTAssertEqual(subscription.pausedAt, pausedOn)
         XCTAssertTrue(subscription.hasPayments)
 
-        try store.update(subscription, with: validValues(), at: pausedOn)
-        XCTAssertNil(subscription.pausedAt)
+        let resumedOn = pausedOn.addingTimeInterval(864_000)
+        try store.update(subscription, with: validValues(), at: resumedOn)
+        let saved = try XCTUnwrap(fetch(container).first)
+        XCTAssertTrue(saved.isActive)
+        XCTAssertNil(saved.pausedAt)
+        XCTAssertEqual(saved.pauses, [PausePeriod(pausedAt: pausedOn, resumedAt: resumedOn)])
+        XCTAssertEqual(try saved.planned().schedule.pauses, saved.pauses)
+    }
+
+    func testResumingWithUnknownPauseDateAddsNoPeriod() throws {
+        let container = try AppStore.openInMemory()
+        let store = SubscriptionStore(context: container.mainContext)
+        let subscription = try store.add(validValues())
+        subscription.isActive = false
+
+        try store.update(subscription, with: validValues(), at: today)
+
+        XCTAssertTrue(subscription.isActive)
+        XCTAssertTrue(subscription.pauses.isEmpty)
     }
 
     func testDeleteRemovesOnlySelectedSubscription() throws {

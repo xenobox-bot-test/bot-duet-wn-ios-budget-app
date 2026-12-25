@@ -40,6 +40,34 @@ final class StoreMigrationTests: XCTestCase {
         try assertMigratedStoreKeepsBudget()
     }
 
+    func testThirdStoreKeepsPauseDate() throws {
+        for schema in [Schema(versionedSchema: AppSchemaV3.self), Schema(AppSchemaV3.models)] {
+            let url = directory.appending(path: "\(UUID().uuidString).store")
+            try autoreleasepool {
+                let container = try ModelContainer(
+                    for: schema,
+                    configurations: ModelConfiguration(url: url)
+                )
+                let subscription = AppSchemaV3.RecurringSubscription(
+                    id: subscriptionIdentifier,
+                    name: "Cloud",
+                    amountMinorUnits: 9_999,
+                    startedAt: startedAt,
+                    nextRenewalAt: nextRenewalAt
+                )
+                subscription.isActive = false
+                subscription.pausedAt = nextRenewalAt
+                container.mainContext.insert(subscription)
+                try container.mainContext.save()
+            }
+            let container = try AppStore.open(at: url)
+            let subscriptions = try container.mainContext.fetch(FetchDescriptor<RecurringSubscription>())
+            XCTAssertEqual(subscriptions.map(\.id), [subscriptionIdentifier])
+            XCTAssertEqual(subscriptions.first?.pausedAt, nextRenewalAt)
+            XCTAssertEqual(subscriptions.first?.pauses, [])
+        }
+    }
+
     func testUnreadableStoreThrowsAndIsLeftUntouched() throws {
         let contents = Data("not a database".utf8)
         try contents.write(to: storeURL)

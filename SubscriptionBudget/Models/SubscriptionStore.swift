@@ -27,9 +27,7 @@ struct SubscriptionStore {
         with values: ValidSubscription,
         at date: Date = .now
     ) throws {
-        if subscription.isActive != values.isActive {
-            subscription.pausedAt = values.isActive ? nil : date
-        }
+        subscription.setActive(values.isActive, at: date)
         subscription.name = values.name
         subscription.amountMinorUnits = values.money.minorUnits
         subscription.currencyCode = values.money.currency.rawValue
@@ -37,7 +35,6 @@ struct SubscriptionStore {
         subscription.startedAt = values.startedAt
         subscription.nextRenewalAt = values.nextRenewalAt
         subscription.categoryCode = values.category.rawValue
-        subscription.isActive = values.isActive
         try context.saveOrRollback()
     }
 

@@ -122,6 +122,25 @@ final class RenewalScheduleTests: XCTestCase {
         )
     }
 
+    func testResumedScheduleSkipsOnlyPausedPayments() throws {
+        let schedule = RenewalSchedule(
+            cycle: .monthly,
+            startedAt: try date(2026, 1, 10),
+            nextRenewalAt: try date(2026, 2, 10),
+            pauses: [
+                PausePeriod(
+                    pausedAt: try date(2026, 2, 10).addingTimeInterval(3_600),
+                    resumedAt: try date(2026, 4, 10).addingTimeInterval(3_600)
+                ),
+                PausePeriod(pausedAt: try date(2026, 5, 20), resumedAt: try date(2026, 6, 20))
+            ]
+        )
+        let paidMonths = try (1...7).filter {
+            schedule.paymentDate(inMonthOf: try date(2026, $0, 1), calendar: calendar) != nil
+        }
+        XCTAssertEqual(paidMonths, [1, 2, 4, 5, 7])
+    }
+
     func testSuggestedRenewalStartsOneCycleAfterStart() throws {
         let today = try date(2027, 1, 31)
         XCTAssertEqual(try suggestion(start: today, cycle: .monthly, today: today), try date(2027, 2, 28))
