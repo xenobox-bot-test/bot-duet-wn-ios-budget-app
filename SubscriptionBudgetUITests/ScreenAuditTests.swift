@@ -25,9 +25,10 @@ final class ScreenAuditTests: XCTestCase {
         app.launchEnvironment["UITEST_STORE"] = "\(UUID().uuidString).store"
         app.launchEnvironment["UITEST_SAMPLE_RECORDS"] = "1"
         app.launchEnvironment["UITEST_IMPORT_CSV"] = """
-        date,title,category,amount,currency,note
-        2026-12-01,친구들과 함께 간 주말 저녁 식사,food,1234000,KRW,
-        2026-02-30,택시,transport,5000,KRW,
+        date,title,category,amount,currency,note,id
+        2026-12-01,친구들과 함께 간 주말 저녁 식사,food,1234000,KRW,,
+        2026-12-02,병원,health,1234000,KRW,,6F9619FF-8B86-D011-B42D-00C04FC964FF
+        2026-02-30,택시,transport,5000,KRW,,
         """
     }
 

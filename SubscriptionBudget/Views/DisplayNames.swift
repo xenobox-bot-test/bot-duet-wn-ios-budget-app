@@ -63,7 +63,7 @@ extension ActivityFilter {
     }
 }
 
-extension ExpenseImportProblem {
+extension ImportProblem {
     var message: String {
         switch self {
         case .tooManyFields: "칸이 첫 줄보다 많아요. 쉼표가 든 글은 따옴표로 묶어 주세요"
@@ -80,16 +80,16 @@ extension ExpenseImportProblem {
     }
 }
 
-enum ExpenseImportFailure {
+enum ImportFailure {
     static func message(for error: Error) -> String {
         switch error {
         case CSVError.notUTF8:
             "글자를 읽을 수 없어요. 파일을 CSV UTF-8 형식으로 저장해 주세요."
         case CSVError.unclosedQuote(let row):
             "\(row)행에서 연 따옴표가 닫히지 않아 읽을 수 없어요."
-        case ExpenseImportError.missingColumns(let names):
-            "지출 파일이 아니에요. 첫 줄에 \(names.joined(separator: ", ")) 칸이 있어야 해요."
-        case ExpenseImportError.tooLarge:
+        case ImportError.missingColumns(let names):
+            "이 화면에서 내보낸 파일이 아니에요. 첫 줄에 \(names.joined(separator: ", ")) 칸이 있어야 해요."
+        case ImportError.tooLarge:
             "10MB보다 큰 파일은 가져올 수 없어요."
         default:
             "파일을 읽지 못했어요."

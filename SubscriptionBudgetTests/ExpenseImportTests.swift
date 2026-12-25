@@ -36,12 +36,12 @@ final class ExpenseImportTests: XCTestCase {
         let file = try importFile(header + coffee + coffee + "2026-12-02,책,other,9.99,USD,선물\r\n")
 
         XCTAssertEqual(try store.addNewRows(in: file, calendar: calendar), 3)
-        XCTAssertEqual(try store.newRows(in: file, calendar: calendar), [])
+        XCTAssertEqual(try store.plan(for: file, calendar: calendar).newRows, [])
         XCTAssertEqual(try store.addNewRows(in: file, calendar: calendar), 0)
         XCTAssertEqual(try fetch(container).count, 3)
 
         let more = try importFile(header + coffee + coffee + coffee)
-        XCTAssertEqual(try store.newRows(in: more, calendar: calendar).map(\.id), [4])
+        XCTAssertEqual(try store.plan(for: more, calendar: calendar).newRows.map(\.id), [4])
     }
 
     func testOwnExportAddsNothingInAnyTimeZone() throws {
@@ -51,11 +51,73 @@ final class ExpenseImportTests: XCTestCase {
             calendar = try calendar(in: zone)
             let file = try importFile(exported(from: container))
             XCTAssertEqual(
-                try ExpenseStore(context: container.mainContext).newRows(in: file, calendar: calendar),
+                try ExpenseStore(context: container.mainContext).plan(for: file, calendar: calendar).newRows,
                 [],
                 zone
             )
         }
+    }
+
+    func testExpenseEditedAfterExportIsKeptAndShown() throws {
+        let container = try AppStore.openInMemory()
+        let store = ExpenseStore(context: container.mainContext)
+        let edited = try store.add(values("점심", 9_000), calendar: calendar)
+        try store.add(values("커피", 4_500), calendar: calendar)
+        let file = try importFile(exported(from: container))
+        let current = try values("점심", 9_500, note: "팁 포함")
+        try store.update(edited, with: current, calendar: calendar)
+
+        let plan = try store.plan(for: file, calendar: calendar)
+        XCTAssertEqual(plan.newRows, [])
+        XCTAssertEqual(plan.unchangedCount, 1)
+        XCTAssertEqual(plan.conflicts.map(\.recorded), [current])
+        XCTAssertEqual(plan.conflicts.map(\.row.values.money), [Money(minorUnits: 9_000, currency: .krw)])
+        XCTAssertEqual(try store.addNewRows(in: file, calendar: calendar), 0)
+        XCTAssertEqual(
+            try fetch(container).map { try $0.money().minorUnits }.sorted(),
+            [4_500, 9_500]
+        )
+    }
+
+    func testFilesWithoutIdentifiersMatchByContentOnly() throws {
+        let container = try AppStore.openInMemory()
+        let store = ExpenseStore(context: container.mainContext)
+        let old = try importFile(header + "2026-12-01,점심,food,9000,KRW,\r\n")
+        XCTAssertEqual(old.missingColumns, ["id"])
+        try store.addNewRows(in: old, calendar: calendar)
+        XCTAssertEqual(try store.plan(for: old, calendar: calendar).unchangedCount, 1)
+
+        try store.update(XCTUnwrap(fetchInMain(container).first), with: values("점심", 9_500), calendar: calendar)
+        XCTAssertEqual(try store.plan(for: old, calendar: calendar).newRows.map(\.id), [2])
+    }
+
+    func testRepeatedOrForeignIdentifiersNeverReplaceARecord() throws {
+        let container = try AppStore.openInMemory()
+        let store = ExpenseStore(context: container.mainContext)
+        let id = UUID().uuidString
+        let file = try importFile(
+            "date,title,category,amount,currency,note,id\r\n"
+                + "2026-12-01,첫째,food,1000,KRW,,\(id)\r\n"
+                + "2026-12-02,둘째,food,2000,KRW,,\(id.lowercased())\r\n"
+                + "2026-12-03,셋째,food,3000,KRW,,17\r\n"
+        )
+        XCTAssertEqual(try store.addNewRows(in: file, calendar: calendar), 3)
+        XCTAssertEqual(try fetch(container).map(\.title).sorted(), ["둘째", "셋째", "첫째"])
+        XCTAssertEqual(try store.plan(for: file, calendar: calendar).unchangedCount, 3)
+    }
+
+    func testUnreadableRecordWithTheSameIdentifierIsLeftAlone() throws {
+        let container = try AppStore.openInMemory()
+        let store = ExpenseStore(context: container.mainContext)
+        let expense = try store.add(values("점심", 9_000), calendar: calendar)
+        let file = try importFile(exported(from: container))
+        expense.currencyCode = "XXX"
+        try container.mainContext.save()
+
+        let plan = try store.plan(for: file, calendar: calendar)
+        XCTAssertEqual(plan.conflicts.map(\.recorded), [nil])
+        XCTAssertEqual(try store.addNewRows(in: file, calendar: calendar), 0)
+        XCTAssertEqual(try fetch(container).map(\.currencyCode), ["XXX"])
     }
 
     func testRejectedRowsKeepTheirSpreadsheetNumberAndReason() throws {
@@ -76,7 +138,7 @@ final class ExpenseImportTests: XCTestCase {
         )
         XCTAssertEqual(file.rows.map(\.id), [2])
         XCTAssertEqual(file.rows.first?.values.title, "두\n줄")
-        let expected: [(Int, ExpenseImportProblem)] = [
+        let expected: [(Int, ImportProblem)] = [
             (4, .invalidDate("2026-02-29")),
             (5, .invalidDate("12/25/2026")),
             (6, .emptyTitle),
@@ -131,12 +193,12 @@ final class ExpenseImportTests: XCTestCase {
     func testUnreadableFilesAreRefusedAsAWhole() throws {
         XCTAssertThrowsError(try importFile("name,amount\nMusic,1\n")) { error in
             XCTAssertEqual(
-                error as? ExpenseImportError,
+                error as? ImportError,
                 .missingColumns(["date", "title", "category", "currency", "note"])
             )
         }
         XCTAssertThrowsError(try importFile("")) { error in
-            XCTAssertEqual(error as? ExpenseImportError, .missingColumns(CSVExporter.expenseHeader))
+            XCTAssertEqual(error as? ImportError, .missingColumns(CSVExporter.expenseColumns))
         }
         XCTAssertThrowsError(try importFile(header + "a\n\"b,c\nd,e\n")) { error in
             XCTAssertEqual(error as? CSVError, .unclosedQuote(row: 3))
@@ -161,7 +223,7 @@ final class ExpenseImportTests: XCTestCase {
         let file = try importFile(header + (1...50).map { "2026-12-01,지출 \($0),food,1000,KRW,\n" }.joined())
         XCTAssertThrowsError(try store.addNewRows(in: file, calendar: calendar))
         XCTAssertFalse(readOnly.mainContext.hasChanges)
-        XCTAssertEqual(try store.newRows(in: file, calendar: calendar).count, 50)
+        XCTAssertEqual(try store.plan(for: file, calendar: calendar).newRows.count, 50)
         XCTAssertEqual(try fetch(first).map(\.title), ["원래 기록"])
     }
 
@@ -244,6 +306,10 @@ final class ExpenseImportTests: XCTestCase {
 
     private func importFile(_ text: String) throws -> ExpenseImport {
         try ExpenseImport(CSVDocument(parsing: Data(text.utf8)), calendar: calendar)
+    }
+
+    private func fetchInMain(_ container: ModelContainer) throws -> [Expense] {
+        try container.mainContext.fetch(FetchDescriptor<Expense>())
     }
 
     private func fetch(_ container: ModelContainer) throws -> [Expense] {

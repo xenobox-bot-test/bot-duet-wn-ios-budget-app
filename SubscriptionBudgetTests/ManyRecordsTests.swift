@@ -78,9 +78,9 @@ final class ManyRecordsTests: XCTestCase {
                 .data
             try measure("\(name) expense csv import") {
                 let file = try ExpenseImport(CSVDocument(parsing: csv), calendar: calendar)
-                let rows = try ExpenseStore(context: context).newRows(in: file, calendar: calendar)
+                let plan = try ExpenseStore(context: context).plan(for: file, calendar: calendar)
                 XCTAssertEqual(file.rows.count, expenses.count)
-                XCTAssertTrue(rows.isEmpty)
+                XCTAssertEqual(plan.unchangedCount, expenses.count)
             }
             try measure("\(name) subscription list") {
                 _ = subscriptions.map { $0.upcomingRenewal(onOrAfter: now, calendar: calendar) }.sorted()
