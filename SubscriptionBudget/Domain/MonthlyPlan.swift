@@ -1,23 +1,5 @@
 import Foundation
 
-struct RenewalSchedule: Equatable, Sendable {
-    let cycle: BillingCycle
-    let startedAt: Date
-    let nextRenewalAt: Date
-
-    func paymentDate(inMonthOf date: Date, calendar: Calendar) -> Date? {
-        guard
-            let targetMonth = calendar.dateInterval(of: .month, for: date)?.start,
-            let renewalMonth = calendar.dateInterval(of: .month, for: nextRenewalAt)?.start,
-            let offset = calendar.dateComponents([.month], from: renewalMonth, to: targetMonth).month,
-            offset.isMultiple(of: cycle.monthsPerCycle),
-            let payment = calendar.date(byAdding: .month, value: offset, to: nextRenewalAt),
-            payment >= calendar.startOfDay(for: startedAt)
-        else { return nil }
-        return calendar.startOfDay(for: payment)
-    }
-}
-
 struct PlannedPayment: Equatable, Identifiable, Sendable {
     let id: UUID
     let name: String

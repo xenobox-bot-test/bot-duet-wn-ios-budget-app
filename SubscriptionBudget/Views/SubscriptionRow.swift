@@ -3,12 +3,13 @@ import SwiftUI
 struct SubscriptionRow: View {
     @Environment(\.locale) private var locale
     let subscription: RecurringSubscription
+    let renewalDate: Date
 
     var body: some View {
         HStack {
             VStack(alignment: .leading) {
                 Text(subscription.name)
-                Text(subscription.nextRenewalAt, format: .dateTime.year().month().day())
+                Text(renewalDate, format: .dateTime.year().month().day())
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

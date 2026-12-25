@@ -18,7 +18,8 @@ struct SubscriptionDraft: Equatable {
 
     init(today: Date, calendar: Calendar) {
         startedAt = today
-        nextRenewalAt = calendar.date(byAdding: .month, value: 1, to: today) ?? today
+        nextRenewalAt = today
+        suggestRenewal(today: today, calendar: calendar)
     }
 
     init(subscription: RecurringSubscription, locale: Locale = .current) throws {
@@ -31,6 +32,15 @@ struct SubscriptionDraft: Equatable {
         nextRenewalAt = subscription.nextRenewalAt
         category = subscription.category
         isActive = subscription.isActive
+    }
+
+    mutating func suggestRenewal(today: Date, calendar: Calendar) {
+        nextRenewalAt = RenewalSchedule.suggestedRenewal(
+            startedAt: startedAt,
+            cycle: billingCycle,
+            today: today,
+            calendar: calendar
+        )
     }
 
     func validated(calendar: Calendar, locale: Locale = .current) throws -> ValidSubscription {

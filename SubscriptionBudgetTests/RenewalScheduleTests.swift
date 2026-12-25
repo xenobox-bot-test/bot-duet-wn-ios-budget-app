@@ -1,0 +1,135 @@
+import XCTest
+@testable import SubscriptionBudget
+
+final class RenewalScheduleTests: XCTestCase {
+    private var calendar: Calendar!
+
+    override func setUpWithError() throws {
+        calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
+    }
+
+    func testMonthEndBillingReturnsToDay31AfterShortMonth() throws {
+        let schedule = RenewalSchedule(
+            cycle: .monthly,
+            startedAt: try date(2027, 1, 31),
+            nextRenewalAt: try date(2027, 2, 28)
+        )
+        let dates = try [(2027, 2), (2027, 3), (2027, 4), (2028, 2)].map {
+            schedule.paymentDate(inMonthOf: try date($0.0, $0.1, 1), calendar: calendar)
+        }
+        XCTAssertEqual(
+            dates,
+            [
+                try date(2027, 2, 28),
+                try date(2027, 3, 31),
+                try date(2027, 4, 30),
+                try date(2028, 2, 29)
+            ]
+        )
+    }
+
+    func testLeapDayYearlyBillingUsesFebruaryEnd() throws {
+        let schedule = RenewalSchedule(
+            cycle: .yearly,
+            startedAt: try date(2024, 2, 29),
+            nextRenewalAt: try date(2025, 2, 28)
+        )
+        XCTAssertEqual(
+            schedule.nextPayment(onOrAfter: try date(2026, 3, 1), calendar: calendar),
+            try date(2027, 2, 28)
+        )
+        XCTAssertEqual(
+            schedule.nextPayment(onOrAfter: try date(2027, 3, 1), calendar: calendar),
+            try date(2028, 2, 29)
+        )
+    }
+
+    func testCenturyYearIsNotLeap() throws {
+        let schedule = RenewalSchedule(
+            cycle: .yearly,
+            startedAt: try date(2096, 2, 29),
+            nextRenewalAt: try date(2096, 2, 29)
+        )
+        XCTAssertEqual(
+            schedule.nextPayment(onOrAfter: try date(2099, 12, 1), calendar: calendar),
+            try date(2100, 2, 28)
+        )
+    }
+
+    func testExplicitRenewalDayOverridesStartDay() throws {
+        let schedule = RenewalSchedule(
+            cycle: .monthly,
+            startedAt: try date(2027, 1, 10),
+            nextRenewalAt: try date(2027, 2, 15)
+        )
+        XCTAssertEqual(
+            schedule.paymentDate(inMonthOf: try date(2027, 3, 1), calendar: calendar),
+            try date(2027, 3, 15)
+        )
+    }
+
+    func testNextPaymentIncludesTodayAndKeepsFutureRenewal() throws {
+        let schedule = RenewalSchedule(
+            cycle: .monthly,
+            startedAt: try date(2026, 10, 25),
+            nextRenewalAt: try date(2026, 11, 25)
+        )
+        let christmasEvening = try date(2026, 12, 25).addingTimeInterval(70_000)
+        XCTAssertEqual(
+            schedule.nextPayment(onOrAfter: christmasEvening, calendar: calendar),
+            try date(2026, 12, 25)
+        )
+        XCTAssertEqual(
+            schedule.nextPayment(onOrAfter: try date(2026, 12, 26), calendar: calendar),
+            try date(2027, 1, 25)
+        )
+        XCTAssertEqual(
+            schedule.nextPayment(onOrAfter: try date(2026, 9, 1), calendar: calendar),
+            try date(2026, 11, 25)
+        )
+    }
+
+    func testYearlyRollForwardStaysOnRenewalMonth() throws {
+        let schedule = RenewalSchedule(
+            cycle: .yearly,
+            startedAt: try date(2023, 6, 30),
+            nextRenewalAt: try date(2024, 6, 30)
+        )
+        XCTAssertEqual(
+            schedule.nextPayment(onOrAfter: try date(2026, 7, 1), calendar: calendar),
+            try date(2027, 6, 30)
+        )
+        XCTAssertEqual(
+            schedule.nextPayment(onOrAfter: try date(2026, 2, 1), calendar: calendar),
+            try date(2026, 6, 30)
+        )
+    }
+
+    func testSuggestedRenewalStartsOneCycleAfterStart() throws {
+        let today = try date(2027, 1, 31)
+        XCTAssertEqual(try suggestion(start: today, cycle: .monthly, today: today), try date(2027, 2, 28))
+        XCTAssertEqual(try suggestion(start: today, cycle: .yearly, today: today), try date(2028, 1, 31))
+    }
+
+    func testSuggestedRenewalForOldStartIsUpcoming() throws {
+        let start = try date(2024, 1, 31)
+        XCTAssertEqual(
+            try suggestion(start: start, cycle: .monthly, today: date(2027, 2, 1)),
+            try date(2027, 2, 28)
+        )
+    }
+
+    private func suggestion(start: Date, cycle: BillingCycle, today: Date) throws -> Date {
+        RenewalSchedule.suggestedRenewal(
+            startedAt: start,
+            cycle: cycle,
+            today: today,
+            calendar: calendar
+        )
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
+        try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: day)))
+    }
+}
