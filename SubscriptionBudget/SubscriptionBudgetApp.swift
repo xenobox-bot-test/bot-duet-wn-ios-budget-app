@@ -5,7 +5,7 @@ import SwiftUI
 struct SubscriptionBudgetApp: App {
     var body: some Scene {
         WindowGroup {
-            HomeView()
+            RootView()
         }
         .modelContainer(for: [Expense.self, RecurringSubscription.self])
     }

@@ -45,6 +45,14 @@ struct SpendingCalculator {
         }
     }
 
+    static func totalsByCurrency(of amounts: [Money]) throws -> [Money] {
+        try Currency.allCases.compactMap { currency in
+            let matching = amounts.filter { $0.currency == currency }
+            guard !matching.isEmpty else { return nil }
+            return try matching.reduce(.zero(currency)) { try $0.adding($1) }
+        }
+    }
+
     private func convertedSum(of amounts: [Money], in currency: Currency) throws -> Decimal {
         var subtotals: [Currency: Decimal] = [:]
         for money in amounts {
