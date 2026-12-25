@@ -6,7 +6,11 @@ struct SubscriptionStore {
     let context: ModelContext
 
     @discardableResult
-    func add(_ values: ValidSubscription, at date: Date = .now) throws -> RecurringSubscription {
+    func add(
+        _ values: ValidSubscription,
+        at date: Date = .now,
+        calendar: Calendar = .current
+    ) throws -> RecurringSubscription {
         let subscription = RecurringSubscription(
             name: values.name,
             money: values.money,
@@ -15,7 +19,8 @@ struct SubscriptionStore {
             nextRenewalAt: values.nextRenewalAt,
             category: values.category,
             isActive: values.isActive,
-            pausedAt: values.isActive ? nil : date
+            pausedAt: values.isActive ? nil : date,
+            timeZone: calendar.timeZone
         )
         context.insert(subscription)
         try context.saveOrRollback()
@@ -29,6 +34,7 @@ struct SubscriptionStore {
         at date: Date = .now,
         calendar: Calendar = .current
     ) throws {
+        subscription.moveDates(to: calendar)
         subscription.setActive(values.isActive, at: date)
         subscription.setTerms(
             money: values.money,

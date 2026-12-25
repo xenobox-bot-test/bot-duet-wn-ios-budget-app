@@ -10,6 +10,7 @@ final class Expense {
     var spentAt: Date = Date.distantPast
     var categoryCode: String = "other"
     var note: String = ""
+    var timeZoneIdentifier: String?
 
     init(
         id: UUID = UUID(),
@@ -17,7 +18,8 @@ final class Expense {
         money: Money,
         spentAt: Date,
         category: SpendingCategory = .other,
-        note: String = ""
+        note: String = "",
+        timeZone: TimeZone = .current
     ) {
         self.id = id
         self.title = title
@@ -26,6 +28,7 @@ final class Expense {
         self.spentAt = spentAt
         self.categoryCode = category.rawValue
         self.note = note
+        self.timeZoneIdentifier = timeZone.identifier
     }
 
     var category: SpendingCategory {
@@ -39,13 +42,17 @@ final class Expense {
         return Money(minorUnits: amountMinorUnits, currency: currency)
     }
 
-    func datedAmount() throws -> DatedAmount {
-        try DatedAmount(money: money(), date: spentAt)
+    func spentDate(in calendar: Calendar) -> Date {
+        WallClock.move(spentAt, fromZoneNamed: timeZoneIdentifier, to: calendar.timeZone)
     }
 
-    func exportRow() throws -> ExpenseExportRow {
+    func datedAmount(in calendar: Calendar) throws -> DatedAmount {
+        try DatedAmount(money: money(), date: spentDate(in: calendar))
+    }
+
+    func exportRow(calendar: Calendar) throws -> ExpenseExportRow {
         try ExpenseExportRow(
-            date: spentAt,
+            date: spentDate(in: calendar),
             title: title,
             category: category,
             money: money(),

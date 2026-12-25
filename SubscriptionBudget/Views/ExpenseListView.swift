@@ -25,7 +25,7 @@ struct ExpenseListView: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(MonthSection.group(visibleExpenses, by: \.spentAt, calendar: calendar)) { section in
+                ForEach(sections) { section in
                     Section {
                         ForEach(section.elements) { expense in
                             Button {
@@ -85,14 +85,23 @@ struct ExpenseListView: View {
         }
     }
 
+    private var sections: [MonthSection<Expense>] {
+        MonthSection.group(
+            visibleExpenses,
+            by: { $0.spentDate(in: calendar) },
+            calendar: calendar
+        )
+    }
+
     private var visibleExpenses: [Expense] {
         expenses.filter { filter.matches(expense: $0) }
     }
 
     private var exportFile: CSVFile? {
-        guard !expenses.isEmpty, let rows = try? expenses.map({ try $0.exportRow() }) else {
-            return nil
-        }
+        guard
+            !expenses.isEmpty,
+            let rows = try? expenses.map({ try $0.exportRow(calendar: calendar) })
+        else { return nil }
         return CSVFile(
             name: "expenses.csv",
             document: CSVExporter(calendar: calendar).expenses(rows)
@@ -105,7 +114,7 @@ struct ExpenseListView: View {
                 Text(expense.title)
                 HStack {
                     Text(expense.category.displayName)
-                    Text(expense.spentAt, format: .dateTime.month().day())
+                    Text(expense.spentDate(in: calendar), format: .dateTime.month().day())
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -137,7 +146,8 @@ struct ExpenseListView: View {
 
     private func edit(_ expense: Expense) {
         do {
-            editor = .edit(try ExpenseDraft(expense: expense, locale: locale), expense)
+            let draft = try ExpenseDraft(expense: expense, calendar: calendar, locale: locale)
+            editor = .edit(draft, expense)
         } catch {
             errorMessage = "이 지출을 열 수 없어요"
         }

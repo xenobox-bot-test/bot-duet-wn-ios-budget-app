@@ -161,7 +161,9 @@ final class PastTermsTests: XCTestCase {
         XCTAssertTrue(subscription.pastTerms.isEmpty)
         XCTAssertTrue(subscription.pastCategories.isEmpty)
 
-        let recent = try store.add(values(won(1_000), startedAt: date(2026, 12, 1)))
+        let recent = try store.add(
+            values(won(1_000), startedAt: date(2026, 12, 1)), calendar: calendar
+        )
         try store.update(recent, with: values(won(2_000), category: .food), at: date(2026, 12, 25), calendar: calendar)
         XCTAssertTrue(recent.pastTerms.isEmpty)
         XCTAssertTrue(recent.pastCategories.isEmpty)
@@ -200,7 +202,7 @@ final class PastTermsTests: XCTestCase {
     }
 
     private func add(_ money: Money) throws -> RecurringSubscription {
-        try store.add(values(money))
+        try store.add(values(money), calendar: calendar)
     }
 
     private func values(
@@ -229,7 +231,7 @@ final class PastTermsTests: XCTestCase {
         limits: [BudgetLimit]
     ) throws -> [SpendingCategory] {
         let plan = MonthlyPlan(
-            subscriptions: [try subscription.planned()],
+            subscriptions: [try subscription.planned(in: calendar)],
             monthOf: try date(year, month, 1),
             calendar: calendar
         )
@@ -253,7 +255,7 @@ final class PastTermsTests: XCTestCase {
         _ year: Int,
         _ month: Int
     ) throws -> PlannedPayment? {
-        try subscription.planned().payment(inMonthOf: date(year, month, 1), calendar: calendar)
+        try subscription.planned(in: calendar).payment(inMonthOf: date(year, month, 1), calendar: calendar)
     }
 
     private func date(_ year: Int, _ month: Int, _ day: Int) throws -> Date {

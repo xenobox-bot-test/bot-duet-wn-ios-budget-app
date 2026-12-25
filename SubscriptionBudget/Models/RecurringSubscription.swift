@@ -16,6 +16,7 @@ final class RecurringSubscription {
     var pauses: [PausePeriod] = []
     var pastTerms: [PastTerms] = []
     var pastCategories: [PastCategory] = []
+    var timeZoneIdentifier: String?
 
     init(
         id: UUID = UUID(),
@@ -26,7 +27,8 @@ final class RecurringSubscription {
         nextRenewalAt: Date,
         category: SpendingCategory = .other,
         isActive: Bool = true,
-        pausedAt: Date? = nil
+        pausedAt: Date? = nil,
+        timeZone: TimeZone = .current
     ) {
         self.id = id
         self.name = name
@@ -38,6 +40,47 @@ final class RecurringSubscription {
         self.categoryCode = category.rawValue
         self.isActive = isActive
         self.pausedAt = pausedAt
+        self.timeZoneIdentifier = timeZone.identifier
+    }
+
+    func startDate(in calendar: Calendar) -> Date {
+        local(startedAt, in: calendar)
+    }
+
+    func renewalDate(in calendar: Calendar) -> Date {
+        local(nextRenewalAt, in: calendar)
+    }
+
+    func moveDates(to calendar: Calendar) {
+        let movedPauses = localPauses(in: calendar)
+        let movedTerms = pastTerms.map { terms in
+            PastTerms(
+                amountMinorUnits: terms.amountMinorUnits,
+                currencyCode: terms.currencyCode,
+                billingCycleCode: terms.billingCycleCode,
+                nextRenewalAt: local(terms.nextRenewalAt, in: calendar),
+                endsBeforeMonth: terms.endsBeforeMonth
+            )
+        }
+        startedAt = startDate(in: calendar)
+        nextRenewalAt = renewalDate(in: calendar)
+        pausedAt = pausedAt.map { local($0, in: calendar) }
+        pauses = movedPauses
+        pastTerms = movedTerms
+        timeZoneIdentifier = calendar.timeZone.identifier
+    }
+
+    private func local(_ date: Date, in calendar: Calendar) -> Date {
+        WallClock.move(date, fromZoneNamed: timeZoneIdentifier, to: calendar.timeZone)
+    }
+
+    private func localPauses(in calendar: Calendar) -> [PausePeriod] {
+        pauses.map {
+            PausePeriod(
+                pausedAt: local($0.pausedAt, in: calendar),
+                resumedAt: local($0.resumedAt, in: calendar)
+            )
+        }
     }
 
     var category: SpendingCategory {
@@ -146,14 +189,14 @@ final class RecurringSubscription {
         return firstMonth < month ? month : nil
     }
 
-    func planned() throws -> PlannedSubscription {
+    func planned(in calendar: Calendar) throws -> PlannedSubscription {
         let charge = try self.charge()
         return PlannedSubscription(
             id: id,
             name: name,
             category: category,
             money: charge.money,
-            schedule: schedule(cycle: charge.cycle, nextRenewalAt: nextRenewalAt),
+            schedule: schedule(cycle: charge.cycle, nextRenewalAt: nextRenewalAt, in: calendar),
             pastTerms: try pastTerms.map { terms in
                 let charge = try Self.charge(
                     amountMinorUnits: terms.amountMinorUnits,
@@ -162,7 +205,11 @@ final class RecurringSubscription {
                 )
                 return PlannedTerms(
                     money: charge.money,
-                    schedule: schedule(cycle: charge.cycle, nextRenewalAt: terms.nextRenewalAt),
+                    schedule: schedule(
+                        cycle: charge.cycle,
+                        nextRenewalAt: terms.nextRenewalAt,
+                        in: calendar
+                    ),
                     endsBeforeMonth: terms.endsBeforeMonth
                 )
             },
@@ -170,18 +217,24 @@ final class RecurringSubscription {
         )
     }
 
-    private func schedule(cycle: BillingCycle, nextRenewalAt: Date) -> RenewalSchedule {
+    private func schedule(
+        cycle: BillingCycle,
+        nextRenewalAt: Date,
+        in calendar: Calendar
+    ) -> RenewalSchedule {
         RenewalSchedule(
             cycle: cycle,
-            startedAt: startedAt,
-            nextRenewalAt: nextRenewalAt,
-            pausedAt: pausedAt,
-            pauses: pauses
+            startedAt: startDate(in: calendar),
+            nextRenewalAt: local(nextRenewalAt, in: calendar),
+            pausedAt: pausedAt.map { local($0, in: calendar) },
+            pauses: localPauses(in: calendar)
         )
     }
 
     func upcomingRenewal(onOrAfter date: Date, calendar: Calendar) -> Date {
-        guard isActive, let schedule = try? planned().schedule else { return nextRenewalAt }
+        guard isActive, let schedule = try? planned(in: calendar).schedule else {
+            return renewalDate(in: calendar)
+        }
         return schedule.nextPayment(onOrAfter: date, calendar: calendar)
     }
 
@@ -192,7 +245,7 @@ final class RecurringSubscription {
             category: category,
             money: charge.money,
             cycle: charge.cycle,
-            startedAt: startedAt,
+            startedAt: startDate(in: calendar),
             nextRenewalAt: upcomingRenewal(onOrAfter: today, calendar: calendar),
             isActive: isActive
         )

@@ -41,7 +41,7 @@ struct MonthlyPlanView: View {
     private var plan: Result<MonthlyPlan, Error> {
         Result {
             MonthlyPlan(
-                subscriptions: try subscriptions.filter(\.hasPayments).map { try $0.planned() },
+                subscriptions: try subscriptions.filter(\.hasPayments).map { try $0.planned(in: calendar) },
                 monthOf: month,
                 calendar: calendar
             )

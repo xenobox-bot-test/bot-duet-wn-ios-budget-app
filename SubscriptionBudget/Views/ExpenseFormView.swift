@@ -4,6 +4,7 @@ import SwiftUI
 struct ExpenseFormView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @State private var draft: ExpenseDraft
     @State private var errorMessage: String?
@@ -52,9 +53,9 @@ struct ExpenseFormView: View {
             let values = try draft.validated(locale: locale)
             let store = ExpenseStore(context: modelContext)
             if let expense {
-                try store.update(expense, with: values)
+                try store.update(expense, with: values, calendar: calendar)
             } else {
-                try store.add(values)
+                try store.add(values, calendar: calendar)
             }
             dismiss()
         } catch let error as ExpenseDraftError {

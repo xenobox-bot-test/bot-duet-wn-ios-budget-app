@@ -87,7 +87,7 @@ struct SubscriptionFormView: View {
                     calendar: calendar
                 )
             } else {
-                try store.add(values)
+                try store.add(values, calendar: calendar)
             }
             dismiss()
         } catch let error as SubscriptionDraftError {

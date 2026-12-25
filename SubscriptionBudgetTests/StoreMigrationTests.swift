@@ -94,7 +94,7 @@ final class StoreMigrationTests: XCTestCase {
             XCTAssertEqual(subscriptions.map(\.id), [subscriptionIdentifier])
             XCTAssertEqual(subscription.pauses, pauses)
             XCTAssertEqual(subscription.pastTerms, [])
-            let payment = try subscription.planned()
+            let payment = try subscription.planned(in: Calendar(identifier: .gregorian))
                 .payment(inMonthOf: startedAt, calendar: Calendar(identifier: .gregorian))
             XCTAssertEqual(payment?.money, Money(minorUnits: 9_999, currency: .krw))
         }
@@ -136,7 +136,7 @@ final class StoreMigrationTests: XCTestCase {
             XCTAssertEqual(subscriptions.map(\.id), [subscriptionIdentifier])
             XCTAssertEqual(subscription.pastTerms, pastTerms)
             XCTAssertEqual(subscription.pastCategories, [])
-            let payment = try subscription.planned().payment(inMonthOf: startedAt, calendar: calendar)
+            let payment = try subscription.planned(in: calendar).payment(inMonthOf: startedAt, calendar: calendar)
             XCTAssertEqual(payment?.money, Money(minorUnits: 5_000, currency: .krw))
             XCTAssertEqual(payment?.category, .productivity)
         }
@@ -192,11 +192,81 @@ final class StoreMigrationTests: XCTestCase {
         }
     }
 
+    func testSeventhStoreReadsDaysInTheZoneOfTheFirstOpening() throws {
+        let seoul = try calendar("Asia/Seoul")
+        let losAngeles = try calendar("America/Los_Angeles")
+        let firstOfNovember = DateComponents(year: 2026, month: 11, day: 1)
+        let spentAt = try XCTUnwrap(seoul.date(from: firstOfNovember))
+        let pastLimits = [
+            PastLimit(hasLimit: true, limitMinorUnits: 50_000, currencyCode: "KRW", endsBeforeMonth: 24_322)
+        ]
+        for schema in [Schema(versionedSchema: AppSchemaV7.self), Schema(AppSchemaV7.models)] {
+            let url = directory.appending(path: "\(UUID().uuidString).store")
+            try autoreleasepool {
+                let container = try ModelContainer(
+                    for: schema,
+                    configurations: ModelConfiguration(url: url)
+                )
+                let budget = AppSchemaV7.CategoryBudget(categoryCode: "food", limitMinorUnits: 70_000)
+                budget.pastLimits = pastLimits
+                container.mainContext.insert(budget)
+                container.mainContext.insert(
+                    AppSchemaV1.Expense(
+                        id: expenseIdentifier,
+                        title: "점심",
+                        amountMinorUnits: 12_000,
+                        spentAt: spentAt
+                    )
+                )
+                container.mainContext.insert(
+                    AppSchemaV6.RecurringSubscription(
+                        id: subscriptionIdentifier,
+                        name: "Cloud",
+                        amountMinorUnits: 9_999,
+                        startedAt: spentAt,
+                        nextRenewalAt: spentAt
+                    )
+                )
+                try container.mainContext.save()
+            }
+            for zone in [seoul.timeZone, losAngeles.timeZone] {
+                try autoreleasepool {
+                    let container = try AppStore.open(at: url, timeZone: zone)
+                    let expense = try XCTUnwrap(
+                        container.mainContext.fetch(FetchDescriptor<Expense>()).first
+                    )
+                    let subscription = try XCTUnwrap(
+                        container.mainContext.fetch(FetchDescriptor<RecurringSubscription>()).first
+                    )
+                    let budget = try XCTUnwrap(
+                        container.mainContext.fetch(FetchDescriptor<CategoryBudget>()).first
+                    )
+                    XCTAssertEqual(expense.id, expenseIdentifier)
+                    XCTAssertEqual(expense.spentAt, spentAt)
+                    XCTAssertEqual(subscription.id, subscriptionIdentifier)
+                    XCTAssertEqual(budget.pastLimits, pastLimits)
+                    for calendar in [seoul, losAngeles] {
+                        let expected = try XCTUnwrap(calendar.date(from: firstOfNovember))
+                        XCTAssertEqual(expense.spentDate(in: calendar), expected)
+                        XCTAssertEqual(subscription.startDate(in: calendar), expected)
+                        XCTAssertEqual(subscription.renewalDate(in: calendar), expected)
+                    }
+                }
+            }
+        }
+    }
+
     func testUnreadableStoreThrowsAndIsLeftUntouched() throws {
         let contents = Data("not a database".utf8)
         try contents.write(to: storeURL)
         XCTAssertThrowsError(try AppStore.open(at: storeURL))
         XCTAssertEqual(try Data(contentsOf: storeURL), contents)
+    }
+
+    private func calendar(_ identifier: String) throws -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: identifier))
+        return calendar
     }
 
     private func writeFirstStore(schema: Schema) throws {

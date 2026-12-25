@@ -25,12 +25,12 @@ struct ExpenseDraft: Equatable {
         spentAt = today
     }
 
-    init(expense: Expense, locale: Locale = .current) throws {
+    init(expense: Expense, calendar: Calendar, locale: Locale = .current) throws {
         let money = try expense.money()
         title = expense.title
         amountText = AmountParser.editableText(for: money, locale: locale)
         currency = money.currency
-        spentAt = expense.spentAt
+        spentAt = expense.spentDate(in: calendar)
         category = expense.category
         note = expense.note
     }

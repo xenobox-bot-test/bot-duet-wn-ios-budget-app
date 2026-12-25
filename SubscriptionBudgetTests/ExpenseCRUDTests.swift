@@ -26,7 +26,7 @@ final class ExpenseCRUDTests: XCTestCase {
         let store = ExpenseStore(context: container.mainContext)
         let expense = try store.add(validDraft().validated(locale: locale))
 
-        var draft = try ExpenseDraft(expense: expense, locale: locale)
+        var draft = try ExpenseDraft(expense: expense, calendar: .current, locale: locale)
         XCTAssertEqual(draft.title, "점심")
         draft.title = "Book"
         draft.currency = .usd
@@ -38,7 +38,10 @@ final class ExpenseCRUDTests: XCTestCase {
 
         let all = try fetch(container)
         XCTAssertEqual(all.count, 1)
-        XCTAssertEqual(try ExpenseDraft(expense: XCTUnwrap(all.first), locale: locale), draft)
+        XCTAssertEqual(
+            try ExpenseDraft(expense: XCTUnwrap(all.first), calendar: .current, locale: locale),
+            draft
+        )
     }
 
     func testDeleteRemovesOnlySelectedExpense() throws {
