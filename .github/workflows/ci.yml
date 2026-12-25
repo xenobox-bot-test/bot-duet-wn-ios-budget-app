@@ -37,6 +37,8 @@ jobs:
               sys.exit("No available iPhone simulator")
           print(f"SIMULATOR_ID={max(found)[1]}")
           PY
+      - name: Boot simulator
+        run: xcrun simctl boot "$SIMULATOR_ID"
       - name: Read Xcode build version
         id: xcode
         run: echo "build=$(xcodebuild -version | awk 'END { print $NF }')" >> "$GITHUB_OUTPUT"
