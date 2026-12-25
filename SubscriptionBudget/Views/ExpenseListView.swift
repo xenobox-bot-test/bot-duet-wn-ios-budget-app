@@ -47,6 +47,11 @@ struct ExpenseListView: View {
             }
             .navigationTitle("지출")
             .toolbar {
+                if let file = exportFile {
+                    ShareLink(item: file, preview: SharePreview(file.name)) {
+                        Label("CSV 내보내기", systemImage: "square.and.arrow.up")
+                    }
+                }
                 Button("추가", systemImage: "plus") {
                     editor = .add(ExpenseDraft(today: .now))
                 }
@@ -69,6 +74,16 @@ struct ExpenseListView: View {
                 Button("확인", role: .cancel) {}
             }
         }
+    }
+
+    private var exportFile: CSVFile? {
+        guard !expenses.isEmpty, let rows = try? expenses.map({ try $0.exportRow() }) else {
+            return nil
+        }
+        return CSVFile(
+            name: "expenses.csv",
+            document: CSVExporter(calendar: calendar).expenses(rows)
+        )
     }
 
     private func row(_ expense: Expense) -> some View {

@@ -58,6 +58,11 @@ struct HomeView: View {
             }
             .navigationTitle("구독 가계부")
             .toolbar {
+                if let file = exportFile {
+                    ShareLink(item: file, preview: SharePreview(file.name)) {
+                        Label("CSV 내보내기", systemImage: "square.and.arrow.up")
+                    }
+                }
                 Button("추가", systemImage: "plus") {
                     editor = .add(SubscriptionDraft(today: .now, calendar: calendar))
                 }
@@ -80,6 +85,17 @@ struct HomeView: View {
                 Button("확인", role: .cancel) {}
             }
         }
+    }
+
+    private var exportFile: CSVFile? {
+        guard
+            !subscriptions.isEmpty,
+            let rows = try? subscriptions.map({ try $0.exportRow(today: .now, calendar: calendar) })
+        else { return nil }
+        return CSVFile(
+            name: "subscriptions.csv",
+            document: CSVExporter(calendar: calendar).subscriptions(rows)
+        )
     }
 
     private var sortedRenewals: [Renewal] {

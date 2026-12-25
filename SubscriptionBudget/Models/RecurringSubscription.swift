@@ -70,4 +70,19 @@ final class RecurringSubscription {
         guard let schedule = try? planned().schedule else { return nextRenewalAt }
         return schedule.nextPayment(onOrAfter: date, calendar: calendar)
     }
+
+    func exportRow(today: Date, calendar: Calendar) throws -> SubscriptionExportRow {
+        let charge = try self.charge()
+        return SubscriptionExportRow(
+            name: name,
+            category: category,
+            money: charge.money,
+            cycle: charge.cycle,
+            startedAt: startedAt,
+            nextRenewalAt: isActive
+                ? upcomingRenewal(onOrAfter: today, calendar: calendar)
+                : nextRenewalAt,
+            isActive: isActive
+        )
+    }
 }
