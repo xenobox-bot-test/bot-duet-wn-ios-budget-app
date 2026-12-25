@@ -50,4 +50,18 @@ final class RecurringSubscription {
             cycle: cycle
         )
     }
+
+    func planned() throws -> PlannedSubscription {
+        let charge = try self.charge()
+        return PlannedSubscription(
+            id: id,
+            name: name,
+            money: charge.money,
+            schedule: RenewalSchedule(
+                cycle: charge.cycle,
+                startedAt: startedAt,
+                nextRenewalAt: nextRenewalAt
+            )
+        )
+    }
 }
