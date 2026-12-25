@@ -23,7 +23,7 @@ struct BudgetSettingsView: View {
     private func limit(_ category: SpendingCategory) -> Money? {
         budgets
             .first { $0.categoryCode == category.rawValue }
-            .flatMap { try? $0.limit().limit }
+            .flatMap { try? $0.limit()?.limit }
     }
 
     private func limitText(_ category: SpendingCategory) -> String {

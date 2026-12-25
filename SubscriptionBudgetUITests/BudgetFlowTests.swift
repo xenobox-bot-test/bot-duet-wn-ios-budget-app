@@ -90,15 +90,31 @@ final class BudgetFlowTests: XCTestCase {
         capture("previous month")
 
         editSubscription {
-            let toggle = app.switches["지난 기록도 바꾸기"]
-            XCTAssertTrue(toggle.waitForExistence(timeout: 10))
-            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-            XCTAssertEqual(toggle.value as? String, "1")
+            turnOnHistoryRewriting()
             capture("rewrite history")
         }
         app.tabBars.buttons["요약"].tap()
         XCTAssertTrue(text(containing: "12,000").waitForExistence(timeout: 10))
         XCTAssertFalse(text(containing: "10,900").exists)
+    }
+
+    func testLimitChangeKeepsPastWarningUnlessHistoryIsRewritten() {
+        app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "3"
+        app.launch()
+        let warning = text(containing: "예산을 넘었어요: 기타")
+        app.tabBars.buttons["요약"].tap()
+        setBudget(category: "기타", amount: "5000", rewritingHistory: true)
+        XCTAssertTrue(warning.waitForExistence(timeout: 10))
+
+        setBudget(category: "기타", amount: "20000", replacing: 4)
+        XCTAssertTrue(warning.waitForNonExistence(timeout: 10))
+        app.buttons["이전 달"].tap()
+        XCTAssertTrue(warning.waitForExistence(timeout: 10))
+        capture("previous month warning")
+
+        setBudget(category: "기타", amount: "20000", replacing: 5, rewritingHistory: true)
+        XCTAssertTrue(text(containing: "10,900").waitForExistence(timeout: 10))
+        XCTAssertTrue(warning.waitForNonExistence(timeout: 10))
     }
 
     private func editSubscription(_ change: () -> Void) {
@@ -126,12 +142,28 @@ final class BudgetFlowTests: XCTestCase {
         app.navigationBars.buttons["저장"].tap()
     }
 
-    private func setBudget(category: String, amount: String) {
+    private func turnOnHistoryRewriting() {
+        let toggle = app.switches["지난 기록도 바꾸기"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+    }
+
+    private func setBudget(
+        category: String,
+        amount: String,
+        replacing length: Int = 0,
+        rewritingHistory: Bool = false
+    ) {
         app.navigationBars.buttons["예산"].tap()
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", category)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
-        enter(amount, into: "월 한도")
+        if rewritingHistory {
+            turnOnHistoryRewriting()
+        }
+        let deletion = String(repeating: XCUIKeyboardKey.delete.rawValue, count: length)
+        enter(deletion + amount, into: "월 한도")
         app.navigationBars.buttons["저장"].tap()
         let back = app.navigationBars["카테고리 예산"].buttons.firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 10))

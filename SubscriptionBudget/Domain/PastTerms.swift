@@ -17,6 +17,18 @@ struct PastCategory: Codable, Equatable, Hashable, Sendable {
     }
 }
 
+struct PastLimit: Codable, Equatable, Hashable, Sendable {
+    let hasLimit: Bool
+    let limitMinorUnits: Int
+    let currencyCode: String
+    let endsBeforeMonth: Int
+
+    func hasSameLimit(as other: PastLimit) -> Bool {
+        guard hasLimit, other.hasLimit else { return hasLimit == other.hasLimit }
+        return limitMinorUnits == other.limitMinorUnits && currencyCode == other.currencyCode
+    }
+}
+
 enum MonthIndex {
     static func of(_ date: Date, calendar: Calendar) -> Int {
         var gregorian = Calendar(identifier: .gregorian)

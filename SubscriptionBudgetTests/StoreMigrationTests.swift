@@ -142,6 +142,56 @@ final class StoreMigrationTests: XCTestCase {
         }
     }
 
+    func testSixthStoreKeepsHistoriesAndCurrentLimitForPastMonths() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let pastCategories = [
+            PastCategory(
+                categoryCode: "food",
+                endsBeforeMonth: MonthIndex.of(nextRenewalAt, calendar: calendar)
+            )
+        ]
+        let limit = BudgetLimit(category: .food, limit: Money(minorUnits: 70_000, currency: .krw))
+        for schema in [Schema(versionedSchema: AppSchemaV6.self), Schema(AppSchemaV6.models)] {
+            let url = directory.appending(path: "\(UUID().uuidString).store")
+            try autoreleasepool {
+                let container = try ModelContainer(
+                    for: schema,
+                    configurations: ModelConfiguration(url: url)
+                )
+                let subscription = AppSchemaV6.RecurringSubscription(
+                    id: subscriptionIdentifier,
+                    name: "Cloud",
+                    amountMinorUnits: 9_999,
+                    startedAt: startedAt,
+                    nextRenewalAt: nextRenewalAt
+                )
+                subscription.pastCategories = pastCategories
+                container.mainContext.insert(subscription)
+                container.mainContext.insert(
+                    AppSchemaV2.CategoryBudget(categoryCode: "food", limitMinorUnits: 70_000)
+                )
+                try container.mainContext.save()
+            }
+            let container = try AppStore.open(at: url)
+            let subscriptions = try container.mainContext.fetch(FetchDescriptor<RecurringSubscription>())
+            XCTAssertEqual(subscriptions.map(\.id), [subscriptionIdentifier])
+            XCTAssertEqual(subscriptions.first?.pastCategories, pastCategories)
+            let budgets = try container.mainContext.fetch(FetchDescriptor<CategoryBudget>())
+            let budget = try XCTUnwrap(budgets.first)
+            XCTAssertEqual(budgets.count, 1)
+            XCTAssertEqual(budget.pastLimits, [])
+            XCTAssertEqual(try budget.limit(), limit)
+            XCTAssertEqual(try budget.limit(inMonthOf: startedAt, calendar: calendar), limit)
+            try BudgetStore(context: container.mainContext).setLimit(
+                Money(minorUnits: 90_000, currency: .krw),
+                for: .food,
+                at: nextRenewalAt,
+                calendar: calendar
+            )
+            XCTAssertEqual(try budget.limit(inMonthOf: startedAt, calendar: calendar), limit)
+        }
+    }
+
     func testUnreadableStoreThrowsAndIsLeftUntouched() throws {
         let contents = Data("not a database".utf8)
         try contents.write(to: storeURL)
