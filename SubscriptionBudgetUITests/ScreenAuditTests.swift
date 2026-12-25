@@ -6,11 +6,18 @@ final class ScreenAuditTests: XCTestCase {
         case largest
     }
 
+    private struct VisibleText {
+        let label: String
+        let frame: CGRect
+        let visibleFrame: CGRect
+    }
+
     private struct NotSettled: Error {
         let screen: String
         let state: String
     }
 
+    private static let smallestVisibleHeight = 100.0
     private static let textTypes: Set<XCUIElement.ElementType> = [.staticText, .button, .other, .cell]
 
     private var app: XCUIApplication!
@@ -57,7 +64,7 @@ final class ScreenAuditTests: XCTestCase {
         try check("summary", titled: "월간 요약")
         chooseChartMonth()
         try check("summary chart", titled: "월간 요약")
-        app.swipeUp()
+        scroll(to: element(containing: "한도 ₩100,000"))
         try check("summary categories", titled: "월간 요약")
 
         app.navigationBars.buttons["예산"].tap()
@@ -99,14 +106,19 @@ final class ScreenAuditTests: XCTestCase {
 
     private func chooseChartMonth() {
         let months = app.buttons.matching(identifier: "chart-month")
-        for _ in 0..<4 where !(months.firstMatch.exists && months.firstMatch.isHittable) {
-            app.swipeUp()
-        }
+        scroll(to: months.firstMatch)
         let month = months.element(boundBy: 3)
         XCTAssertEqual(months.count, 6)
         XCTAssertTrue((month.value as? String)?.contains("지출 ₩600,000, 구독 ₩") ?? false, month.debugDescription)
         month.tap()
         XCTAssertTrue(month.isSelected)
+    }
+
+    private func scroll(to element: XCUIElement) {
+        for _ in 0..<8 where !(element.exists && element.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(element.exists && element.isHittable, element.debugDescription)
     }
 
     private func open(_ name: String) {
@@ -118,8 +130,8 @@ final class ScreenAuditTests: XCTestCase {
     private func check(_ screen: String, titled title: String) throws {
         XCTAssertTrue(app.navigationBars[title].appears(within: 20), screen)
         let pixels = try settledPixels(of: screen)
-        try audit(screen)
         let texts = try visibleTexts()
+        try audit(screen, showing: texts)
         if texts.isEmpty {
             findings.append("\(screen): no text to check")
         }
@@ -127,20 +139,20 @@ final class ScreenAuditTests: XCTestCase {
         findUnreadableText(screen, texts, pixels)
     }
 
-    private func audit(_ screen: String) throws {
+    private func audit(_ screen: String, showing texts: [VisibleText]) throws {
         let types: XCUIAccessibilityAuditType = switch textSize {
         case .standard: [.hitRegion, .sufficientElementDescription, .trait, .elementDetection]
         case .largest: .textClipped
         }
         try app.performAccessibilityAudit(for: types) { issue in
             if issue.auditType == .textClipped, issue.element?.elementType == .searchField { return true }
-            let element = issue.element.map { "'\($0.label)' \($0.frame)" } ?? "no element"
+            let element = issue.element.map { "'\($0.label)' \($0.frame)" } ?? "no element among \(texts)"
             self.findings.append("\(screen): \(issue.compactDescription) \(element)")
             return true
         }
     }
 
-    private func visibleTexts() throws -> [XCUIElementSnapshot] {
+    private func visibleTexts() throws -> [VisibleText] {
         let root = try app.snapshot()
         var top = root.frame.minY, bottom = root.frame.maxY
         var texts: [XCUIElementSnapshot] = []
@@ -173,10 +185,16 @@ final class ScreenAuditTests: XCTestCase {
         }
 
         _ = collect(root)
-        return texts.filter { $0.frame.minY >= top && $0.frame.maxY <= bottom }
+        let window = root.frame
+        let content = CGRect(x: window.minX, y: top, width: window.width, height: bottom - top)
+        return texts.compactMap { text in
+            let visible = text.frame.intersection(content)
+            guard visible.height >= min(text.frame.height, Self.smallestVisibleHeight) else { return nil }
+            return VisibleText(label: text.label, frame: text.frame, visibleFrame: visible)
+        }
     }
 
-    private func findBrokenLayout(_ screen: String, _ texts: [XCUIElementSnapshot]) {
+    private func findBrokenLayout(_ screen: String, _ texts: [VisibleText]) {
         let window = app.frame
         let singleLine = 64.0
         for text in texts {
@@ -192,15 +210,15 @@ final class ScreenAuditTests: XCTestCase {
 
     private func findUnreadableText(
         _ screen: String,
-        _ texts: [XCUIElementSnapshot],
+        _ texts: [VisibleText],
         _ pixels: ScreenPixels
     ) {
         for text in texts {
-            let contrast = pixels.weakestTextContrast(in: text.frame)
+            let contrast = pixels.weakestTextContrast(in: text.visibleFrame)
             if contrast < 3 {
                 let ratio = String(format: "%.2f", contrast)
                 findings.append("\(screen): '\(text.label)' has contrast \(ratio) \(text.frame)")
-                findings.append(pixels.sketch(of: text.frame))
+                findings.append(pixels.sketch(of: text.visibleFrame))
             }
         }
     }

@@ -106,7 +106,7 @@ struct SpendingTrendView: View {
             }
         }
         .frame(height: 180)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(.vertical, 4)
     }
 
