@@ -42,4 +42,14 @@ final class Expense {
     func datedAmount() throws -> DatedAmount {
         try DatedAmount(money: money(), date: spentAt)
     }
+
+    func exportRow() throws -> ExpenseExportRow {
+        try ExpenseExportRow(
+            date: spentAt,
+            title: title,
+            category: category,
+            money: money(),
+            note: note
+        )
+    }
 }
