@@ -37,6 +37,16 @@ jobs:
               sys.exit("No available iPhone simulator")
           print(f"SIMULATOR_ID={max(found)[1]}")
           PY
+      - name: Read Xcode build version
+        id: xcode
+        run: echo "build=$(xcodebuild -version | awk 'END { print $NF }')" >> "$GITHUB_OUTPUT"
+      - name: Restore compilation cache
+        id: compilation-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: DerivedData/CompilationCache.noindex
+          key: compilation-${{ steps.xcode.outputs.build }}-${{ hashFiles('SubscriptionBudget*/**') }}
+          restore-keys: compilation-${{ steps.xcode.outputs.build }}-
       - name: Build for testing
         run: |
           set -euo pipefail
@@ -44,7 +54,17 @@ jobs:
             -project "$PROJECT" -scheme "$SCHEME" \
             -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
             -derivedDataPath DerivedData \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES
+      - name: Measure compilation cache
+        run: du -sh DerivedData/CompilationCache.noindex
+      - name: Save compilation cache
+        if: steps.compilation-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: DerivedData/CompilationCache.noindex
+          key: ${{ steps.compilation-cache.outputs.cache-primary-key }}
       - name: Run tests
         run: |
           set -euo pipefail
