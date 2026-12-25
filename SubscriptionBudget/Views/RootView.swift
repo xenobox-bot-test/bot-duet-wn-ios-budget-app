@@ -5,6 +5,8 @@ struct RootView: View {
         TabView {
             HomeView()
                 .tabItem { Label("구독", systemImage: "repeat") }
+            ExpenseListView()
+                .tabItem { Label("지출", systemImage: "creditcard") }
             MonthlyPlanView()
                 .tabItem { Label("월별", systemImage: "calendar") }
         }
