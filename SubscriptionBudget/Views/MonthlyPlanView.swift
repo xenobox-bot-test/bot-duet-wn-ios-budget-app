@@ -9,8 +9,7 @@ struct MonthlyPlanView: View {
 
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
-    @Query(filter: #Predicate<RecurringSubscription> { $0.isActive })
-    private var subscriptions: [RecurringSubscription]
+    @Query private var subscriptions: [RecurringSubscription]
     @State private var month = Date.now
     @State private var selectedDay: Date?
     @State private var layout = Layout.list
@@ -42,7 +41,7 @@ struct MonthlyPlanView: View {
     private var plan: Result<MonthlyPlan, Error> {
         Result {
             MonthlyPlan(
-                subscriptions: try subscriptions.map { try $0.planned() },
+                subscriptions: try subscriptions.filter(\.hasPayments).map { try $0.planned() },
                 monthOf: month,
                 calendar: calendar
             )

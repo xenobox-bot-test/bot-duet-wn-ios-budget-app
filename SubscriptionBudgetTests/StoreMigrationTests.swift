@@ -30,21 +30,14 @@ final class StoreMigrationTests: XCTestCase {
         try assertMigratedStoreKeepsRecords()
     }
 
-    func testUnversionedCurrentStoreKeepsBudgets() throws {
-        try autoreleasepool {
-            let container = try ModelContainer(
-                for: Schema(AppSchemaV2.models),
-                configurations: ModelConfiguration(url: storeURL)
-            )
-            try BudgetStore(context: container.mainContext)
-                .setLimit(Money(minorUnits: 70_000, currency: .krw), for: .food)
-        }
-        let container = try AppStore.open(at: storeURL)
-        let budgets = try container.mainContext.fetch(FetchDescriptor<CategoryBudget>())
-        XCTAssertEqual(
-            try budgets.map { try $0.limit() },
-            [BudgetLimit(category: .food, limit: Money(minorUnits: 70_000, currency: .krw))]
-        )
+    func testVersionedSecondStoreKeepsRecordsAndBudgets() throws {
+        try writeSecondStore(schema: Schema(versionedSchema: AppSchemaV2.self))
+        try assertMigratedStoreKeepsBudget()
+    }
+
+    func testUnversionedSecondStoreKeepsRecordsAndBudgets() throws {
+        try writeSecondStore(schema: Schema(AppSchemaV2.models))
+        try assertMigratedStoreKeepsBudget()
     }
 
     func testUnreadableStoreThrowsAndIsLeftUntouched() throws {
@@ -55,12 +48,23 @@ final class StoreMigrationTests: XCTestCase {
     }
 
     private func writeFirstStore(schema: Schema) throws {
+        try writeStore(schema: schema) { _ in }
+    }
+
+    private func writeSecondStore(schema: Schema) throws {
+        try writeStore(schema: schema) { context in
+            context.insert(AppSchemaV2.CategoryBudget(categoryCode: "food", limitMinorUnits: 70_000))
+        }
+    }
+
+    private func writeStore(schema: Schema, addingTo extra: (ModelContext) -> Void) throws {
         try autoreleasepool {
             let container = try ModelContainer(
                 for: schema,
                 configurations: ModelConfiguration(url: storeURL)
             )
             let context = container.mainContext
+            extra(context)
             context.insert(
                 AppSchemaV1.Expense(
                     id: expenseIdentifier,
@@ -97,6 +101,16 @@ final class StoreMigrationTests: XCTestCase {
         XCTAssertEqual(try reopened.mainContext.fetchCount(FetchDescriptor<CategoryBudget>()), 1)
     }
 
+    private func assertMigratedStoreKeepsBudget() throws {
+        let container = try AppStore.open(at: storeURL)
+        try assertRecords(in: container.mainContext)
+        let budgets = try container.mainContext.fetch(FetchDescriptor<CategoryBudget>())
+        XCTAssertEqual(
+            try budgets.map { try $0.limit() },
+            [BudgetLimit(category: .food, limit: Money(minorUnits: 70_000, currency: .krw))]
+        )
+    }
+
     private func assertRecords(in context: ModelContext) throws {
         let expenses = try context.fetch(FetchDescriptor<Expense>())
         XCTAssertEqual(expenses.count, 1)
@@ -119,5 +133,7 @@ final class StoreMigrationTests: XCTestCase {
         XCTAssertEqual(subscription.nextRenewalAt, nextRenewalAt)
         XCTAssertEqual(subscription.category, .productivity)
         XCTAssertFalse(subscription.isActive)
+        XCTAssertNil(subscription.pausedAt)
+        XCTAssertFalse(subscription.hasPayments)
     }
 }

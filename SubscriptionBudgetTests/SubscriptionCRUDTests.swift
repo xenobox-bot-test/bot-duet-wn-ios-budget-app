@@ -49,6 +49,25 @@ final class SubscriptionCRUDTests: XCTestCase {
         XCTAssertEqual(try SubscriptionDraft(subscription: saved, locale: locale), draft)
     }
 
+    func testPauseDateFollowsActivityChanges() throws {
+        let container = try AppStore.openInMemory()
+        let store = SubscriptionStore(context: container.mainContext)
+        let subscription = try store.add(validValues(), at: today)
+        XCTAssertNil(subscription.pausedAt)
+
+        let pausedOn = today.addingTimeInterval(86_400)
+        var draft = try SubscriptionDraft(subscription: subscription, locale: locale)
+        draft.isActive = false
+        let paused = try draft.validated(calendar: calendar, locale: locale)
+        try store.update(subscription, with: paused, at: pausedOn)
+        try store.update(subscription, with: paused, at: pausedOn.addingTimeInterval(86_400))
+        XCTAssertEqual(subscription.pausedAt, pausedOn)
+        XCTAssertTrue(subscription.hasPayments)
+
+        try store.update(subscription, with: validValues(), at: pausedOn)
+        XCTAssertNil(subscription.pausedAt)
+    }
+
     func testDeleteRemovesOnlySelectedSubscription() throws {
         let container = try AppStore.openInMemory()
         let store = SubscriptionStore(context: container.mainContext)

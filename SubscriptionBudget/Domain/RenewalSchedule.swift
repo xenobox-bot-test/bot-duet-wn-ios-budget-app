@@ -4,13 +4,15 @@ struct RenewalSchedule: Equatable, Sendable {
     let cycle: BillingCycle
     let startedAt: Date
     let nextRenewalAt: Date
+    var pausedAt: Date?
 
     func paymentDate(inMonthOf date: Date, calendar: Calendar) -> Date? {
         guard
             let offset = monthOffset(to: date, calendar: calendar),
             offset.isMultiple(of: cycle.monthsPerCycle),
             let payment = self.payment(atMonthOffset: offset, calendar: calendar),
-            payment >= calendar.startOfDay(for: startedAt)
+            payment >= calendar.startOfDay(for: startedAt),
+            pausedAt.map({ payment <= calendar.startOfDay(for: $0) }) ?? true
         else { return nil }
         return payment
     }

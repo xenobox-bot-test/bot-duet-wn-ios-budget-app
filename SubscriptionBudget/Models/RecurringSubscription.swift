@@ -12,6 +12,7 @@ final class RecurringSubscription {
     var nextRenewalAt: Date = Date.distantPast
     var categoryCode: String = "other"
     var isActive: Bool = true
+    var pausedAt: Date?
 
     init(
         id: UUID = UUID(),
@@ -21,7 +22,8 @@ final class RecurringSubscription {
         startedAt: Date,
         nextRenewalAt: Date,
         category: SpendingCategory = .other,
-        isActive: Bool = true
+        isActive: Bool = true,
+        pausedAt: Date? = nil
     ) {
         self.id = id
         self.name = name
@@ -32,6 +34,7 @@ final class RecurringSubscription {
         self.nextRenewalAt = nextRenewalAt
         self.categoryCode = category.rawValue
         self.isActive = isActive
+        self.pausedAt = pausedAt
     }
 
     var category: SpendingCategory {
@@ -51,6 +54,10 @@ final class RecurringSubscription {
         )
     }
 
+    var hasPayments: Bool {
+        isActive || pausedAt != nil
+    }
+
     func planned() throws -> PlannedSubscription {
         let charge = try self.charge()
         return PlannedSubscription(
@@ -61,13 +68,14 @@ final class RecurringSubscription {
             schedule: RenewalSchedule(
                 cycle: charge.cycle,
                 startedAt: startedAt,
-                nextRenewalAt: nextRenewalAt
+                nextRenewalAt: nextRenewalAt,
+                pausedAt: pausedAt
             )
         )
     }
 
     func upcomingRenewal(onOrAfter date: Date, calendar: Calendar) -> Date {
-        guard let schedule = try? planned().schedule else { return nextRenewalAt }
+        guard isActive, let schedule = try? planned().schedule else { return nextRenewalAt }
         return schedule.nextPayment(onOrAfter: date, calendar: calendar)
     }
 
@@ -79,9 +87,7 @@ final class RecurringSubscription {
             money: charge.money,
             cycle: charge.cycle,
             startedAt: startedAt,
-            nextRenewalAt: isActive
-                ? upcomingRenewal(onOrAfter: today, calendar: calendar)
-                : nextRenewalAt,
+            nextRenewalAt: upcomingRenewal(onOrAfter: today, calendar: calendar),
             isActive: isActive
         )
     }
