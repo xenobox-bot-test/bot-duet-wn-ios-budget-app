@@ -44,7 +44,7 @@ struct RecordFilter: Equatable, Sendable {
     }
 
     private var terms: [String] {
-        query.split(whereSeparator: \.isWhitespace).map { Self.normalized(String($0)) }
+        query.split(whereSeparator: \.isWhitespace).map(String.init)
     }
 
     private func includes(_ candidate: SpendingCategory) -> Bool {
@@ -53,13 +53,11 @@ struct RecordFilter: Equatable, Sendable {
 
     private static func contains(_ terms: [String], in texts: [String]) -> Bool {
         guard !terms.isEmpty else { return true }
-        let candidates = texts.filter { !$0.isEmpty }.map(normalized)
+        let options: String.CompareOptions = [
+            .caseInsensitive, .diacriticInsensitive, .widthInsensitive
+        ]
         return terms.allSatisfy { term in
-            candidates.contains { $0.localizedStandardContains(term) }
+            texts.contains { $0.range(of: term, options: options, locale: .current) != nil }
         }
-    }
-
-    private static func normalized(_ text: String) -> String {
-        text.folding(options: .widthInsensitive, locale: nil)
     }
 }
