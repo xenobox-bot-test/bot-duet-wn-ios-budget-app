@@ -76,6 +76,8 @@ jobs:
             -project "$PROJECT" -scheme "$SCHEME" \
             -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
             -derivedDataPath DerivedData \
+            -parallel-testing-enabled YES \
+            -parallel-testing-worker-count 2 \
             -resultBundlePath TestResults.xcresult
       - name: Summarize test results
         if: ${{ !cancelled() && hashFiles('TestResults.xcresult/**') != '' }}
