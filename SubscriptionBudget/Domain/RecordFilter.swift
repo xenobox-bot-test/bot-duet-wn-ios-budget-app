@@ -35,7 +35,13 @@ struct RecordFilter: Equatable, Sendable {
     private func matches(category candidate: SpendingCategory, texts: [String]) -> Bool {
         guard category == nil || category == candidate else { return false }
         return terms.allSatisfy { term in
-            texts.contains { $0.localizedStandardContains(term) }
+            texts.contains {
+                Self.normalized($0).localizedStandardContains(Self.normalized(term))
+            }
         }
+    }
+
+    private static func normalized(_ text: String) -> String {
+        text.folding(options: .widthInsensitive, locale: nil)
     }
 }
