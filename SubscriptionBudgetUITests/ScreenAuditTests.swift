@@ -29,7 +29,8 @@ final class ScreenAuditTests: XCTestCase {
         try audit("subscriptions")
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Music")).firstMatch.tap()
         XCTAssertTrue(app.navigationBars["구독 편집"].appears(within: 10))
-        try audit("subscription form")
+        try audit("subscription form", findingHiddenText: false)
+        findMissingSubscriptionFields()
         app.navigationBars.buttons["취소"].tap()
 
         openExpenses()
@@ -94,10 +95,30 @@ final class ScreenAuditTests: XCTestCase {
         }
     }
 
-    private func audit(_ screen: String) throws {
-        let types: XCUIAccessibilityAuditType = [
-            .hitRegion, .sufficientElementDescription, .elementDetection, .trait, .textClipped
+    private func findMissingSubscriptionFields() {
+        for label in ["통화", "분류", "주기", "시작일", "다음 결제일", "사용 중", "지난 기록도 바꾸기"]
+        where !element(containing: label).exists {
+            findings.append("subscription form: '\(label)' has no element")
+        }
+        app.swipeUp()
+        if !element(containing: "이번 달부터 적용하고 지난달까지는 그대로 둬요").appears(within: 10) {
+            findings.append("subscription form: the explanation has no element")
+        }
+    }
+
+    private func element(containing label: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", label))
+            .firstMatch
+    }
+
+    private func audit(_ screen: String, findingHiddenText: Bool = true) throws {
+        var types: XCUIAccessibilityAuditType = [
+            .hitRegion, .sufficientElementDescription, .trait, .textClipped
         ]
+        if findingHiddenText {
+            types.insert(.elementDetection)
+        }
         try app.performAccessibilityAudit(for: types) { issue in
             if issue.auditType == .textClipped, issue.element?.elementType == .searchField { return true }
             let element = issue.element.map { "'\($0.label)' \($0.frame)" } ?? "no element"

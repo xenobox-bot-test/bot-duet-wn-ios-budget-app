@@ -69,6 +69,29 @@ final class ExpenseCRUDTests: XCTestCase {
         XCTAssertEqual(sections.first?.month, days[1])
     }
 
+    func testMonthSectionsReadEachDateOnce() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let days = (0..<200).map { today.addingTimeInterval(Double(($0 * 37) % 200) * 86_400) }
+        var reads = 0
+        let sections = MonthSection.group(
+            days,
+            by: {
+                reads += 1
+                return $0
+            },
+            calendar: calendar
+        )
+        XCTAssertEqual(reads, days.count)
+        XCTAssertEqual(sections.flatMap(\.elements), days.sorted(by: >))
+        for section in sections {
+            XCTAssertTrue(
+                section.elements.allSatisfy {
+                    calendar.isDate($0, equalTo: section.month, toGranularity: .month)
+                }
+            )
+        }
+    }
+
     private func validDraft() -> ExpenseDraft {
         var draft = ExpenseDraft(today: today)
         draft.title = " 점심 "

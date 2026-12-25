@@ -11,13 +11,18 @@ struct MonthSection<Element>: Identifiable {
         by date: (Element) -> Date,
         calendar: Calendar
     ) -> [MonthSection] {
-        let grouped = Dictionary(grouping: elements) { element in
-            calendar.dateInterval(of: .month, for: date(element))?.start ?? date(element)
-        }
-        return grouped
-            .map { month, elements in
-                MonthSection(month: month, elements: elements.sorted { date($0) > date($1) })
+        let dated = elements
+            .map { (date: date($0), element: $0) }
+            .sorted { $0.date > $1.date }
+        var starts: [Date] = []
+        var months: [[Element]] = []
+        for (date, element) in dated {
+            if starts.last.map({ date < $0 }) ?? true {
+                starts.append(calendar.dateInterval(of: .month, for: date)?.start ?? date)
+                months.append([])
             }
-            .sorted { $0.month > $1.month }
+            months[months.count - 1].append(element)
+        }
+        return zip(starts, months).map { MonthSection(month: $0, elements: $1) }
     }
 }

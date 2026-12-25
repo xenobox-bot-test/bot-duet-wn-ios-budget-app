@@ -94,7 +94,7 @@ struct ExpenseListView: View {
     }
 
     private var visibleExpenses: [Expense] {
-        expenses.filter { filter.matches(expense: $0) }
+        filter.expenses(in: expenses)
     }
 
     private var exportFile: CSVFile? {
@@ -102,10 +102,8 @@ struct ExpenseListView: View {
             !expenses.isEmpty,
             let rows = try? expenses.map({ try $0.exportRow(calendar: calendar) })
         else { return nil }
-        return CSVFile(
-            name: "expenses.csv",
-            document: CSVExporter(calendar: calendar).expenses(rows)
-        )
+        let exporter = CSVExporter(calendar: calendar)
+        return CSVFile(name: "expenses.csv") { exporter.expenses(rows) }
     }
 
     private func header(_ section: MonthSection<Expense>) -> some View {
