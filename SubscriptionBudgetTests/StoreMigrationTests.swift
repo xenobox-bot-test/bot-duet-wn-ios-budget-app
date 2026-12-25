@@ -100,6 +100,48 @@ final class StoreMigrationTests: XCTestCase {
         }
     }
 
+    func testFifthStoreKeepsPastTermsAndCurrentCategoryForHistory() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let pastTerms = [
+            PastTerms(
+                amountMinorUnits: 5_000,
+                currencyCode: "KRW",
+                billingCycleCode: "monthly",
+                nextRenewalAt: nextRenewalAt,
+                endsBeforeMonth: MonthIndex.of(nextRenewalAt, calendar: calendar)
+            )
+        ]
+        for schema in [Schema(versionedSchema: AppSchemaV5.self), Schema(AppSchemaV5.models)] {
+            let url = directory.appending(path: "\(UUID().uuidString).store")
+            try autoreleasepool {
+                let container = try ModelContainer(
+                    for: schema,
+                    configurations: ModelConfiguration(url: url)
+                )
+                let subscription = AppSchemaV5.RecurringSubscription(
+                    id: subscriptionIdentifier,
+                    name: "Cloud",
+                    amountMinorUnits: 9_999,
+                    startedAt: startedAt,
+                    nextRenewalAt: nextRenewalAt
+                )
+                subscription.categoryCode = "productivity"
+                subscription.pastTerms = pastTerms
+                container.mainContext.insert(subscription)
+                try container.mainContext.save()
+            }
+            let container = try AppStore.open(at: url)
+            let subscriptions = try container.mainContext.fetch(FetchDescriptor<RecurringSubscription>())
+            let subscription = try XCTUnwrap(subscriptions.first)
+            XCTAssertEqual(subscriptions.map(\.id), [subscriptionIdentifier])
+            XCTAssertEqual(subscription.pastTerms, pastTerms)
+            XCTAssertEqual(subscription.pastCategories, [])
+            let payment = try subscription.planned().payment(inMonthOf: startedAt, calendar: calendar)
+            XCTAssertEqual(payment?.money, Money(minorUnits: 5_000, currency: .krw))
+            XCTAssertEqual(payment?.category, .productivity)
+        }
+    }
+
     func testUnreadableStoreThrowsAndIsLeftUntouched() throws {
         let contents = Data("not a database".utf8)
         try contents.write(to: storeURL)

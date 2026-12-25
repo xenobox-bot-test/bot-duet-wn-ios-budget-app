@@ -95,16 +95,76 @@ final class PastTermsTests: XCTestCase {
         XCTAssertEqual(try payment(subscription, 2026, 12)?.date, try date(2026, 12, 28))
     }
 
+    func testCategoryChangeKeepsPastBudgetWarnings() throws {
+        let subscription = try add(won(10_900))
+        let limits = [
+            BudgetLimit(category: .entertainment, limit: won(10_000)),
+            BudgetLimit(category: .productivity, limit: won(10_000))
+        ]
+        XCTAssertEqual(try exceeded(subscription, 2026, 11, limits: limits), [.entertainment])
+
+        try store.update(
+            subscription,
+            with: values(won(10_900), category: .productivity),
+            at: date(2026, 12, 25),
+            calendar: calendar
+        )
+
+        XCTAssertEqual(try exceeded(subscription, 2026, 11, limits: limits), [.entertainment])
+        XCTAssertEqual(try exceeded(subscription, 2026, 12, limits: limits), [.productivity])
+        XCTAssertTrue(subscription.pastTerms.isEmpty)
+    }
+
+    func testRewritingHistoryReplacesPastCategories() throws {
+        let subscription = try add(won(1_000))
+        try store.update(
+            subscription, with: values(won(1_000), category: .food), at: date(2026, 11, 1), calendar: calendar
+        )
+        XCTAssertEqual(
+            try (10...11).map { try payment(subscription, 2026, $0)?.category },
+            [.entertainment, .food]
+        )
+
+        try store.update(
+            subscription,
+            with: values(won(1_000), category: .health),
+            rewritingHistory: true,
+            at: date(2026, 12, 25),
+            calendar: calendar
+        )
+        XCTAssertEqual(
+            try (10...12).map { try payment(subscription, 2026, $0)?.category },
+            [.health, .health, .health]
+        )
+    }
+
+    func testPriceAndCategoryHistoriesStayIndependent() throws {
+        let subscription = try add(won(1_000))
+        try store.update(subscription, with: values(won(2_000)), at: date(2026, 10, 1), calendar: calendar)
+        try store.update(
+            subscription, with: values(won(2_000), category: .food), at: date(2026, 12, 1), calendar: calendar
+        )
+
+        let payments = try (9...12).map { try payment(subscription, 2026, $0) }
+        XCTAssertEqual(payments.map { $0?.money }, [won(1_000), won(2_000), won(2_000), won(2_000)])
+        XCTAssertEqual(
+            payments.map { $0?.category },
+            [.entertainment, .entertainment, .entertainment, .food]
+        )
+    }
+
     func testOtherEditsAndNewSubscriptionsKeepNoHistory() throws {
         let subscription = try add(won(10_900))
         try store.update(
             subscription, with: values(won(10_900), name: "Radio"), at: date(2026, 12, 25), calendar: calendar
         )
         XCTAssertTrue(subscription.pastTerms.isEmpty)
+        XCTAssertTrue(subscription.pastCategories.isEmpty)
 
         let recent = try store.add(values(won(1_000), startedAt: date(2026, 12, 1)))
-        try store.update(recent, with: values(won(2_000)), at: date(2026, 12, 25), calendar: calendar)
+        try store.update(recent, with: values(won(2_000), category: .food), at: date(2026, 12, 25), calendar: calendar)
         XCTAssertTrue(recent.pastTerms.isEmpty)
+        XCTAssertTrue(recent.pastCategories.isEmpty)
     }
 
     func testPastPriceStillSkipsPausedMonths() throws {
@@ -126,7 +186,7 @@ final class PastTermsTests: XCTestCase {
             container = try AppStore.open(at: url)
             let subscription = try add(won(10_900))
             try store.update(
-                subscription, with: values(won(14_900)), at: date(2026, 12, 25), calendar: calendar
+                subscription, with: values(won(14_900), category: .food), at: date(2026, 12, 25), calendar: calendar
             )
         }
         container = try AppStore.open(at: url)
@@ -135,6 +195,8 @@ final class PastTermsTests: XCTestCase {
         )
         XCTAssertEqual(try money(saved, 2026, 11), won(10_900))
         XCTAssertEqual(try money(saved, 2026, 12), won(14_900))
+        XCTAssertEqual(try payment(saved, 2026, 11)?.category, .entertainment)
+        XCTAssertEqual(try payment(saved, 2026, 12)?.category, .food)
     }
 
     private func add(_ money: Money) throws -> RecurringSubscription {
@@ -146,7 +208,8 @@ final class PastTermsTests: XCTestCase {
         name: String = "Music",
         cycle: BillingCycle = .monthly,
         startedAt: Date? = nil,
-        nextRenewalAt: Date? = nil
+        nextRenewalAt: Date? = nil,
+        category: SpendingCategory = .entertainment
     ) throws -> ValidSubscription {
         ValidSubscription(
             name: name,
@@ -154,9 +217,27 @@ final class PastTermsTests: XCTestCase {
             billingCycle: cycle,
             startedAt: try startedAt ?? date(2026, 8, 10),
             nextRenewalAt: try nextRenewalAt ?? date(2026, 12, 10),
-            category: .entertainment,
+            category: category,
             isActive: true
         )
+    }
+
+    private func exceeded(
+        _ subscription: RecurringSubscription,
+        _ year: Int,
+        _ month: Int,
+        limits: [BudgetLimit]
+    ) throws -> [SpendingCategory] {
+        let plan = MonthlyPlan(
+            subscriptions: [try subscription.planned()],
+            monthOf: try date(year, month, 1),
+            calendar: calendar
+        )
+        return try MonthlySummary(
+            expenses: [],
+            subscriptions: plan.payments.map { SpendingItem(category: $0.category, money: $0.money) },
+            limits: limits
+        ).exceededCategories
     }
 
     private func won(_ amount: Int) -> Money {

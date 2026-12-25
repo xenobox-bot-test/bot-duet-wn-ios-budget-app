@@ -38,9 +38,14 @@ struct SubscriptionStore {
             calendar: calendar,
             rewritingHistory: rewritingHistory
         )
+        subscription.setCategory(
+            values.category,
+            at: date,
+            calendar: calendar,
+            rewritingHistory: rewritingHistory
+        )
         subscription.name = values.name
         subscription.startedAt = values.startedAt
-        subscription.categoryCode = values.category.rawValue
         try context.saveOrRollback()
     }
 

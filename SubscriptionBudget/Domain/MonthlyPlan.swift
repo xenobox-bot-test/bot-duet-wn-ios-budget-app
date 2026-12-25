@@ -21,17 +21,19 @@ struct PlannedSubscription: Equatable, Sendable {
     let money: Money
     let schedule: RenewalSchedule
     var pastTerms: [PlannedTerms] = []
+    var pastCategories: [PastCategory] = []
 
     func payment(inMonthOf date: Date, calendar: Calendar) -> PlannedPayment? {
         let month = MonthIndex.of(date, calendar: calendar)
         let past = pastTerms.first { month < $0.endsBeforeMonth }
+        let pastCategory = pastCategories.first { month < $0.endsBeforeMonth }?.category
         return (past?.schedule ?? schedule)
             .paymentDate(inMonthOf: date, calendar: calendar)
             .map {
                 PlannedPayment(
                     id: id,
                     name: name,
-                    category: category,
+                    category: pastCategory ?? category,
                     money: past?.money ?? money,
                     date: $0
                 )

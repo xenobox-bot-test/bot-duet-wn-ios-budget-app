@@ -8,6 +8,15 @@ struct PastTerms: Codable, Equatable, Hashable, Sendable {
     let endsBeforeMonth: Int
 }
 
+struct PastCategory: Codable, Equatable, Hashable, Sendable {
+    let categoryCode: String
+    let endsBeforeMonth: Int
+
+    var category: SpendingCategory {
+        SpendingCategory(rawValue: categoryCode) ?? .other
+    }
+}
+
 enum MonthIndex {
     static func of(_ date: Date, calendar: Calendar) -> Int {
         var gregorian = Calendar(identifier: .gregorian)
