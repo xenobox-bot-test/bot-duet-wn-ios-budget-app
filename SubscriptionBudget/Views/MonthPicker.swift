@@ -6,15 +6,25 @@ struct MonthPicker: View {
 
     var body: some View {
         HStack {
-            Button("이전 달", systemImage: "chevron.left") { move(by: -1) }
+            button("이전 달", systemImage: "chevron.left", months: -1)
             Spacer()
             Text(month, format: .dateTime.year().month())
                 .font(.headline)
             Spacer()
-            Button("다음 달", systemImage: "chevron.right") { move(by: 1) }
+            button("다음 달", systemImage: "chevron.right", months: 1)
         }
-        .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
+    }
+
+    private func button(_ title: String, systemImage: String, months: Int) -> some View {
+        Button {
+            move(by: months)
+        } label: {
+            Label(title, systemImage: systemImage)
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
     }
 
     private func move(by value: Int) {

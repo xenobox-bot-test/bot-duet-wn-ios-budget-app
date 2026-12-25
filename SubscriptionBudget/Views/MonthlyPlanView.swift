@@ -30,7 +30,7 @@ struct MonthlyPlanView: View {
                     content(for: plan)
                 case .failure:
                     Text("결제 일정을 계산할 수 없어요")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.warning)
                 }
             }
             .navigationTitle("월별 고정 지출")
@@ -58,7 +58,7 @@ struct MonthlyPlanView: View {
                 ForEach(totals, id: \.currency) { Text($0.formatted(locale: locale)) }
             } else {
                 Text("합계를 계산할 수 없어요")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.warning)
             }
         }
         if layout == .calendar {
@@ -73,7 +73,7 @@ struct MonthlyPlanView: View {
         Section("결제 예정") {
             if payments.isEmpty {
                 Text("예정된 결제가 없어요")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.supporting)
             }
             ForEach(payments) { payment in
                 LabeledContent {

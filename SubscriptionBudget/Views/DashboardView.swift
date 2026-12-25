@@ -20,7 +20,7 @@ struct DashboardView: View {
                     content(for: summary)
                 case .failure:
                     Text("요약을 계산할 수 없어요")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.warning)
                 }
             }
             .navigationTitle("월간 요약")
@@ -56,8 +56,13 @@ struct DashboardView: View {
     private func content(for summary: MonthlySummary) -> some View {
         if !summary.exceededCategories.isEmpty {
             Section {
-                Label(exceededMessage(summary), systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
+                HStack(alignment: .firstTextBaseline) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .accessibilityHidden(true)
+                    Text(exceededMessage(summary))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundStyle(Color.warning)
             }
         }
         Section("합계") {
@@ -69,7 +74,7 @@ struct DashboardView: View {
         Section("카테고리") {
             if summary.categories.isEmpty {
                 Text("이 달에는 기록이 없어요")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.supporting)
             }
             ForEach(summary.categories) { CategorySummaryRow(summary: $0) }
         }

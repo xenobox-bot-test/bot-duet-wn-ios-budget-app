@@ -32,7 +32,7 @@ struct ExpenseFormView: View {
                 TextField("메모", text: $draft.note, axis: .vertical)
                 if let errorMessage {
                     Text(errorMessage)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.warning)
                 }
             }
             .navigationTitle(expense == nil ? "지출 추가" : "지출 편집")

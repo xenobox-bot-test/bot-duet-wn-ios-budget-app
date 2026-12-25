@@ -12,7 +12,7 @@ struct MonthCalendarView: View {
             ForEach(Array(MonthGrid.weekdaySymbols(calendar: calendar).enumerated()), id: \.offset) { item in
                 Text(item.element)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.supporting)
             }
             ForEach(Array(MonthGrid.cells(monthOf: plan.month, calendar: calendar).enumerated()), id: \.offset) { item in
                 if let day = item.element {
@@ -23,6 +23,7 @@ struct MonthCalendarView: View {
             }
         }
         .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     private func dayButton(_ day: Date) -> some View {
@@ -33,6 +34,8 @@ struct MonthCalendarView: View {
         } label: {
             VStack(spacing: 4) {
                 Text("\(calendar.component(.day, from: day))")
+                    .font(.body)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 Circle()
                     .fill(count > 0 ? Color.accentColor : .clear)
                     .frame(width: 6, height: 6)
