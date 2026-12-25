@@ -31,7 +31,7 @@ final class SubscriptionCRUDTests: XCTestCase {
         let subscription = try store.add(validValues())
         let identifier = subscription.id
 
-        var draft = try SubscriptionDraft(subscription: subscription, locale: locale)
+        var draft = try SubscriptionDraft(subscription: subscription, calendar: calendar, locale: locale)
         draft.name = "클라우드"
         draft.currency = .usd
         draft.amountText = "99.99"
@@ -46,7 +46,7 @@ final class SubscriptionCRUDTests: XCTestCase {
         let saved = try XCTUnwrap(all.first)
         XCTAssertEqual(all.count, 1)
         XCTAssertEqual(saved.id, identifier)
-        XCTAssertEqual(try SubscriptionDraft(subscription: saved, locale: locale), draft)
+        XCTAssertEqual(try SubscriptionDraft(subscription: saved, calendar: calendar, locale: locale), draft)
     }
 
     func testPauseDateFollowsActivityChanges() throws {
@@ -56,7 +56,7 @@ final class SubscriptionCRUDTests: XCTestCase {
         XCTAssertNil(subscription.pausedAt)
 
         let pausedOn = today.addingTimeInterval(86_400)
-        var draft = try SubscriptionDraft(subscription: subscription, locale: locale)
+        var draft = try SubscriptionDraft(subscription: subscription, calendar: calendar, locale: locale)
         draft.isActive = false
         let paused = try draft.validated(calendar: calendar, locale: locale)
         try store.update(subscription, with: paused, at: pausedOn)
@@ -70,7 +70,7 @@ final class SubscriptionCRUDTests: XCTestCase {
         XCTAssertTrue(saved.isActive)
         XCTAssertNil(saved.pausedAt)
         XCTAssertEqual(saved.pauses, [PausePeriod(pausedAt: pausedOn, resumedAt: resumedOn)])
-        XCTAssertEqual(try saved.planned().schedule.pauses, saved.pauses)
+        XCTAssertEqual(try saved.planned(in: calendar).schedule.pauses, saved.pauses)
     }
 
     func testResumingWithUnknownPauseDateAddsNoPeriod() throws {

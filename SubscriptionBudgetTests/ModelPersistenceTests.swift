@@ -22,7 +22,7 @@ final class ModelPersistenceTests: XCTestCase {
         XCTAssertEqual(saved.title, "점심")
         XCTAssertEqual(saved.category, .food)
         XCTAssertEqual(
-            try saved.datedAmount(),
+            try saved.datedAmount(in: .current),
             DatedAmount(money: Money(minorUnits: 12_000, currency: .krw), date: spentAt)
         )
     }

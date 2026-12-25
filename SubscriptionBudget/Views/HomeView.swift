@@ -145,7 +145,11 @@ struct HomeView: View {
 
     private func edit(_ subscription: RecurringSubscription) {
         do {
-            let draft = try SubscriptionDraft(subscription: subscription, locale: locale)
+            let draft = try SubscriptionDraft(
+                subscription: subscription,
+                calendar: calendar,
+                locale: locale
+            )
             editor = .edit(draft, subscription)
         } catch {
             errorMessage = "이 구독을 열 수 없어요"

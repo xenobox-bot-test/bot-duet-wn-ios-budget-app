@@ -39,13 +39,17 @@ final class Expense {
         return Money(minorUnits: amountMinorUnits, currency: currency)
     }
 
-    func datedAmount() throws -> DatedAmount {
-        try DatedAmount(money: money(), date: spentAt)
+    func spentDate(in calendar: Calendar) -> Date {
+        spentAt
     }
 
-    func exportRow() throws -> ExpenseExportRow {
+    func datedAmount(in calendar: Calendar) throws -> DatedAmount {
+        try DatedAmount(money: money(), date: spentDate(in: calendar))
+    }
+
+    func exportRow(calendar: Calendar) throws -> ExpenseExportRow {
         try ExpenseExportRow(
-            date: spentAt,
+            date: spentDate(in: calendar),
             title: title,
             category: category,
             money: money(),

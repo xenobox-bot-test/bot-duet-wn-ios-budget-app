@@ -146,7 +146,7 @@ final class RecurringSubscription {
         return firstMonth < month ? month : nil
     }
 
-    func planned() throws -> PlannedSubscription {
+    func planned(in calendar: Calendar) throws -> PlannedSubscription {
         let charge = try self.charge()
         return PlannedSubscription(
             id: id,
@@ -181,7 +181,7 @@ final class RecurringSubscription {
     }
 
     func upcomingRenewal(onOrAfter date: Date, calendar: Calendar) -> Date {
-        guard isActive, let schedule = try? planned().schedule else { return nextRenewalAt }
+        guard isActive, let schedule = try? planned(in: calendar).schedule else { return nextRenewalAt }
         return schedule.nextPayment(onOrAfter: date, calendar: calendar)
     }
 

@@ -22,7 +22,11 @@ struct SubscriptionDraft: Equatable {
         suggestRenewal(today: today, calendar: calendar)
     }
 
-    init(subscription: RecurringSubscription, locale: Locale = .current) throws {
+    init(
+        subscription: RecurringSubscription,
+        calendar: Calendar,
+        locale: Locale = .current
+    ) throws {
         let charge = try subscription.charge()
         name = subscription.name
         amountText = AmountParser.editableText(for: charge.money, locale: locale)

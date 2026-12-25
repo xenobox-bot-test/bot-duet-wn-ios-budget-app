@@ -6,7 +6,11 @@ struct SubscriptionStore {
     let context: ModelContext
 
     @discardableResult
-    func add(_ values: ValidSubscription, at date: Date = .now) throws -> RecurringSubscription {
+    func add(
+        _ values: ValidSubscription,
+        at date: Date = .now,
+        calendar: Calendar = .current
+    ) throws -> RecurringSubscription {
         let subscription = RecurringSubscription(
             name: values.name,
             money: values.money,

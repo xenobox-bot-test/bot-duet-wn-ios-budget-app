@@ -33,12 +33,12 @@ struct DashboardView: View {
     private var summary: Result<MonthlySummary, Error> {
         Result {
             let plan = MonthlyPlan(
-                subscriptions: try subscriptions.filter(\.hasPayments).map { try $0.planned() },
+                subscriptions: try subscriptions.filter(\.hasPayments).map { try $0.planned(in: calendar) },
                 monthOf: month,
                 calendar: calendar
             )
             let monthlyExpenses = expenses.filter {
-                calendar.isDate($0.spentAt, equalTo: month, toGranularity: .month)
+                calendar.isDate($0.spentDate(in: calendar), equalTo: month, toGranularity: .month)
             }
             return try MonthlySummary(
                 expenses: monthlyExpenses.map {

@@ -94,7 +94,7 @@ final class StoreMigrationTests: XCTestCase {
             XCTAssertEqual(subscriptions.map(\.id), [subscriptionIdentifier])
             XCTAssertEqual(subscription.pauses, pauses)
             XCTAssertEqual(subscription.pastTerms, [])
-            let payment = try subscription.planned()
+            let payment = try subscription.planned(in: Calendar(identifier: .gregorian))
                 .payment(inMonthOf: startedAt, calendar: Calendar(identifier: .gregorian))
             XCTAssertEqual(payment?.money, Money(minorUnits: 9_999, currency: .krw))
         }
@@ -136,7 +136,7 @@ final class StoreMigrationTests: XCTestCase {
             XCTAssertEqual(subscriptions.map(\.id), [subscriptionIdentifier])
             XCTAssertEqual(subscription.pastTerms, pastTerms)
             XCTAssertEqual(subscription.pastCategories, [])
-            let payment = try subscription.planned().payment(inMonthOf: startedAt, calendar: calendar)
+            let payment = try subscription.planned(in: calendar).payment(inMonthOf: startedAt, calendar: calendar)
             XCTAssertEqual(payment?.money, Money(minorUnits: 5_000, currency: .krw))
             XCTAssertEqual(payment?.category, .productivity)
         }
