@@ -26,6 +26,9 @@ struct DashboardView: View {
                 }
             }
             .navigationTitle("월간 요약")
+            .navigationDestination(for: SpendingCategory.self) {
+                CategoryRecordsView(category: $0, month: month, today: today)
+            }
             .toolbar {
                 NavigationLink("예산") { BudgetSettingsView() }
             }
@@ -95,7 +98,11 @@ struct DashboardView: View {
                 Text("이 달에는 기록이 없어요")
                     .foregroundStyle(Color.supporting)
             }
-            ForEach(summary.categories) { CategorySummaryRow(summary: $0) }
+            ForEach(summary.categories) { summary in
+                NavigationLink(value: summary.category) {
+                    CategorySummaryRow(summary: summary)
+                }
+            }
         }
     }
 

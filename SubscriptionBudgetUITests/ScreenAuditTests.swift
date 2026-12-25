@@ -75,6 +75,9 @@ final class ScreenAuditTests: XCTestCase {
         try check("summary chart", titled: "월간 요약")
         scroll(to: element(containing: "한도 ₩100,000"))
         try check("summary categories", titled: "월간 요약")
+        open("한도 ₩100,000")
+        try check("category records", titled: "식비")
+        app.navigationBars["식비"].buttons.firstMatch.tap()
 
         app.navigationBars.buttons["예산"].tap()
         try check("budgets", titled: "카테고리 예산")
