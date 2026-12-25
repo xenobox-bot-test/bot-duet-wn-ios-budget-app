@@ -59,11 +59,7 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["기록한 지출이 없어요"].appears(within: 10))
     }
 
-    func testSubscriptionCanBeEditedSearchedDeletedAndImported() {
-        app.launchEnvironment["UITEST_IMPORT_SUBSCRIPTIONS_CSV"] = """
-        name,category,amount,currency,cycle,started_at,next_renewal_at,active
-        Magazine,entertainment,7000,KRW,monthly,2026-01-15,2027-01-15,true
-        """
+    func testSubscriptionCanBeEditedSearchedAndDeleted() {
         app.launch()
         addRecord(tab: "구독", nameField: "이름", name: "Music", amount: "10900")
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Music")).firstMatch
@@ -90,11 +86,6 @@ final class BudgetFlowTests: XCTestCase {
         askToDelete(row)
         app.alerts.buttons["삭제"].tap()
         XCTAssertTrue(app.staticTexts["등록된 구독이 없어요"].appears(within: 10))
-
-        chooseImport(titled: "구독 가져오기")
-        XCTAssertTrue(text(containing: "되살릴 수 없어요: 중지한 날").appears(within: 10))
-        app.navigationBars.buttons["1건 추가"].tap()
-        XCTAssertTrue(text(containing: "Magazine").appears(within: 10))
     }
 
     func testImportShowsAPreviewAndSkipsExistingExpenses() {
@@ -178,7 +169,11 @@ final class BudgetFlowTests: XCTestCase {
         option.tap()
     }
 
-    func testPausingFromDeletionKeepsPastMonths() {
+    func testPausingFromDeletionKeepsPastMonthsAndImportStartsAfresh() {
+        app.launchEnvironment["UITEST_IMPORT_SUBSCRIPTIONS_CSV"] = """
+        name,category,amount,currency,cycle,started_at,next_renewal_at,active
+        Magazine,entertainment,7000,KRW,monthly,2026-01-15,2027-01-15,true
+        """
         app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "3"
         app.launch()
         app.tabBars.buttons["구독"].tap()
@@ -201,6 +196,12 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["등록된 구독이 없어요"].appears(within: 10))
         app.tabBars.buttons["요약"].tap()
         XCTAssertTrue(app.staticTexts["이 달에는 기록이 없어요"].appears(within: 10))
+
+        app.tabBars.buttons["구독"].tap()
+        chooseImport(titled: "구독 가져오기")
+        XCTAssertTrue(text(containing: "되살릴 수 없어요: 중지한 날").appears(within: 10))
+        app.navigationBars.buttons["1건 추가"].tap()
+        XCTAssertTrue(text(containing: "Magazine").appears(within: 10))
     }
 
     func testPriceChangeKeepsPastMonthsUnlessHistoryIsRewritten() {
