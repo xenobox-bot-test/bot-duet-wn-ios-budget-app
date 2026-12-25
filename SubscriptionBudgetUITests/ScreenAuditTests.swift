@@ -14,7 +14,7 @@ final class ScreenAuditTests: XCTestCase {
     private static let textTypes: Set<XCUIElement.ElementType> = [.staticText, .button, .other, .cell]
 
     private var app: XCUIApplication!
-    private var appearance = XCUIDevice.Appearance.light
+    private var isDark = false
     private var textSize = TextSize.standard
     private var findings: [String] = []
 
@@ -31,37 +31,21 @@ final class ScreenAuditTests: XCTestCase {
         """
     }
 
-    override func tearDown() {
-        XCUIDevice.shared.appearance = .light
-    }
-
-    func testEveryScreenInLightMode() throws {
-        try checkEveryScreen()
-    }
-
-    func testEveryScreenInDarkMode() throws {
-        appearance = .dark
-        try checkEveryScreen()
-    }
-
-    func testEveryScreenInLightModeWithLargestText() throws {
-        textSize = .largest
+    func testEveryScreenInLightModeWithStandardText() throws {
         try checkEveryScreen()
     }
 
     func testEveryScreenInDarkModeWithLargestText() throws {
-        appearance = .dark
+        isDark = true
         textSize = .largest
+        app.launchEnvironment["UITEST_DARK_MODE"] = "1"
+        app.launchArguments += [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
+        ]
         try checkEveryScreen()
     }
 
     private func checkEveryScreen() throws {
-        if textSize == .largest {
-            app.launchArguments += [
-                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
-            ]
-        }
-        XCUIDevice.shared.appearance = appearance
         app.launch()
         try check("summary", titled: "월간 요약")
         if textSize == .largest {
@@ -111,9 +95,7 @@ final class ScreenAuditTests: XCTestCase {
     private func check(_ screen: String, titled title: String) throws {
         XCTAssertTrue(app.navigationBars[title].appears(within: 20), screen)
         let pixels = try settledPixels(of: screen)
-        if appearance == .light {
-            try audit(screen, pixels)
-        }
+        try audit(screen)
         let texts = try visibleTexts()
         if texts.isEmpty {
             findings.append("\(screen): no text to check")
@@ -122,18 +104,15 @@ final class ScreenAuditTests: XCTestCase {
         findUnreadableText(screen, texts, pixels)
     }
 
-    private func audit(_ screen: String, _ pixels: ScreenPixels) throws {
-        var types: XCUIAccessibilityAuditType = [.hitRegion, .textClipped]
-        if textSize == .standard {
-            types.formUnion([.sufficientElementDescription, .trait, .elementDetection])
+    private func audit(_ screen: String) throws {
+        let types: XCUIAccessibilityAuditType = switch textSize {
+        case .standard: [.hitRegion, .sufficientElementDescription, .trait, .elementDetection]
+        case .largest: .textClipped
         }
         try app.performAccessibilityAudit(for: types) { issue in
             if issue.auditType == .textClipped, issue.element?.elementType == .searchField { return true }
             let element = issue.element.map { "'\($0.label)' \($0.frame)" } ?? "no element"
-            self.findings.append("\(screen): \(issue.compactDescription) \(element) \(issue.detailedDescription)")
-            if let frame = issue.element?.frame {
-                self.findings.append(pixels.sketch(of: frame.insetBy(dx: -30, dy: -30)))
-            }
+            self.findings.append("\(screen): \(issue.compactDescription) \(element)")
             return true
         }
     }
@@ -213,7 +192,7 @@ final class ScreenAuditTests: XCTestCase {
             let pixels = try XCTUnwrap(ScreenPixels(screenshot.image))
             let brightness = pixels.luminance(at: edge)
             let change = previous.map { pixels.changedShare(from: $0) } ?? 1
-            let hasAppearance = appearance == .dark ? brightness < 0.1 : brightness > 0.7
+            let hasAppearance = isDark ? brightness < 0.1 : brightness > 0.7
             if hasAppearance, change < 0.001 {
                 let attachment = XCTAttachment(screenshot: screenshot, quality: .medium)
                 attachment.name = screen

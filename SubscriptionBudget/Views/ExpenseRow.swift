@@ -27,7 +27,6 @@ struct ExpenseRowContent: View {
         AdaptiveRow {
             VStack(alignment: .leading) {
                 Text(title)
-                    .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Text(category.displayName)
                     Text(date, format: dateStyle)
