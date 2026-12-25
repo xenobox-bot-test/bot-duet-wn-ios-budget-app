@@ -21,6 +21,7 @@ struct RenewalSchedule: Equatable, Sendable {
 struct PlannedPayment: Equatable, Identifiable, Sendable {
     let id: UUID
     let name: String
+    let category: SpendingCategory
     let money: Money
     let date: Date
 }
@@ -28,6 +29,7 @@ struct PlannedPayment: Equatable, Identifiable, Sendable {
 struct PlannedSubscription: Equatable, Sendable {
     let id: UUID
     let name: String
+    let category: SpendingCategory
     let money: Money
     let schedule: RenewalSchedule
 }
@@ -46,6 +48,7 @@ struct MonthlyPlan: Equatable, Sendable {
                         PlannedPayment(
                             id: subscription.id,
                             name: subscription.name,
+                            category: subscription.category,
                             money: subscription.money,
                             date: $0
                         )

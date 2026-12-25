@@ -56,6 +56,7 @@ final class RecurringSubscription {
         return PlannedSubscription(
             id: id,
             name: name,
+            category: category,
             money: charge.money,
             schedule: RenewalSchedule(
                 cycle: charge.cycle,

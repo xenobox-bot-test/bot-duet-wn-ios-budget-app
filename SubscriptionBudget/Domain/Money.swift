@@ -45,3 +45,11 @@ struct Money: Equatable, Hashable, Sendable {
         amount.formatted(.currency(code: currency.rawValue).locale(locale))
     }
 }
+
+extension Array where Element == Money {
+    func formattedList(locale: Locale = .current) -> String {
+        isEmpty
+            ? Money.zero(.krw).formatted(locale: locale)
+            : map { $0.formatted(locale: locale) }.joined(separator: " + ")
+    }
+}

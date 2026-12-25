@@ -7,6 +7,6 @@ struct SubscriptionBudgetApp: App {
         WindowGroup {
             RootView()
         }
-        .modelContainer(for: [Expense.self, RecurringSubscription.self])
+        .modelContainer(for: AppSchema.models)
     }
 }

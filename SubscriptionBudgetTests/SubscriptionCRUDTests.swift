@@ -17,7 +17,7 @@ final class SubscriptionCRUDTests: XCTestCase {
     }
 
     func testAddPersistsValidatedDraft() throws {
-        let container = try makeContainer()
+        let container = try TestContainer.make()
         try SubscriptionStore(context: container.mainContext).add(validValues())
 
         let saved = try XCTUnwrap(fetch(container).first)
@@ -26,7 +26,7 @@ final class SubscriptionCRUDTests: XCTestCase {
     }
 
     func testEditReplacesEveryField() throws {
-        let container = try makeContainer()
+        let container = try TestContainer.make()
         let store = SubscriptionStore(context: container.mainContext)
         let subscription = try store.add(validValues())
         let identifier = subscription.id
@@ -50,7 +50,7 @@ final class SubscriptionCRUDTests: XCTestCase {
     }
 
     func testDeleteRemovesOnlySelectedSubscription() throws {
-        let container = try makeContainer()
+        let container = try TestContainer.make()
         let store = SubscriptionStore(context: container.mainContext)
         let removed = try store.add(validValues())
         let kept = try store.add(validValues())
@@ -91,12 +91,5 @@ final class SubscriptionCRUDTests: XCTestCase {
         let context = ModelContext(container)
         verificationContext = context
         return try context.fetch(FetchDescriptor<RecurringSubscription>())
-    }
-
-    private func makeContainer() throws -> ModelContainer {
-        try ModelContainer(
-            for: Expense.self, RecurringSubscription.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-        )
     }
 }
