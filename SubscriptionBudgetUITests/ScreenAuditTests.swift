@@ -75,7 +75,9 @@ final class ScreenAuditTests: XCTestCase {
         try check("summary chart", titled: "월간 요약")
         scroll(to: element(containing: "한도 ₩100,000"))
         try check("summary categories", titled: "월간 요약")
-        open("한도 ₩100,000")
+        let food = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "한도 ₩100,000")).firstMatch
+        swipeUp(to: food)
+        food.tap()
         try check("category records", titled: "식비")
         app.navigationBars["식비"].buttons.firstMatch.tap()
 
@@ -131,11 +133,15 @@ final class ScreenAuditTests: XCTestCase {
     }
 
     private func scroll(to element: XCUIElement) {
+        swipeUp(to: element)
+        moveCutLineOffTheTop()
+    }
+
+    private func swipeUp(to element: XCUIElement) {
         for _ in 0..<8 where !(element.exists && element.isHittable) {
             app.swipeUp()
         }
         XCTAssertTrue(element.exists && element.isHittable, element.debugDescription)
-        moveCutLineOffTheTop()
     }
 
     private func moveCutLineOffTheTop() {
