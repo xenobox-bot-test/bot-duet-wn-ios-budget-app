@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class ModelPersistenceTests: XCTestCase {
     func testExpenseRoundTrip() throws {
-        let container = try TestContainer.make()
+        let container = try AppStore.openInMemory()
         let spentAt = Date(timeIntervalSince1970: 1_798_000_000)
         container.mainContext.insert(
             Expense(
@@ -28,7 +28,7 @@ final class ModelPersistenceTests: XCTestCase {
     }
 
     func testSubscriptionRoundTrip() throws {
-        let container = try TestContainer.make()
+        let container = try AppStore.openInMemory()
         let startedAt = Date(timeIntervalSince1970: 1_766_600_000)
         let nextRenewalAt = Date(timeIntervalSince1970: 1_798_136_000)
         container.mainContext.insert(
@@ -55,7 +55,7 @@ final class ModelPersistenceTests: XCTestCase {
     }
 
     func testUnsupportedStoredCurrencyThrows() throws {
-        let container = try TestContainer.make()
+        let container = try AppStore.openInMemory()
         let expense = Expense(title: "?", money: .zero(.krw), spentAt: .now)
         container.mainContext.insert(expense)
         expense.currencyCode = "XXX"
@@ -65,7 +65,7 @@ final class ModelPersistenceTests: XCTestCase {
     }
 
     func testUnsupportedStoredBillingCycleThrows() throws {
-        let container = try TestContainer.make()
+        let container = try AppStore.openInMemory()
         let subscription = RecurringSubscription(
             name: "?",
             money: .zero(.krw),

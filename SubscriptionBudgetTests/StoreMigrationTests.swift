@@ -1,0 +1,123 @@
+import SwiftData
+import XCTest
+@testable import SubscriptionBudget
+
+@MainActor
+final class StoreMigrationTests: XCTestCase {
+    private var directory: URL!
+    private var storeURL: URL { directory.appending(path: "budget.store") }
+    private let expenseIdentifier = UUID()
+    private let subscriptionIdentifier = UUID()
+    private let startedAt = Date(timeIntervalSince1970: 1_766_600_000)
+    private let nextRenewalAt = Date(timeIntervalSince1970: 1_798_136_000)
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try FileManager.default.removeItem(at: directory)
+    }
+
+    func testVersionedFirstStoreKeepsRecords() throws {
+        try writeFirstStore(schema: Schema(versionedSchema: AppSchemaV1.self))
+        try assertMigratedStoreKeepsRecords()
+    }
+
+    func testUnversionedFirstStoreKeepsRecords() throws {
+        try writeFirstStore(schema: Schema(AppSchemaV1.models))
+        try assertMigratedStoreKeepsRecords()
+    }
+
+    func testUnversionedCurrentStoreKeepsBudgets() throws {
+        try autoreleasepool {
+            let container = try ModelContainer(
+                for: Schema(AppSchemaV2.models),
+                configurations: ModelConfiguration(url: storeURL)
+            )
+            try BudgetStore(context: container.mainContext)
+                .setLimit(Money(minorUnits: 70_000, currency: .krw), for: .food)
+        }
+        let container = try AppStore.open(at: storeURL)
+        let budgets = try container.mainContext.fetch(FetchDescriptor<CategoryBudget>())
+        XCTAssertEqual(
+            try budgets.map { try $0.limit() },
+            [BudgetLimit(category: .food, limit: Money(minorUnits: 70_000, currency: .krw))]
+        )
+    }
+
+    func testUnreadableStoreThrowsAndIsLeftUntouched() throws {
+        let contents = Data("not a database".utf8)
+        try contents.write(to: storeURL)
+        XCTAssertThrowsError(try AppStore.open(at: storeURL))
+        XCTAssertEqual(try Data(contentsOf: storeURL), contents)
+    }
+
+    private func writeFirstStore(schema: Schema) throws {
+        try autoreleasepool {
+            let container = try ModelContainer(
+                for: schema,
+                configurations: ModelConfiguration(url: storeURL)
+            )
+            let context = container.mainContext
+            context.insert(
+                AppSchemaV1.Expense(
+                    id: expenseIdentifier,
+                    title: "점심",
+                    amountMinorUnits: 12_000,
+                    spentAt: startedAt
+                )
+            )
+            let subscription = AppSchemaV1.RecurringSubscription(
+                id: subscriptionIdentifier,
+                name: "Cloud",
+                amountMinorUnits: 9_999,
+                startedAt: startedAt,
+                nextRenewalAt: nextRenewalAt
+            )
+            subscription.currencyCode = "USD"
+            subscription.billingCycleCode = "yearly"
+            subscription.categoryCode = "productivity"
+            subscription.isActive = false
+            context.insert(subscription)
+            try context.save()
+        }
+    }
+
+    private func assertMigratedStoreKeepsRecords() throws {
+        try autoreleasepool {
+            let container = try AppStore.open(at: storeURL)
+            try assertRecords(in: container.mainContext)
+            try BudgetStore(context: container.mainContext)
+                .setLimit(Money(minorUnits: 50_000, currency: .krw), for: .food)
+        }
+        let reopened = try AppStore.open(at: storeURL)
+        try assertRecords(in: reopened.mainContext)
+        XCTAssertEqual(try reopened.mainContext.fetchCount(FetchDescriptor<CategoryBudget>()), 1)
+    }
+
+    private func assertRecords(in context: ModelContext) throws {
+        let expenses = try context.fetch(FetchDescriptor<Expense>())
+        XCTAssertEqual(expenses.count, 1)
+        let expense = try XCTUnwrap(expenses.first)
+        XCTAssertEqual(expense.id, expenseIdentifier)
+        XCTAssertEqual(expense.title, "점심")
+        XCTAssertEqual(try expense.money(), Money(minorUnits: 12_000, currency: .krw))
+        XCTAssertEqual(expense.spentAt, startedAt)
+
+        let subscriptions = try context.fetch(FetchDescriptor<RecurringSubscription>())
+        XCTAssertEqual(subscriptions.count, 1)
+        let subscription = try XCTUnwrap(subscriptions.first)
+        XCTAssertEqual(subscription.id, subscriptionIdentifier)
+        XCTAssertEqual(subscription.name, "Cloud")
+        XCTAssertEqual(
+            try subscription.charge(),
+            RecurringCharge(money: Money(minorUnits: 9_999, currency: .usd), cycle: .yearly)
+        )
+        XCTAssertEqual(subscription.startedAt, startedAt)
+        XCTAssertEqual(subscription.nextRenewalAt, nextRenewalAt)
+        XCTAssertEqual(subscription.category, .productivity)
+        XCTAssertFalse(subscription.isActive)
+    }
+}
