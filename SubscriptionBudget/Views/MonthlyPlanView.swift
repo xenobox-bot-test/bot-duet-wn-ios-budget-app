@@ -19,7 +19,7 @@ struct MonthlyPlanView: View {
         NavigationStack {
             List {
                 Section {
-                    monthPicker
+                    MonthPicker(month: $month)
                     Picker("보기", selection: $layout) {
                         Text("리스트").tag(Layout.list)
                         Text("캘린더").tag(Layout.calendar)
@@ -35,6 +35,7 @@ struct MonthlyPlanView: View {
                 }
             }
             .navigationTitle("월별 고정 지출")
+            .onChange(of: month) { selectedDay = nil }
         }
     }
 
@@ -46,19 +47,6 @@ struct MonthlyPlanView: View {
                 calendar: calendar
             )
         }
-    }
-
-    private var monthPicker: some View {
-        HStack {
-            Button("이전 달", systemImage: "chevron.left") { moveMonth(by: -1) }
-            Spacer()
-            Text(month, format: .dateTime.year().month())
-                .font(.headline)
-            Spacer()
-            Button("다음 달", systemImage: "chevron.right") { moveMonth(by: 1) }
-        }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.borderless)
     }
 
     @ViewBuilder
@@ -102,14 +90,5 @@ struct MonthlyPlanView: View {
     private func visiblePayments(in plan: MonthlyPlan) -> [PlannedPayment] {
         guard layout == .calendar, let selectedDay else { return plan.payments }
         return plan.payments(on: selectedDay, calendar: calendar)
-    }
-
-    private func moveMonth(by value: Int) {
-        guard
-            let start = calendar.dateInterval(of: .month, for: month)?.start,
-            let moved = calendar.date(byAdding: .month, value: value, to: start)
-        else { return }
-        month = moved
-        selectedDay = nil
     }
 }

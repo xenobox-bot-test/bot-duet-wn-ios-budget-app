@@ -98,6 +98,7 @@ final class MonthlyPlanTests: XCTestCase {
         PlannedSubscription(
             id: UUID(),
             name: name,
+            category: .other,
             money: money,
             schedule: RenewalSchedule(
                 cycle: .monthly,

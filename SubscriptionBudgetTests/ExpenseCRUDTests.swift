@@ -22,7 +22,7 @@ final class ExpenseCRUDTests: XCTestCase {
     }
 
     func testAddAndEditPersistEveryField() throws {
-        let container = try makeContainer()
+        let container = try TestContainer.make()
         let store = ExpenseStore(context: container.mainContext)
         let expense = try store.add(validDraft().validated(locale: locale))
 
@@ -42,7 +42,7 @@ final class ExpenseCRUDTests: XCTestCase {
     }
 
     func testDeleteRemovesOnlySelectedExpense() throws {
-        let container = try makeContainer()
+        let container = try TestContainer.make()
         let store = ExpenseStore(context: container.mainContext)
         let removed = try store.add(validDraft().validated(locale: locale))
         let kept = try store.add(validDraft().validated(locale: locale))
@@ -78,12 +78,5 @@ final class ExpenseCRUDTests: XCTestCase {
         let context = ModelContext(container)
         verificationContext = context
         return try context.fetch(FetchDescriptor<Expense>())
-    }
-
-    private func makeContainer() throws -> ModelContainer {
-        try ModelContainer(
-            for: Expense.self, RecurringSubscription.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-        )
     }
 }
