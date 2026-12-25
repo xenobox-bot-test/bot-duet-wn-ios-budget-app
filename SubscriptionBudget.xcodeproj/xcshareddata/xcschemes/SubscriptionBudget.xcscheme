@@ -14,6 +14,10 @@
             <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "A00000000000000000000011" BuildableName = "SubscriptionBudgetTests.xctest" BlueprintName = "SubscriptionBudgetTests" ReferencedContainer = "container:SubscriptionBudget.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference skipped = "NO">
+            <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "A00000000000000000000012" BuildableName = "SubscriptionBudgetUITests.xctest" BlueprintName = "SubscriptionBudgetUITests" ReferencedContainer = "container:SubscriptionBudget.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction buildConfiguration = "Debug" selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle = "0" useCustomWorkingDirectory = "NO" ignoresPersistentStateOnLaunch = "NO" debugDocumentVersioning = "YES" debugServiceExtension = "internal" allowLocationSimulation = "YES">

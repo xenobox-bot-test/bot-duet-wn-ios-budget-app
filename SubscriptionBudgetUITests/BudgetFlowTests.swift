@@ -1,0 +1,91 @@
+import XCTest
+
+final class BudgetFlowTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchEnvironment["UITEST_STORE"] = "\(UUID().uuidString).store"
+        app.launch()
+    }
+
+    func testRecordsFlowIntoPlanBudgetAndSurviveRelaunch() {
+        addRecord(tab: "구독", nameField: "이름", name: "Music", amount: "10900")
+        XCTAssertTrue(text(containing: "Music").waitForExistence(timeout: 10))
+        capture("subscriptions")
+
+        app.tabBars.buttons["월별"].tap()
+        XCTAssertTrue(text(containing: "Music").waitForExistence(timeout: 10))
+        app.buttons["캘린더"].tap()
+        let paymentDay = app.buttons.matching(NSPredicate(format: "value == %@", "결제 1건")).firstMatch
+        XCTAssertTrue(paymentDay.waitForExistence(timeout: 10))
+        capture("calendar")
+
+        addRecord(tab: "지출", nameField: "내용", name: "Lunch", amount: "9000")
+        XCTAssertTrue(text(containing: "Lunch").waitForExistence(timeout: 10))
+        capture("expenses")
+
+        app.tabBars.buttons["요약"].tap()
+        XCTAssertTrue(text(containing: "19,900").waitForExistence(timeout: 10))
+        setBudget(category: "기타", amount: "15000")
+        XCTAssertTrue(text(containing: "예산을 넘었어요: 기타").waitForExistence(timeout: 10))
+        capture("dashboard")
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(text(containing: "예산을 넘었어요: 기타").waitForExistence(timeout: 20))
+        app.tabBars.buttons["구독"].tap()
+        XCTAssertTrue(text(containing: "Music").waitForExistence(timeout: 10))
+    }
+
+    func testInvalidExpenseIsNotSaved() {
+        app.tabBars.buttons["지출"].tap()
+        app.navigationBars.buttons["추가"].tap()
+        app.navigationBars.buttons["저장"].tap()
+        XCTAssertTrue(app.staticTexts["내용을 입력해 주세요"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons["취소"].tap()
+        XCTAssertTrue(app.staticTexts["기록한 지출이 없어요"].waitForExistence(timeout: 10))
+    }
+
+    private func addRecord(tab: String, nameField: String, name: String, amount: String) {
+        app.tabBars.buttons[tab].tap()
+        app.navigationBars.buttons["추가"].tap()
+        enter(name, into: nameField)
+        enter(amount, into: "금액")
+        app.navigationBars.buttons["저장"].tap()
+    }
+
+    private func setBudget(category: String, amount: String) {
+        app.navigationBars.buttons["예산"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", category)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        enter(amount, into: "월 한도")
+        app.navigationBars.buttons["저장"].tap()
+        let back = app.navigationBars["카테고리 예산"].buttons.firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 10))
+        back.tap()
+    }
+
+    private func enter(_ value: String, into field: String) {
+        let element = app.textFields[field]
+        XCTAssertTrue(element.waitForExistence(timeout: 10))
+        element.tap()
+        element.typeText(value)
+    }
+
+    private func text(containing value: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", value))
+            .firstMatch
+    }
+
+    private func capture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

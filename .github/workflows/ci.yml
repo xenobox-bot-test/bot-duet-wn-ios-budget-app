@@ -56,3 +56,12 @@ jobs:
       - name: Summarize test results
         if: ${{ !cancelled() && hashFiles('TestResults.xcresult/**') != '' }}
         run: xcrun xcresulttool get test-results summary --path TestResults.xcresult
+      - name: Export screenshots
+        if: ${{ !cancelled() && hashFiles('TestResults.xcresult/**') != '' }}
+        run: xcrun xcresulttool export attachments --path TestResults.xcresult --output-path Screenshots
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('Screenshots/**') != '' }}
+        with:
+          name: screenshots
+          path: Screenshots
+          retention-days: 7

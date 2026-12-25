@@ -3,7 +3,12 @@ import SwiftData
 
 enum AppStore {
     static func open() throws -> ModelContainer {
-        try open(ModelConfiguration())
+        #if DEBUG
+        if let name = ProcessInfo.processInfo.environment["UITEST_STORE"] {
+            return try open(at: .temporaryDirectory.appending(path: name))
+        }
+        #endif
+        return try open(ModelConfiguration())
     }
 
     static func open(at url: URL) throws -> ModelContainer {
