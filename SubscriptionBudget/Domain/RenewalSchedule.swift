@@ -17,8 +17,8 @@ struct RenewalSchedule: Equatable, Sendable {
     var pauses: [PausePeriod] = []
 
     func paymentDate(inMonthOf date: Date, calendar: Calendar) -> Date? {
+        let offset = monthOffset(to: date, calendar: calendar)
         guard
-            let offset = monthOffset(to: date, calendar: calendar),
             offset.isMultiple(of: cycle.monthsPerCycle),
             let payment = self.payment(atMonthOffset: offset, calendar: calendar),
             payment >= calendar.startOfDay(for: startedAt),
@@ -31,9 +31,8 @@ struct RenewalSchedule: Equatable, Sendable {
     func nextPayment(onOrAfter date: Date, calendar: Calendar) -> Date {
         let day = calendar.startOfDay(for: date)
         let stored = calendar.startOfDay(for: nextRenewalAt)
-        guard stored < day, let months = monthOffset(to: day, calendar: calendar) else {
-            return stored
-        }
+        guard stored < day else { return stored }
+        let months = monthOffset(to: day, calendar: calendar)
         let elapsed = months - months % cycle.monthsPerCycle
         for offset in [elapsed, elapsed + cycle.monthsPerCycle] {
             if let payment = self.payment(atMonthOffset: offset, calendar: calendar), payment >= day {
@@ -55,21 +54,18 @@ struct RenewalSchedule: Equatable, Sendable {
         return max(first, schedule.nextPayment(onOrAfter: today, calendar: calendar))
     }
 
-    private func monthOffset(to date: Date, calendar: Calendar) -> Int? {
-        guard
-            let targetMonth = calendar.dateInterval(of: .month, for: date)?.start,
-            let renewalMonth = calendar.dateInterval(of: .month, for: nextRenewalAt)?.start
-        else { return nil }
-        return calendar.dateComponents([.month], from: renewalMonth, to: targetMonth).month
+    private func monthOffset(to date: Date, calendar: Calendar) -> Int {
+        MonthIndex.of(date, calendar: calendar) - MonthIndex.of(nextRenewalAt, calendar: calendar)
     }
 
     private func payment(atMonthOffset offset: Int, calendar: Calendar) -> Date? {
         guard
             let renewalMonth = calendar.dateInterval(of: .month, for: nextRenewalAt)?.start,
             let month = calendar.date(byAdding: .month, value: offset, to: renewalMonth),
-            let day = clamped(billingDay(calendar: calendar), toMonthOf: month, calendar: calendar)
+            let day = clamped(billingDay(calendar: calendar), toMonthOf: month, calendar: calendar),
+            let payment = calendar.date(byAdding: .day, value: day - 1, to: month)
         else { return nil }
-        return calendar.date(byAdding: .day, value: day - 1, to: month)
+        return calendar.startOfDay(for: payment)
     }
 
     private func billingDay(calendar: Calendar) -> Int {

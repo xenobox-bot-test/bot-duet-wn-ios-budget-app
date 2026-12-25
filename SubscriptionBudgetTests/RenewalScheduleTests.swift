@@ -155,6 +155,37 @@ final class RenewalScheduleTests: XCTestCase {
         )
     }
 
+    func testMonthsStayApartWhereTheFirstDayHasNoMidnight() throws {
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Asuncion"))
+        let schedule = RenewalSchedule(
+            cycle: .monthly,
+            startedAt: try date(2023, 9, 10),
+            nextRenewalAt: try date(2023, 10, 10)
+        )
+        let payments = try (8...12).map {
+            schedule.paymentDate(inMonthOf: try date(2023, $0, 1), calendar: calendar)
+        }
+        XCTAssertEqual(
+            payments, [nil] + (try (9...12).map { try date(2023, $0, 10) })
+        )
+        XCTAssertEqual(
+            schedule.nextPayment(onOrAfter: try date(2023, 11, 11), calendar: calendar),
+            try date(2023, 12, 10)
+        )
+    }
+
+    func testPaymentOnThePausedDayIsKeptWhereTheFirstDayHasNoMidnight() throws {
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Asuncion"))
+        let schedule = RenewalSchedule(
+            cycle: .monthly,
+            startedAt: try date(2023, 9, 10),
+            nextRenewalAt: try date(2023, 10, 10),
+            pausedAt: try date(2023, 10, 10)
+        )
+        let october = try date(2023, 10, 1)
+        XCTAssertNotNil(schedule.paymentDate(inMonthOf: october, calendar: calendar))
+    }
+
     private func suggestion(start: Date, cycle: BillingCycle, today: Date) throws -> Date {
         RenewalSchedule.suggestedRenewal(
             startedAt: start,
