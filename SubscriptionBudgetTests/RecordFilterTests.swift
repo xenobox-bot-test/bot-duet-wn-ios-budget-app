@@ -19,6 +19,13 @@ final class RecordFilterTests: XCTestCase {
         XCTAssertFalse(RecordFilter(query: "tea").matches(expense: record))
     }
 
+    func testQueryIgnoresCharacterWidth() {
+        XCTAssertTrue(RecordFilter(query: "ｍｕｓｉｃ").matches(expense: expense("Music")))
+        XCTAssertTrue(RecordFilter(query: "music").matches(expense: expense("ＭＵＳＩＣ")))
+        XCTAssertTrue(RecordFilter(query: "점심").matches(expense: expense("점심 １２")))
+        XCTAssertFalse(RecordFilter(query: "ｔｅａ").matches(expense: expense("Music")))
+    }
+
     func testEveryTermMustMatch() {
         let record = expense("Coffee Beans", note: "회사 간식")
         XCTAssertTrue(RecordFilter(query: "beans 회사").matches(expense: record))
