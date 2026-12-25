@@ -49,6 +49,34 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["기록한 지출이 없어요"].waitForExistence(timeout: 10))
     }
 
+    func testSubscriptionCanBeEditedSearchedAndDeleted() {
+        addRecord(tab: "구독", nameField: "이름", name: "Music", amount: "10900")
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Music")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+
+        row.tap()
+        let amount = app.textFields["금액"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 10))
+        amount.tap()
+        amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "12000")
+        app.navigationBars.buttons["저장"].tap()
+        XCTAssertTrue(text(containing: "12,000").waitForExistence(timeout: 10))
+
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("zzz")
+        XCTAssertTrue(app.staticTexts["조건에 맞는 구독이 없어요"].waitForExistence(timeout: 10))
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3))
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+
+        row.swipeLeft()
+        let delete = app.buttons["삭제"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 10))
+        delete.tap()
+        XCTAssertTrue(app.staticTexts["등록된 구독이 없어요"].waitForExistence(timeout: 10))
+    }
+
     private func addRecord(tab: String, nameField: String, name: String, amount: String) {
         app.tabBars.buttons[tab].tap()
         app.navigationBars.buttons["추가"].tap()
