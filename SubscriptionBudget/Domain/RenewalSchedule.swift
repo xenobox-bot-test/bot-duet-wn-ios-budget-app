@@ -1,10 +1,20 @@
 import Foundation
 
+struct PausePeriod: Codable, Equatable, Hashable, Sendable {
+    let pausedAt: Date
+    let resumedAt: Date
+
+    func skips(_ payment: Date, calendar: Calendar) -> Bool {
+        payment > calendar.startOfDay(for: pausedAt) && payment < calendar.startOfDay(for: resumedAt)
+    }
+}
+
 struct RenewalSchedule: Equatable, Sendable {
     let cycle: BillingCycle
     let startedAt: Date
     let nextRenewalAt: Date
     var pausedAt: Date?
+    var pauses: [PausePeriod] = []
 
     func paymentDate(inMonthOf date: Date, calendar: Calendar) -> Date? {
         guard
@@ -12,7 +22,8 @@ struct RenewalSchedule: Equatable, Sendable {
             offset.isMultiple(of: cycle.monthsPerCycle),
             let payment = self.payment(atMonthOffset: offset, calendar: calendar),
             payment >= calendar.startOfDay(for: startedAt),
-            pausedAt.map({ payment <= calendar.startOfDay(for: $0) }) ?? true
+            pausedAt.map({ payment <= calendar.startOfDay(for: $0) }) ?? true,
+            !pauses.contains(where: { $0.skips(payment, calendar: calendar) })
         else { return nil }
         return payment
     }
