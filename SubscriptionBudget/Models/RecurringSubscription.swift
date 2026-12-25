@@ -1,0 +1,53 @@
+import Foundation
+import SwiftData
+
+@Model
+final class RecurringSubscription {
+    @Attribute(.unique) var id: UUID = UUID()
+    var name: String = ""
+    var amountMinorUnits: Int = 0
+    var currencyCode: String = "KRW"
+    var billingCycleCode: String = "monthly"
+    var startedAt: Date = Date.distantPast
+    var nextRenewalAt: Date = Date.distantPast
+    var categoryCode: String = "other"
+    var isActive: Bool = true
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        money: Money,
+        billingCycle: BillingCycle,
+        startedAt: Date,
+        nextRenewalAt: Date,
+        category: SpendingCategory = .other,
+        isActive: Bool = true
+    ) {
+        self.id = id
+        self.name = name
+        self.amountMinorUnits = money.minorUnits
+        self.currencyCode = money.currency.rawValue
+        self.billingCycleCode = billingCycle.rawValue
+        self.startedAt = startedAt
+        self.nextRenewalAt = nextRenewalAt
+        self.categoryCode = category.rawValue
+        self.isActive = isActive
+    }
+
+    var category: SpendingCategory {
+        SpendingCategory(rawValue: categoryCode) ?? .other
+    }
+
+    func charge() throws -> RecurringCharge {
+        guard let currency = Currency(rawValue: currencyCode) else {
+            throw ModelValueError.unsupportedCurrency(currencyCode)
+        }
+        guard let cycle = BillingCycle(rawValue: billingCycleCode) else {
+            throw ModelValueError.unsupportedBillingCycle(billingCycleCode)
+        }
+        return RecurringCharge(
+            money: Money(minorUnits: amountMinorUnits, currency: currency),
+            cycle: cycle
+        )
+    }
+}

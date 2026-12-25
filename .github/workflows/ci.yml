@@ -1,11 +1,18 @@
 name: CI
 
-on: [pull_request, push, workflow_dispatch]
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 jobs:
   build-and-test:
-    runs-on: xenobox
-    timeout-minutes: 20
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+    env:
+      PROJECT: SubscriptionBudget.xcodeproj
+      SCHEME: SubscriptionBudget
     steps:
       - uses: actions/checkout@v4
       - name: Verify XenoBox macOS toolchain
@@ -13,19 +20,39 @@ jobs:
           sw_vers
           xcodebuild -version
           swift --version
-      - name: Build and test project
+          xcrun simctl list runtimes
+      - name: Select iOS simulator
         run: |
           set -euo pipefail
-          if [ -f Package.swift ]; then
-            swift build
-            swift test
-          elif ls -d *.xcworkspace >/dev/null 2>&1; then
-            WS=$(ls -d *.xcworkspace | head -n 1)
-            xcodebuild -workspace "$WS" -list
-          elif ls -d *.xcodeproj >/dev/null 2>&1; then
-            PROJ=$(ls -d *.xcodeproj | head -n 1)
-            xcodebuild -project "$PROJ" -list
-          else
-            test -f README.md
-            echo "BOOTSTRAP_READY=true"
-          fi
+          xcrun simctl list devices available --json > "$RUNNER_TEMP/devices.json"
+          python3 - "$RUNNER_TEMP/devices.json" >> "$GITHUB_ENV" <<'PY'
+          import json, re, sys
+          found = []
+          for runtime, devices in json.load(open(sys.argv[1]))["devices"].items():
+              match = re.search(r"SimRuntime\.iOS-(\d+)-(\d+)", runtime)
+              if match:
+                  version = tuple(map(int, match.groups()))
+                  found += [(version, d["udid"]) for d in devices if d["name"].startswith("iPhone")]
+          if not found:
+              sys.exit("No available iPhone simulator")
+          print(f"SIMULATOR_ID={max(found)[1]}")
+          PY
+      - name: Build for testing
+        run: |
+          set -euo pipefail
+          xcodebuild build-for-testing \
+            -project "$PROJECT" -scheme "$SCHEME" \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Run tests
+        run: |
+          set -euo pipefail
+          xcodebuild test-without-building \
+            -project "$PROJECT" -scheme "$SCHEME" \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -derivedDataPath DerivedData \
+            -resultBundlePath TestResults.xcresult
+      - name: Summarize test results
+        if: ${{ !cancelled() && hashFiles('TestResults.xcresult/**') != '' }}
+        run: xcrun xcresulttool get test-results summary --path TestResults.xcresult
