@@ -143,15 +143,12 @@ struct HomeView: View {
             !subscriptions.isEmpty,
             let rows = try? subscriptions.map({ try $0.exportRow(today: .now, calendar: calendar) })
         else { return nil }
-        return CSVFile(
-            name: "subscriptions.csv",
-            document: CSVExporter(calendar: calendar).subscriptions(rows)
-        )
+        let exporter = CSVExporter(calendar: calendar)
+        return CSVFile(name: "subscriptions.csv") { exporter.subscriptions(rows) }
     }
 
     private var sortedRenewals: [Renewal] {
-        subscriptions
-            .filter { filter.matches(subscription: $0) }
+        filter.subscriptions(in: subscriptions)
             .map {
                 Renewal(
                     subscription: $0,

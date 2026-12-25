@@ -20,24 +20,42 @@ struct RecordFilter: Equatable, Sendable {
     var activity = ActivityFilter.all
 
     func matches(expense: Expense) -> Bool {
-        matches(category: expense.category, texts: [expense.title, expense.note])
+        !expenses(in: [expense]).isEmpty
     }
 
     func matches(subscription: RecurringSubscription) -> Bool {
-        activity.includes(isActive: subscription.isActive)
-            && matches(category: subscription.category, texts: [subscription.name])
+        !subscriptions(in: [subscription]).isEmpty
+    }
+
+    func expenses(in expenses: [Expense]) -> [Expense] {
+        let terms = terms
+        return expenses.filter {
+            includes($0.category) && Self.contains(terms, in: [$0.title, $0.note])
+        }
+    }
+
+    func subscriptions(in subscriptions: [RecurringSubscription]) -> [RecurringSubscription] {
+        let terms = terms
+        return subscriptions.filter {
+            activity.includes(isActive: $0.isActive)
+                && includes($0.category)
+                && Self.contains(terms, in: [$0.name])
+        }
     }
 
     private var terms: [String] {
-        query.split(whereSeparator: \.isWhitespace).map(String.init)
+        query.split(whereSeparator: \.isWhitespace).map { Self.normalized(String($0)) }
     }
 
-    private func matches(category candidate: SpendingCategory, texts: [String]) -> Bool {
-        guard category == nil || category == candidate else { return false }
+    private func includes(_ candidate: SpendingCategory) -> Bool {
+        category == nil || category == candidate
+    }
+
+    private static func contains(_ terms: [String], in texts: [String]) -> Bool {
+        guard !terms.isEmpty else { return true }
+        let candidates = texts.filter { !$0.isEmpty }.map(normalized)
         return terms.allSatisfy { term in
-            texts.contains {
-                Self.normalized($0).localizedStandardContains(Self.normalized(term))
-            }
+            candidates.contains { $0.localizedStandardContains(term) }
         }
     }
 
