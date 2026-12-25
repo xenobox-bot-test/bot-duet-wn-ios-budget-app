@@ -89,14 +89,15 @@ struct ScreenPixels {
         }
         let lines = contrasts
             .split { $0 < 1.15 }
+            .filter { $0.startIndex > 0 && $0.endIndex < contrasts.count }
             .filter { Double($0.count) >= Self.smallestTextHeight * scale }
             .compactMap { $0.max() }
         return lines.min() ?? contrasts.max() ?? 1
     }
 
     func sketch(of frame: CGRect) -> String {
-        stride(from: frame.minY, to: frame.maxY, by: 2).map { y in
-            stride(from: frame.minX, to: frame.maxX, by: 1).map { x in
+        stride(from: frame.minY, to: frame.maxY, by: 4).map { y in
+            stride(from: frame.minX, to: frame.maxX, by: 2).map { x in
                 String(Int(luminance(at: CGPoint(x: x, y: y)) * 9))
             }.joined()
         }.joined(separator: "\n")

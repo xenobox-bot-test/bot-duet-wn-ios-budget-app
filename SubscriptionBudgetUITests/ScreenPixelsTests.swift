@@ -18,10 +18,17 @@ final class ScreenPixelsTests: XCTestCase {
         XCTAssertLessThan(try contrast(of: .black, secondLine: UIColor(white: 0.8, alpha: 1), on: .white), 3)
     }
 
+    func testCardBelowATitleIsNotTakenForText() throws {
+        let darkCard = UIColor(white: 0.11, alpha: 1)
+        XCTAssertGreaterThan(try contrast(of: .white, secondLine: .clear, on: .black, cardBelow: darkCard), 15)
+        XCTAssertLessThan(try contrast(of: darkCard, secondLine: .clear, on: .black, cardBelow: darkCard), 3)
+    }
+
     private func contrast(
         of color: UIColor,
         secondLine: UIColor? = nil,
-        on background: UIColor
+        on background: UIColor,
+        cardBelow: UIColor? = nil
     ) throws -> Double {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 3
@@ -29,6 +36,13 @@ final class ScreenPixelsTests: XCTestCase {
         let image = UIGraphicsImageRenderer(bounds: bounds, format: format).image { context in
             background.setFill()
             context.fill(bounds)
+            if let cardBelow {
+                cardBelow.setFill()
+                UIBezierPath(
+                    roundedRect: CGRect(x: 0, y: 40, width: 200, height: 60),
+                    cornerRadius: 26
+                ).fill()
+            }
             for (color, y) in [(color, 5.0), (secondLine ?? color, 32.0)] {
                 NSAttributedString(
                     string: "식비 ₩85,000",
