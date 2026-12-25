@@ -34,6 +34,8 @@ struct MonthCalendarView: View {
         } label: {
             VStack(spacing: 4) {
                 Text("\(calendar.component(.day, from: day))")
+                    .font(.body)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 Circle()
                     .fill(count > 0 ? Color.accentColor : .clear)
                     .frame(width: 6, height: 6)
