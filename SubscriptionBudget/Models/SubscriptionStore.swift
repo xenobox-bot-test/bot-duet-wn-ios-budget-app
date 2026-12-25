@@ -28,6 +28,38 @@ struct SubscriptionStore {
         return subscription
     }
 
+    func plan(
+        for file: SubscriptionImport,
+        calendar: Calendar = .current
+    ) throws -> SubscriptionImportPlan {
+        let recorded = try context.fetch(FetchDescriptor<RecurringSubscription>()).map {
+            RecordedEntry(id: $0.id, values: try? $0.record(in: calendar))
+        }
+        return file.plan(besides: recorded, calendar: calendar)
+    }
+
+    @discardableResult
+    func addNewRows(
+        in file: SubscriptionImport,
+        keepingReminders: Bool = true,
+        calendar: Calendar = .current
+    ) throws -> Int {
+        let rows = try plan(for: file, calendar: calendar).newRows
+        for row in rows {
+            var record = row.values
+            if !keepingReminders { record.reminder = nil }
+            context.insert(
+                RecurringSubscription(
+                    id: row.recordID ?? UUID(),
+                    record: record,
+                    timeZone: calendar.timeZone
+                )
+            )
+        }
+        try context.saveOrRollback()
+        return rows.count
+    }
+
     func update(
         _ subscription: RecurringSubscription,
         with values: ValidSubscription,

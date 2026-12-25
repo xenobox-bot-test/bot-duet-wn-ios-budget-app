@@ -10,17 +10,21 @@ struct ExpenseExportRow: Equatable, Sendable {
 }
 
 struct SubscriptionExportRow: Equatable, Sendable {
-    let name: String
-    let category: SpendingCategory
-    let money: Money
-    let cycle: BillingCycle
-    let startedAt: Date
+    let id: UUID
+    let record: SubscriptionRecord
     let nextRenewalAt: Date
-    let isActive: Bool
 }
 
 struct CSVExporter {
     static let expenseColumns = ["date", "title", "category", "amount", "currency", "note"]
+    static let subscriptionColumns = [
+        "name", "category", "amount", "currency",
+        "cycle", "started_at", "next_renewal_at", "active"
+    ]
+    static let subscriptionDetailColumns = [
+        "renewal_anchor_at", "paused_at", "pauses",
+        "past_terms", "past_categories", "reminder_days_before", "id"
+    ]
 
     let calendar: Calendar
 
@@ -47,25 +51,67 @@ struct CSVExporter {
 
     func subscriptions(_ rows: [SubscriptionExportRow]) -> CSVDocument {
         CSVDocument(
-            header: [
-                "name", "category", "amount", "currency",
-                "cycle", "started_at", "next_renewal_at", "active"
-            ],
+            header: Self.subscriptionColumns + Self.subscriptionDetailColumns,
             rows: rows
-                .sorted { ($0.name, $0.startedAt) < ($1.name, $1.startedAt) }
-                .map {
-                    [
-                        $0.name,
-                        $0.category.rawValue,
-                        amount($0.money),
-                        $0.money.currency.rawValue,
-                        $0.cycle.rawValue,
-                        day($0.startedAt),
-                        day($0.nextRenewalAt),
-                        $0.isActive ? "true" : "false"
-                    ]
+                .sorted {
+                    ($0.record.name, $0.record.startedAt, $0.id.uuidString)
+                        < ($1.record.name, $1.record.startedAt, $1.id.uuidString)
                 }
+                .map { fields($0) }
         )
+    }
+
+    func pauses(_ record: SubscriptionRecord) -> String {
+        record.pauses
+            .map { "\(day($0.pausedAt))~\(day($0.resumedAt))" }
+            .joined(separator: "; ")
+    }
+
+    func pastTerms(_ record: SubscriptionRecord) -> String {
+        record.pastTerms
+            .compactMap { terms in
+                Currency(rawValue: terms.currencyCode).map { currency in
+                    [
+                        month(terms.endsBeforeMonth),
+                        amount(Money(minorUnits: terms.amountMinorUnits, currency: currency)),
+                        currency.rawValue,
+                        terms.billingCycleCode,
+                        day(terms.nextRenewalAt)
+                    ].joined(separator: " ")
+                }
+            }
+            .joined(separator: "; ")
+    }
+
+    func pastCategories(_ record: SubscriptionRecord) -> String {
+        record.pastCategories
+            .map { "\(month($0.endsBeforeMonth)) \($0.categoryCode)" }
+            .joined(separator: "; ")
+    }
+
+    private func fields(_ row: SubscriptionExportRow) -> [String] {
+        let record = row.record
+        return [
+            record.name,
+            record.category.rawValue,
+            amount(record.money),
+            record.money.currency.rawValue,
+            record.cycle.rawValue,
+            day(record.startedAt),
+            day(row.nextRenewalAt),
+            record.isActive ? "true" : "false",
+            day(record.renewalAnchor),
+            record.pausedAt.map(day) ?? "",
+            pauses(record),
+            pastTerms(record),
+            pastCategories(record),
+            record.reminder.map { String($0.rawValue) } ?? "",
+            row.id.uuidString
+        ]
+    }
+
+    private func month(_ index: Int) -> String {
+        String(format: "<%04d-%02d", index / 12, index % 12 + 1)
     }
 
     private func amount(_ money: Money) -> String {

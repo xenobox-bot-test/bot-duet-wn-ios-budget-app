@@ -1,5 +1,11 @@
 import SwiftUI
 
+struct ImportPreview<Values: Equatable & Sendable>: Identifiable {
+    let id = UUID()
+    let file: ImportFile<Values>
+    let plan: ImportPlan<Values>
+}
+
 struct ImportDifference: Equatable {
     let field: String
     let recorded: String

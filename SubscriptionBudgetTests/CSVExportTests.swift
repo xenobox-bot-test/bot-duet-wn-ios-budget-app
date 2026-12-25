@@ -59,18 +59,40 @@ final class CSVExportTests: XCTestCase {
     func testDatesStayGregorianForOtherCalendars() throws {
         var buddhist = Calendar(identifier: .buddhist)
         buddhist.timeZone = calendar.timeZone
+        let id = UUID()
         let row = SubscriptionExportRow(
-            name: "Cloud",
-            category: .productivity,
-            money: Money(minorUnits: 999, currency: .usd),
-            cycle: .yearly,
-            startedAt: try date(2026, 1, 2),
-            nextRenewalAt: try date(2027, 1, 2),
-            isActive: false
+            id: id,
+            record: SubscriptionRecord(
+                name: "Cloud",
+                category: .productivity,
+                money: Money(minorUnits: 999, currency: .usd),
+                cycle: .yearly,
+                startedAt: try date(2026, 1, 2),
+                renewalAnchor: try date(2027, 1, 2),
+                isActive: false,
+                pausedAt: try date(2026, 12, 5),
+                pauses: [PausePeriod(pausedAt: try date(2026, 3, 1), resumedAt: try date(2026, 4, 2))],
+                pastTerms: [
+                    PastTerms(
+                        amountMinorUnits: 750,
+                        currencyCode: "USD",
+                        billingCycleCode: "monthly",
+                        nextRenewalAt: try date(2026, 2, 2),
+                        endsBeforeMonth: 2026 * 12 + 1
+                    )
+                ],
+                pastCategories: [PastCategory(categoryCode: "other", endsBeforeMonth: 2026 * 12 + 11)],
+                reminder: .threeDaysBefore
+            ),
+            nextRenewalAt: try date(2027, 1, 2)
         )
         XCTAssertEqual(
             CSVExporter(calendar: buddhist).subscriptions([row]).rows,
-            [["Cloud", "productivity", "9.99", "USD", "yearly", "2026-01-02", "2027-01-02", "false"]]
+            [[
+                "Cloud", "productivity", "9.99", "USD", "yearly", "2026-01-02", "2027-01-02", "false",
+                "2027-01-02", "2026-12-05", "2026-03-01~2026-04-02",
+                "<2026-02 7.50 USD monthly 2026-02-02", "<2026-12 other", "3", id.uuidString
+            ]]
         )
     }
 

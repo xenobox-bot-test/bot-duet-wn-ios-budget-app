@@ -69,9 +69,14 @@ extension ImportProblem {
         case .tooManyFields: "칸이 첫 줄보다 많아요. 쉼표가 든 글은 따옴표로 묶어 주세요"
         case .invalidDate(let text): "날짜를 읽을 수 없어요: \(Self.quoted(text))"
         case .emptyTitle: "내용이 비어 있어요"
+        case .emptyName: "이름이 비어 있어요"
         case .unknownCategory(let text): "없는 분류예요: \(Self.quoted(text))"
         case .unknownCurrency(let text): "지원하지 않는 통화예요: \(Self.quoted(text))"
         case .invalidAmount(let text): "금액을 읽을 수 없어요: \(Self.quoted(text))"
+        case .unknownCycle(let text): "결제 주기를 읽을 수 없어요: \(Self.quoted(text))"
+        case .unknownActivity(let text): "사용 중인지 읽을 수 없어요: \(Self.quoted(text))"
+        case .renewalBeforeStart: "다음 결제일이 시작일보다 빨라요"
+        case .invalidDetail(let column, let text): "\(column) 칸을 읽을 수 없어요: \(Self.quoted(text))"
         }
     }
 

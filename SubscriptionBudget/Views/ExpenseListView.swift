@@ -14,12 +14,6 @@ struct ExpenseListView: View {
         }
     }
 
-    private struct Preview: Identifiable {
-        let id = UUID()
-        let file: ExpenseImport
-        let plan: ExpenseImportPlan
-    }
-
     @Environment(\.modelContext) private var modelContext
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
@@ -27,7 +21,7 @@ struct ExpenseListView: View {
     @State private var filter = RecordFilter()
     @State private var editor: Editor?
     @State private var isChoosingFile = false
-    @State private var preview: Preview?
+    @State private var preview: ImportPreview<ValidExpense>?
     @State private var errorMessage: String?
 
     var body: some View {
@@ -70,7 +64,9 @@ struct ExpenseListView: View {
                             Label("CSV 내보내기", systemImage: "square.and.arrow.up")
                         }
                     }
-                    Button("CSV 가져오기", systemImage: "square.and.arrow.down", action: chooseFile)
+                    Button("CSV 가져오기", systemImage: "square.and.arrow.down") {
+                        isChoosingFile = true
+                    }
                 }
                 Button("추가", systemImage: "plus") {
                     editor = .add(ExpenseDraft(today: .now))
@@ -84,14 +80,12 @@ struct ExpenseListView: View {
                     ExpenseFormView(draft: draft, expense: expense)
                 }
             }
-            .fileImporter(
-                isPresented: $isChoosingFile,
-                allowedContentTypes: [.commaSeparatedText, .plainText]
-            ) { result in
-                switch result {
-                case .success(let url): open(url)
-                case .failure(let error): errorMessage = ImportFailure.message(for: error)
+            .csvImporter(.expenses, isPresented: $isChoosingFile, errorMessage: $errorMessage) { url in
+                let file = try await ImportSource.read(url) { [calendar] in
+                    try ExpenseImport($0, calendar: calendar)
                 }
+                let plan = try ExpenseStore(context: modelContext).plan(for: file, calendar: calendar)
+                preview = ImportPreview(file: file, plan: plan)
             }
             .sheet(item: $preview) {
                 ExpenseImportView(file: $0.file, plan: $0.plan)
@@ -146,30 +140,6 @@ struct ExpenseListView: View {
                 .joined(separator: " + ")
         } catch {
             return "합계 확인 필요"
-        }
-    }
-
-    private func chooseFile() {
-        #if DEBUG
-        if let url = UITestSeed.importFile() {
-            open(url)
-            return
-        }
-        #endif
-        isChoosingFile = true
-    }
-
-    private func open(_ url: URL) {
-        Task {
-            do {
-                let file = try await ImportSource.read(url) { [calendar] in
-                    try ExpenseImport($0, calendar: calendar)
-                }
-                let plan = try ExpenseStore(context: modelContext).plan(for: file, calendar: calendar)
-                preview = Preview(file: file, plan: plan)
-            } catch {
-                errorMessage = ImportFailure.message(for: error)
-            }
         }
     }
 

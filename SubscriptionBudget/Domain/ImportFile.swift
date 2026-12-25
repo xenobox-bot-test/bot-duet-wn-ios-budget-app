@@ -9,9 +9,14 @@ enum ImportProblem: Error, Equatable, Sendable {
     case tooManyFields
     case invalidDate(String)
     case emptyTitle
+    case emptyName
     case unknownCategory(String)
     case unknownCurrency(String)
     case invalidAmount(String)
+    case unknownCycle(String)
+    case unknownActivity(String)
+    case renewalBeforeStart
+    case invalidDetail(column: String, String)
 }
 
 struct ImportRow<Values: Equatable & Sendable>: Equatable, Identifiable, Sendable {
@@ -126,10 +131,14 @@ struct CSVRow {
     }
 
     func day(_ name: String) throws -> Date {
-        guard let day = Self.day(text(name), calendar: columns.calendar) else {
+        guard let day = self.day(from: text(name)) else {
             throw ImportProblem.invalidDate(text(name))
         }
         return day
+    }
+
+    func optionalDay(_ name: String) throws -> Date? {
+        text(name).isEmpty ? nil : try day(name)
     }
 
     func category() throws -> SpendingCategory {
@@ -143,18 +152,19 @@ struct CSVRow {
         guard let currency = Currency(rawValue: text("currency").uppercased()) else {
             throw ImportProblem.unknownCurrency(text("currency"))
         }
-        guard let money = Self.money(text("amount"), currency: currency) else {
+        guard let money = self.money(text("amount"), currency: currency) else {
             throw ImportProblem.invalidAmount(text("amount"))
         }
         return money
     }
 
-    private static func money(_ text: String, currency: Currency) -> Money? {
-        AmountParser.parse(text, currency: currency, locale: locale)
+    func money(_ text: String, currency: Currency) -> Money? {
+        AmountParser.parse(text, currency: currency, locale: Self.locale)
             .flatMap { $0.minorUnits > 0 ? $0 : nil }
     }
 
-    private static func day(_ text: String, calendar: Calendar) -> Date? {
+    func day(from text: String) -> Date? {
+        let calendar = columns.calendar
         let parts = text.split { "-/. ".contains($0) }
         guard
             parts.count == 3,

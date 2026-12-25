@@ -30,6 +30,12 @@ final class ScreenAuditTests: XCTestCase {
         2026-12-02,병원,health,1234000,KRW,,6F9619FF-8B86-D011-B42D-00C04FC964FF
         2026-02-30,택시,transport,5000,KRW,,
         """
+        app.launchEnvironment["UITEST_IMPORT_SUBSCRIPTIONS_CSV"] = """
+        name,category,amount,currency,cycle,started_at,next_renewal_at,active
+        친구들과 함께 보는 영화,entertainment,1234000,KRW,yearly,2026-01-31,2027-01-31,true
+        예전 잡지,entertainment,7000,KRW,monthly,2025-01-15,2026-06-15,false
+        뉴스,entertainment,7000,KRW,weekly,2026-01-15,2027-01-15,true
+        """
     }
 
     func testEveryScreenInLightModeWithStandardText() throws {
@@ -67,6 +73,10 @@ final class ScreenAuditTests: XCTestCase {
         if textSize == .standard {
             findMissingSubscriptionFields()
         }
+        app.navigationBars.buttons["취소"].tap()
+        app.navigationBars.buttons["CSV 파일"].tap()
+        app.buttons["CSV 가져오기"].tap()
+        try check("subscription import preview", titled: "구독 가져오기")
         app.navigationBars.buttons["취소"].tap()
 
         app.tabBars.buttons["지출"].tap()
