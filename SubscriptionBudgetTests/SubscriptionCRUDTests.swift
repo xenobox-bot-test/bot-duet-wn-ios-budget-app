@@ -85,6 +85,25 @@ final class SubscriptionCRUDTests: XCTestCase {
         XCTAssertTrue(subscription.pauses.isEmpty)
     }
 
+    func testPausingKeepsPaymentsUpToThatDay() throws {
+        let container = try AppStore.openInMemory()
+        let store = SubscriptionStore(context: container.mainContext)
+        let subscription = try store.add(validValues(), at: today, calendar: calendar)
+        let nextMonth = try XCTUnwrap(calendar.date(byAdding: .month, value: 1, to: today))
+        let laterMonth = try XCTUnwrap(calendar.date(byAdding: .month, value: 2, to: today))
+
+        try store.pause(subscription, at: nextMonth, calendar: calendar)
+        try store.pause(subscription, at: laterMonth, calendar: calendar)
+
+        let saved = try XCTUnwrap(fetch(container).first)
+        XCTAssertFalse(saved.isActive)
+        XCTAssertEqual(saved.pausedAt, nextMonth)
+        let planned = try saved.planned(in: calendar)
+        XCTAssertNotNil(planned.payment(inMonthOf: today, calendar: calendar))
+        XCTAssertNotNil(planned.payment(inMonthOf: nextMonth, calendar: calendar))
+        XCTAssertNil(planned.payment(inMonthOf: laterMonth, calendar: calendar))
+    }
+
     func testDeleteRemovesOnlySelectedSubscription() throws {
         let container = try AppStore.openInMemory()
         let store = SubscriptionStore(context: container.mainContext)
