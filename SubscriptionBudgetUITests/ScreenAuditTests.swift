@@ -70,6 +70,7 @@ final class ScreenAuditTests: XCTestCase {
     private func checkEveryScreen() throws {
         app.launch()
         try check("summary", titled: "월간 요약")
+        scroll(to: element(containing: "Music, 오늘, "))
         chooseChartMonth()
         try check("summary chart", titled: "월간 요약")
         scroll(to: element(containing: "한도 ₩100,000"))
