@@ -71,6 +71,7 @@ final class ScreenAuditTests: XCTestCase {
         app.launch()
         try check("summary", titled: "월간 요약")
         scroll(to: element(containing: "Music, 오늘, "))
+        bringIntoView(element(containing: "보다 ₩149,000 덜 썼어요"))
         chooseChartMonth()
         try check("summary chart", titled: "월간 요약")
         openCategory(withLimit: "한도 ₩100,000")
