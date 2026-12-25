@@ -11,6 +11,10 @@ final class ReadableColorsTests: XCTestCase {
                 XCTAssertGreaterThan(contrast(.supporting, on: base, in: scheme), 4.5)
                 XCTAssertGreaterThan(contrast(.warning, on: base, in: scheme), 4.5)
             }
+            let card = Color(uiColor: .secondarySystemGroupedBackground)
+            for series in [Color.expenseSeries, .subscriptionSeries] {
+                XCTAssertGreaterThan(contrast(series, on: card, in: scheme), 3)
+            }
             for badge in [BadgeColors.near, .exceeded] {
                 XCTAssertGreaterThan(contrast(badge.text, on: badge.background, in: scheme), 4.5)
             }

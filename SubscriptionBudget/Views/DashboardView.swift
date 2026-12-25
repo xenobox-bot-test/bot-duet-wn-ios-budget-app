@@ -42,6 +42,15 @@ struct DashboardView: View {
         }
     }
 
+    private var trend: SpendingTrend? {
+        try? SpendingTrend(
+            expenses: expenses,
+            subscriptions: subscriptions,
+            endingAt: month,
+            calendar: calendar
+        )
+    }
+
     @ViewBuilder
     private func content(for summary: MonthlySummary) -> some View {
         let exceeded = summary.categories(at: .exceeded)
@@ -61,6 +70,11 @@ struct DashboardView: View {
                 .font(.headline)
             LabeledContent("지출", value: text(summary.expenseTotals))
             LabeledContent("구독 결제", value: text(summary.subscriptionTotals))
+        }
+        if let trend, !trend.currencies.isEmpty {
+            Section("최근 6개월") {
+                SpendingTrendView(trend: trend)
+            }
         }
         Section("카테고리") {
             if summary.categories.isEmpty {
