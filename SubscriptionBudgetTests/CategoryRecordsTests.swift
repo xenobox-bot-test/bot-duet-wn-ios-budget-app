@@ -32,6 +32,28 @@ final class CategoryRecordsTests: XCTestCase {
         XCTAssertTrue(records.payments(in: .housing).isEmpty)
     }
 
+    func testExpensesAreGroupedByTheirOwnDay() throws {
+        let losAngeles = try calendar(in: "America/Los_Angeles")
+        let lateEvening = try XCTUnwrap(
+            losAngeles.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 23))
+        )
+        let abroad = Expense(
+            title: "야식", money: won(700), spentAt: lateEvening, timeZone: losAngeles.timeZone
+        )
+        let days = try records(
+            expenses: [
+                expense("아침", .food, day: 3),
+                expense("택시", .transport, day: 3),
+                abroad,
+                expense("지난달", .food, month: 11, day: 3)
+            ],
+            subscriptions: []
+        ).expensesByDay(calendar: calendar)
+        XCTAssertEqual(days.keys.sorted(), [3, 31])
+        XCTAssertEqual(days[3]?.map(\.title), ["아침", "택시"])
+        XCTAssertEqual(days[31]?.map(\.title), ["야식"])
+    }
+
     func testRecordsAddUpToTheSummaryOfEachCategory() throws {
         let records = try records(
             expenses: [
