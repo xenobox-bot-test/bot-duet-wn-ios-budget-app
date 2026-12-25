@@ -94,6 +94,14 @@ struct ScreenPixels {
         return lines.min() ?? contrasts.max() ?? 1
     }
 
+    func sketch(of frame: CGRect) -> String {
+        stride(from: frame.minY, to: frame.maxY, by: 2).map { y in
+            stride(from: frame.minX, to: frame.maxX, by: 1).map { x in
+                String(Int(luminance(at: CGPoint(x: x, y: y)) * 9))
+            }.joined()
+        }.joined(separator: "\n")
+    }
+
     private static func contrast(_ lighter: Double, _ darker: Double) -> Double {
         (lighter + 0.05) / (darker + 0.05)
     }

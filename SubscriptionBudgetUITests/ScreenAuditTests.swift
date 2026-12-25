@@ -6,9 +6,15 @@ final class ScreenAuditTests: XCTestCase {
         case largest
     }
 
+    private struct NotSettled: Error {
+        let screen: String
+        let state: String
+    }
+
     private static let textTypes: Set<XCUIElement.ElementType> = [.staticText, .button, .other, .cell]
 
     private var app: XCUIApplication!
+    private var appearance = XCUIDevice.Appearance.light
     private var textSize = TextSize.standard
     private var findings: [String] = []
 
@@ -23,26 +29,39 @@ final class ScreenAuditTests: XCTestCase {
         2026-12-01,친구들과 함께 간 주말 저녁 식사,food,1234000,KRW,
         2026-02-30,택시,transport,5000,KRW,
         """
-        XCUIDevice.shared.appearance = .light
     }
 
     override func tearDown() {
         XCUIDevice.shared.appearance = .light
     }
 
-    func testEveryScreenInBothAppearances() throws {
+    func testEveryScreenInLightMode() throws {
         try checkEveryScreen()
     }
 
-    func testEveryScreenInBothAppearancesWithLargestText() throws {
+    func testEveryScreenInDarkMode() throws {
+        appearance = .dark
+        try checkEveryScreen()
+    }
+
+    func testEveryScreenInLightModeWithLargestText() throws {
         textSize = .largest
-        app.launchArguments += [
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
-        ]
+        try checkEveryScreen()
+    }
+
+    func testEveryScreenInDarkModeWithLargestText() throws {
+        appearance = .dark
+        textSize = .largest
         try checkEveryScreen()
     }
 
     private func checkEveryScreen() throws {
+        if textSize == .largest {
+            app.launchArguments += [
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
+            ]
+        }
+        XCUIDevice.shared.appearance = appearance
         app.launch()
         try check("summary", titled: "월간 요약")
         if textSize == .largest {
@@ -91,21 +110,19 @@ final class ScreenAuditTests: XCTestCase {
 
     private func check(_ screen: String, titled title: String) throws {
         XCTAssertTrue(app.navigationBars[title].appears(within: 20), screen)
-        let first = XCUIDevice.shared.appearance
-        let second = first == .dark ? XCUIDevice.Appearance.light : .dark
-        let pixels = try settledPixels(of: screen, in: first)
-        try audit(screen)
+        let pixels = try settledPixels(of: screen)
+        if appearance == .light {
+            try audit(screen, pixels)
+        }
         let texts = try visibleTexts()
         if texts.isEmpty {
             findings.append("\(screen): no text to check")
         }
         findBrokenLayout(screen, texts)
-        findUnreadableText(screen, texts, in: first, pixels)
-        XCUIDevice.shared.appearance = second
-        findUnreadableText(screen, texts, in: second, try settledPixels(of: screen, in: second))
+        findUnreadableText(screen, texts, pixels)
     }
 
-    private func audit(_ screen: String) throws {
+    private func audit(_ screen: String, _ pixels: ScreenPixels) throws {
         var types: XCUIAccessibilityAuditType = [.hitRegion, .textClipped]
         if textSize == .standard {
             types.formUnion([.sufficientElementDescription, .trait, .elementDetection])
@@ -113,7 +130,10 @@ final class ScreenAuditTests: XCTestCase {
         try app.performAccessibilityAudit(for: types) { issue in
             if issue.auditType == .textClipped, issue.element?.elementType == .searchField { return true }
             let element = issue.element.map { "'\($0.label)' \($0.frame)" } ?? "no element"
-            self.findings.append("\(screen): \(issue.compactDescription) \(element)")
+            self.findings.append("\(screen): \(issue.compactDescription) \(element) \(issue.detailedDescription)")
+            if let frame = issue.element?.frame {
+                self.findings.append(pixels.sketch(of: frame.insetBy(dx: -30, dy: -30)))
+            }
             return true
         }
     }
@@ -171,28 +191,23 @@ final class ScreenAuditTests: XCTestCase {
     private func findUnreadableText(
         _ screen: String,
         _ texts: [XCUIElementSnapshot],
-        in appearance: XCUIDevice.Appearance,
-        _ pixels: ScreenPixels?
+        _ pixels: ScreenPixels
     ) {
-        let name = describe(appearance)
-        guard let pixels else { return }
         for text in texts {
             let contrast = pixels.weakestTextContrast(in: text.frame)
             if contrast < 3 {
                 let ratio = String(format: "%.2f", contrast)
-                findings.append("\(screen): '\(text.label)' has contrast \(ratio) in \(name) \(text.frame)")
+                findings.append("\(screen): '\(text.label)' has contrast \(ratio) \(text.frame)")
+                findings.append(pixels.sketch(of: text.frame))
             }
         }
     }
 
-    private func settledPixels(
-        of screen: String,
-        in appearance: XCUIDevice.Appearance
-    ) throws -> ScreenPixels? {
+    private func settledPixels(of screen: String) throws -> ScreenPixels {
         let edge = CGPoint(x: 2, y: app.frame.midY)
         let deadline = Date.now.addingTimeInterval(10)
         var previous: ScreenPixels?
-        var states: [String] = []
+        var state = ""
         while Date.now < deadline {
             let screenshot = app.screenshot()
             let pixels = try XCTUnwrap(ScreenPixels(screenshot.image))
@@ -201,20 +216,15 @@ final class ScreenAuditTests: XCTestCase {
             let hasAppearance = appearance == .dark ? brightness < 0.1 : brightness > 0.7
             if hasAppearance, change < 0.001 {
                 let attachment = XCTAttachment(screenshot: screenshot, quality: .medium)
-                attachment.name = "\(screen) \(describe(appearance))"
+                attachment.name = screen
                 attachment.lifetime = .keepAlways
                 add(attachment)
                 return pixels
             }
-            states.append(String(format: "%.3f/%.4f", brightness, change))
+            state = String(format: "brightness %.3f, change %.4f", brightness, change)
             previous = pixels
         }
-        findings.append("\(screen): not settled, brightness/change \(states.suffix(3))")
-        return nil
-    }
-
-    private func describe(_ appearance: XCUIDevice.Appearance) -> String {
-        appearance == .dark ? "dark" : "light"
+        throw NotSettled(screen: screen, state: state)
     }
 
     private func findBrokenDays() {
