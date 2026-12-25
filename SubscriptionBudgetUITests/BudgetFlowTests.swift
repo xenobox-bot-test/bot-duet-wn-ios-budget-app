@@ -13,31 +13,31 @@ final class BudgetFlowTests: XCTestCase {
     func testRecordsFlowIntoPlanBudgetAndSurviveRelaunch() {
         app.launch()
         addRecord(tab: "구독", nameField: "이름", name: "Music", amount: "10900")
-        XCTAssertTrue(text(containing: "Music").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(containing: "Music").appears(within: 10))
         capture("subscriptions")
 
         app.tabBars.buttons["월별"].tap()
-        XCTAssertTrue(text(containing: "Music").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(containing: "Music").appears(within: 10))
         app.buttons["캘린더"].tap()
         let paymentDay = app.buttons.matching(NSPredicate(format: "value == %@", "결제 1건")).firstMatch
-        XCTAssertTrue(paymentDay.waitForExistence(timeout: 10))
+        XCTAssertTrue(paymentDay.appears(within: 10))
         capture("calendar")
 
         addRecord(tab: "지출", nameField: "내용", name: "Lunch", amount: "9000")
-        XCTAssertTrue(text(containing: "Lunch").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(containing: "Lunch").appears(within: 10))
         capture("expenses")
 
         app.tabBars.buttons["요약"].tap()
-        XCTAssertTrue(text(containing: "19,900").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(containing: "19,900").appears(within: 10))
         setBudget(category: "기타", amount: "15000")
-        XCTAssertTrue(text(containing: "예산을 넘었어요: 기타").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(containing: "예산을 넘었어요: 기타").appears(within: 10))
         capture("dashboard")
 
         app.terminate()
         app.launch()
-        XCTAssertTrue(text(containing: "예산을 넘었어요: 기타").waitForExistence(timeout: 20))
+        XCTAssertTrue(text(containing: "예산을 넘었어요: 기타").appears(within: 20))
         app.tabBars.buttons["구독"].tap()
-        XCTAssertTrue(text(containing: "Music").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(containing: "Music").appears(within: 10))
     }
 
     func testInvalidExpenseIsNotSaved() {
@@ -45,38 +45,38 @@ final class BudgetFlowTests: XCTestCase {
         app.tabBars.buttons["지출"].tap()
         app.navigationBars.buttons["추가"].tap()
         app.navigationBars.buttons["저장"].tap()
-        XCTAssertTrue(app.staticTexts["내용을 입력해 주세요"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["내용을 입력해 주세요"].appears(within: 10))
         app.navigationBars.buttons["취소"].tap()
-        XCTAssertTrue(app.staticTexts["기록한 지출이 없어요"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["기록한 지출이 없어요"].appears(within: 10))
     }
 
     func testSubscriptionCanBeEditedSearchedAndDeleted() {
         app.launch()
         addRecord(tab: "구독", nameField: "이름", name: "Music", amount: "10900")
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Music")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.appears(within: 10))
 
         row.tap()
         replaceAmount(with: "12000")
         app.navigationBars.buttons["저장"].tap()
-        XCTAssertTrue(text(containing: "12,000").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(containing: "12,000").appears(within: 10))
 
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        XCTAssertTrue(search.appears(within: 10))
         search.tap()
         search.typeText("zzz")
-        XCTAssertTrue(app.staticTexts["조건에 맞는 구독이 없어요"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["조건에 맞는 구독이 없어요"].appears(within: 10))
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3))
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.appears(within: 10))
 
         askToDelete(row)
         app.alerts.buttons["취소"].tap()
-        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 10))
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.alerts.firstMatch.disappears(within: 10))
+        XCTAssertTrue(row.appears(within: 10))
 
         askToDelete(row)
         app.alerts.buttons["삭제"].tap()
-        XCTAssertTrue(app.staticTexts["등록된 구독이 없어요"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["등록된 구독이 없어요"].appears(within: 10))
     }
 
     func testPausingFromDeletionKeepsPastMonths() {
@@ -84,24 +84,24 @@ final class BudgetFlowTests: XCTestCase {
         app.launch()
         app.tabBars.buttons["구독"].tap()
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Music")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.appears(within: 10))
         askToDelete(row)
         capture("delete warning")
         app.alerts.buttons["중지"].tap()
-        XCTAssertTrue(text(containing: "중지됨").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(containing: "중지됨").appears(within: 10))
 
         app.tabBars.buttons["요약"].tap()
-        XCTAssertTrue(app.buttons["이전 달"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["이전 달"].appears(within: 10))
         app.buttons["이전 달"].tap()
-        XCTAssertTrue(text(containing: "10,900").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(containing: "10,900").appears(within: 10))
 
         app.tabBars.buttons["구독"].tap()
         askToDelete(row)
         XCTAssertFalse(app.alerts.buttons["중지"].exists)
         app.alerts.buttons["삭제"].tap()
-        XCTAssertTrue(app.staticTexts["등록된 구독이 없어요"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["등록된 구독이 없어요"].appears(within: 10))
         app.tabBars.buttons["요약"].tap()
-        XCTAssertTrue(app.staticTexts["이 달에는 기록이 없어요"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["이 달에는 기록이 없어요"].appears(within: 10))
     }
 
     func testPriceChangeKeepsPastMonthsUnlessHistoryIsRewritten() {
@@ -111,9 +111,9 @@ final class BudgetFlowTests: XCTestCase {
             replaceAmount(with: "12000")
         }
         app.tabBars.buttons["요약"].tap()
-        XCTAssertTrue(text(containing: "12,000").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(containing: "12,000").appears(within: 10))
         app.buttons["이전 달"].tap()
-        XCTAssertTrue(text(containing: "10,900").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(containing: "10,900").appears(within: 10))
         XCTAssertFalse(text(containing: "12,000").exists)
         capture("previous month")
 
@@ -122,7 +122,7 @@ final class BudgetFlowTests: XCTestCase {
             capture("rewrite history")
         }
         app.tabBars.buttons["요약"].tap()
-        XCTAssertTrue(text(containing: "12,000").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(containing: "12,000").appears(within: 10))
         XCTAssertFalse(text(containing: "10,900").exists)
     }
 
@@ -132,43 +132,43 @@ final class BudgetFlowTests: XCTestCase {
         let warning = text(containing: "예산을 넘었어요: 기타")
         app.tabBars.buttons["요약"].tap()
         setBudget(category: "기타", amount: "5000", rewritingHistory: true)
-        XCTAssertTrue(warning.waitForExistence(timeout: 10))
+        XCTAssertTrue(warning.appears(within: 10))
 
         setBudget(category: "기타", amount: "20000", replacing: 4)
-        XCTAssertTrue(warning.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(warning.disappears(within: 10))
         app.buttons["이전 달"].tap()
-        XCTAssertTrue(warning.waitForExistence(timeout: 10))
+        XCTAssertTrue(warning.appears(within: 10))
         capture("previous month warning")
 
         setBudget(category: "기타", amount: "20000", replacing: 5, rewritingHistory: true)
-        XCTAssertTrue(text(containing: "10,900").waitForExistence(timeout: 10))
-        XCTAssertTrue(warning.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(text(containing: "10,900").appears(within: 10))
+        XCTAssertTrue(warning.disappears(within: 10))
     }
 
     private func askToDelete(_ row: XCUIElement) {
         row.swipeLeft()
         let delete = app.buttons["삭제"].firstMatch
-        XCTAssertTrue(delete.waitForExistence(timeout: 10))
+        XCTAssertTrue(delete.appears(within: 10))
         delete.tap()
         let warning = app.alerts.staticTexts
             .matching(NSPredicate(format: "label CONTAINS %@", "지난 결제도 모든 달의 합계에서 사라져요"))
             .firstMatch
-        XCTAssertTrue(warning.waitForExistence(timeout: 10))
+        XCTAssertTrue(warning.appears(within: 10))
     }
 
     private func editSubscription(_ change: () -> Void) {
         app.tabBars.buttons["구독"].tap()
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Music")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.appears(within: 10))
         row.tap()
         change()
         app.navigationBars.buttons["저장"].tap()
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.appears(within: 10))
     }
 
     private func replaceAmount(with value: String) {
         let amount = app.textFields["금액"]
-        XCTAssertTrue(amount.waitForExistence(timeout: 10))
+        XCTAssertTrue(amount.appears(within: 10))
         amount.tap()
         amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + value)
     }
@@ -183,7 +183,7 @@ final class BudgetFlowTests: XCTestCase {
 
     private func turnOnHistoryRewriting() {
         let toggle = app.switches["지난 기록도 바꾸기"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        XCTAssertTrue(toggle.appears(within: 10))
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertEqual(toggle.value as? String, "1")
     }
@@ -196,7 +196,7 @@ final class BudgetFlowTests: XCTestCase {
     ) {
         app.navigationBars.buttons["예산"].tap()
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", category)).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.appears(within: 10))
         row.tap()
         if rewritingHistory {
             turnOnHistoryRewriting()
@@ -205,13 +205,13 @@ final class BudgetFlowTests: XCTestCase {
         enter(deletion + amount, into: "월 한도")
         app.navigationBars.buttons["저장"].tap()
         let back = app.navigationBars["카테고리 예산"].buttons.firstMatch
-        XCTAssertTrue(back.waitForExistence(timeout: 10))
+        XCTAssertTrue(back.appears(within: 10))
         back.tap()
     }
 
     private func enter(_ value: String, into field: String) {
         let element = app.textFields[field]
-        XCTAssertTrue(element.waitForExistence(timeout: 10))
+        XCTAssertTrue(element.appears(within: 10))
         element.tap()
         element.typeText(value)
     }
@@ -227,5 +227,15 @@ final class BudgetFlowTests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+}
+
+private extension XCUIElement {
+    func appears(within timeout: TimeInterval) -> Bool {
+        exists || waitForExistence(timeout: timeout)
+    }
+
+    func disappears(within timeout: TimeInterval) -> Bool {
+        !exists || waitForNonExistence(timeout: timeout)
     }
 }
