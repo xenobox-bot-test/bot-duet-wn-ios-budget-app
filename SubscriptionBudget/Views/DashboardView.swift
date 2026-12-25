@@ -47,7 +47,7 @@ struct DashboardView: View {
                 subscriptions: plan.payments.map {
                     SpendingItem(category: $0.category, money: $0.money)
                 },
-                limits: budgets.map { try $0.limit() }
+                limits: budgets.compactMap { try $0.limit(inMonthOf: month, calendar: calendar) }
             )
         }
     }

@@ -23,7 +23,7 @@ enum AppStore {
 
     private static func open(_ configuration: ModelConfiguration) throws -> ModelContainer {
         try ModelContainer(
-            for: Schema(versionedSchema: AppSchemaV6.self),
+            for: Schema(versionedSchema: AppSchemaV7.self),
             migrationPlan: AppMigrationPlan.self,
             configurations: configuration
         )
