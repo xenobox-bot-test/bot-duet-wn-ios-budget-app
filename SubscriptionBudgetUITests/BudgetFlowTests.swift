@@ -8,10 +8,10 @@ final class BudgetFlowTests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
         app.launchEnvironment["UITEST_STORE"] = "\(UUID().uuidString).store"
-        app.launch()
     }
 
     func testRecordsFlowIntoPlanBudgetAndSurviveRelaunch() {
+        app.launch()
         addRecord(tab: "구독", nameField: "이름", name: "Music", amount: "10900")
         XCTAssertTrue(text(containing: "Music").waitForExistence(timeout: 10))
         capture("subscriptions")
@@ -41,6 +41,7 @@ final class BudgetFlowTests: XCTestCase {
     }
 
     func testInvalidExpenseIsNotSaved() {
+        app.launch()
         app.tabBars.buttons["지출"].tap()
         app.navigationBars.buttons["추가"].tap()
         app.navigationBars.buttons["저장"].tap()
@@ -50,15 +51,13 @@ final class BudgetFlowTests: XCTestCase {
     }
 
     func testSubscriptionCanBeEditedSearchedAndDeleted() {
+        app.launch()
         addRecord(tab: "구독", nameField: "이름", name: "Music", amount: "10900")
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Music")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
 
         row.tap()
-        let amount = app.textFields["금액"]
-        XCTAssertTrue(amount.waitForExistence(timeout: 10))
-        amount.tap()
-        amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "12000")
+        replaceAmount(with: "12000")
         app.navigationBars.buttons["저장"].tap()
         XCTAssertTrue(text(containing: "12,000").waitForExistence(timeout: 10))
 
@@ -75,6 +74,48 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(delete.waitForExistence(timeout: 10))
         delete.tap()
         XCTAssertTrue(app.staticTexts["등록된 구독이 없어요"].waitForExistence(timeout: 10))
+    }
+
+    func testPriceChangeKeepsPastMonthsUnlessHistoryIsRewritten() {
+        app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "3"
+        app.launch()
+        editSubscription {
+            replaceAmount(with: "12000")
+        }
+        app.tabBars.buttons["요약"].tap()
+        XCTAssertTrue(text(containing: "12,000").waitForExistence(timeout: 10))
+        app.buttons["이전 달"].tap()
+        XCTAssertTrue(text(containing: "10,900").waitForExistence(timeout: 10))
+        XCTAssertFalse(text(containing: "12,000").exists)
+        capture("previous month")
+
+        editSubscription {
+            let toggle = app.switches["지난 기록도 바꾸기"]
+            XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            XCTAssertEqual(toggle.value as? String, "1")
+            capture("rewrite history")
+        }
+        app.tabBars.buttons["요약"].tap()
+        XCTAssertTrue(text(containing: "12,000").waitForExistence(timeout: 10))
+        XCTAssertFalse(text(containing: "10,900").exists)
+    }
+
+    private func editSubscription(_ change: () -> Void) {
+        app.tabBars.buttons["구독"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Music")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        change()
+        app.navigationBars.buttons["저장"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+    }
+
+    private func replaceAmount(with value: String) {
+        let amount = app.textFields["금액"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 10))
+        amount.tap()
+        amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + value)
     }
 
     private func addRecord(tab: String, nameField: String, name: String, amount: String) {

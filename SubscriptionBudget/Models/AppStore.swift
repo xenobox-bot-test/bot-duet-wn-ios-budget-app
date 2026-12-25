@@ -5,7 +5,9 @@ enum AppStore {
     static func open() throws -> ModelContainer {
         #if DEBUG
         if let name = ProcessInfo.processInfo.environment["UITEST_STORE"] {
-            return try open(at: .temporaryDirectory.appending(path: name))
+            let container = try open(at: .temporaryDirectory.appending(path: name))
+            try UITestSeed.apply(to: container)
+            return container
         }
         #endif
         return try open(ModelConfiguration())
@@ -21,7 +23,7 @@ enum AppStore {
 
     private static func open(_ configuration: ModelConfiguration) throws -> ModelContainer {
         try ModelContainer(
-            for: Schema(versionedSchema: AppSchemaV4.self),
+            for: Schema(versionedSchema: AppSchemaV5.self),
             migrationPlan: AppMigrationPlan.self,
             configurations: configuration
         )

@@ -14,6 +14,7 @@ final class RecurringSubscription {
     var isActive: Bool = true
     var pausedAt: Date?
     var pauses: [PausePeriod] = []
+    var pastTerms: [PastTerms] = []
 
     init(
         id: UUID = UUID(),
@@ -43,6 +44,18 @@ final class RecurringSubscription {
     }
 
     func charge() throws -> RecurringCharge {
+        try Self.charge(
+            amountMinorUnits: amountMinorUnits,
+            currencyCode: currencyCode,
+            billingCycleCode: billingCycleCode
+        )
+    }
+
+    private static func charge(
+        amountMinorUnits: Int,
+        currencyCode: String,
+        billingCycleCode: String
+    ) throws -> RecurringCharge {
         guard let currency = Currency(rawValue: currencyCode) else {
             throw ModelValueError.unsupportedCurrency(currencyCode)
         }
@@ -68,6 +81,45 @@ final class RecurringSubscription {
         isActive = active
     }
 
+    func setTerms(
+        money: Money,
+        billingCycle: BillingCycle,
+        nextRenewalAt renewal: Date,
+        at date: Date,
+        calendar: Calendar,
+        rewritingHistory: Bool
+    ) {
+        if rewritingHistory {
+            pastTerms = []
+        } else if money.minorUnits != amountMinorUnits
+            || money.currency.rawValue != currencyCode
+            || billingCycle.rawValue != billingCycleCode
+            || !calendar.isDate(renewal, inSameDayAs: nextRenewalAt) {
+            keepCurrentTerms(beforeMonthOf: date, calendar: calendar)
+        }
+        amountMinorUnits = money.minorUnits
+        currencyCode = money.currency.rawValue
+        billingCycleCode = billingCycle.rawValue
+        nextRenewalAt = renewal
+    }
+
+    private func keepCurrentTerms(beforeMonthOf date: Date, calendar: Calendar) {
+        let month = MonthIndex.of(date, calendar: calendar)
+        guard
+            MonthIndex.of(startedAt, calendar: calendar) < month,
+            pastTerms.last.map({ $0.endsBeforeMonth < month }) ?? true
+        else { return }
+        pastTerms.append(
+            PastTerms(
+                amountMinorUnits: amountMinorUnits,
+                currencyCode: currencyCode,
+                billingCycleCode: billingCycleCode,
+                nextRenewalAt: nextRenewalAt,
+                endsBeforeMonth: month
+            )
+        )
+    }
+
     func planned() throws -> PlannedSubscription {
         let charge = try self.charge()
         return PlannedSubscription(
@@ -75,13 +127,29 @@ final class RecurringSubscription {
             name: name,
             category: category,
             money: charge.money,
-            schedule: RenewalSchedule(
-                cycle: charge.cycle,
-                startedAt: startedAt,
-                nextRenewalAt: nextRenewalAt,
-                pausedAt: pausedAt,
-                pauses: pauses
-            )
+            schedule: schedule(cycle: charge.cycle, nextRenewalAt: nextRenewalAt),
+            pastTerms: try pastTerms.map { terms in
+                let charge = try Self.charge(
+                    amountMinorUnits: terms.amountMinorUnits,
+                    currencyCode: terms.currencyCode,
+                    billingCycleCode: terms.billingCycleCode
+                )
+                return PlannedTerms(
+                    money: charge.money,
+                    schedule: schedule(cycle: charge.cycle, nextRenewalAt: terms.nextRenewalAt),
+                    endsBeforeMonth: terms.endsBeforeMonth
+                )
+            }
+        )
+    }
+
+    private func schedule(cycle: BillingCycle, nextRenewalAt: Date) -> RenewalSchedule {
+        RenewalSchedule(
+            cycle: cycle,
+            startedAt: startedAt,
+            nextRenewalAt: nextRenewalAt,
+            pausedAt: pausedAt,
+            pauses: pauses
         )
     }
 

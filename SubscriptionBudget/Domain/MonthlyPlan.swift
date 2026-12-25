@@ -8,12 +8,35 @@ struct PlannedPayment: Equatable, Identifiable, Sendable {
     let date: Date
 }
 
+struct PlannedTerms: Equatable, Sendable {
+    let money: Money
+    let schedule: RenewalSchedule
+    let endsBeforeMonth: Int
+}
+
 struct PlannedSubscription: Equatable, Sendable {
     let id: UUID
     let name: String
     let category: SpendingCategory
     let money: Money
     let schedule: RenewalSchedule
+    var pastTerms: [PlannedTerms] = []
+
+    func payment(inMonthOf date: Date, calendar: Calendar) -> PlannedPayment? {
+        let month = MonthIndex.of(date, calendar: calendar)
+        let past = pastTerms.first { month < $0.endsBeforeMonth }
+        return (past?.schedule ?? schedule)
+            .paymentDate(inMonthOf: date, calendar: calendar)
+            .map {
+                PlannedPayment(
+                    id: id,
+                    name: name,
+                    category: category,
+                    money: past?.money ?? money,
+                    date: $0
+                )
+            }
+    }
 }
 
 struct MonthlyPlan: Equatable, Sendable {
@@ -23,19 +46,7 @@ struct MonthlyPlan: Equatable, Sendable {
     init(subscriptions: [PlannedSubscription], monthOf date: Date, calendar: Calendar) {
         month = calendar.dateInterval(of: .month, for: date)?.start ?? date
         payments = subscriptions
-            .compactMap { subscription in
-                subscription.schedule
-                    .paymentDate(inMonthOf: date, calendar: calendar)
-                    .map {
-                        PlannedPayment(
-                            id: subscription.id,
-                            name: subscription.name,
-                            category: subscription.category,
-                            money: subscription.money,
-                            date: $0
-                        )
-                    }
-            }
+            .compactMap { $0.payment(inMonthOf: date, calendar: calendar) }
             .sorted { ($0.date, $0.name) < ($1.date, $1.name) }
     }
 
