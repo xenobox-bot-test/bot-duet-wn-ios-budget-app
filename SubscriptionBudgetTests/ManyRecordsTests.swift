@@ -64,6 +64,14 @@ final class ManyRecordsTests: XCTestCase {
                     limits: []
                 )
             }
+            try measure("\(name) trend") {
+                _ = try SpendingTrend(
+                    expenses: expenses,
+                    subscriptions: subscriptions,
+                    endingAt: now,
+                    calendar: calendar
+                )
+            }
             try measure("\(name) expense search") {
                 _ = RecordFilter(query: "메모 4").expenses(in: expenses)
             }

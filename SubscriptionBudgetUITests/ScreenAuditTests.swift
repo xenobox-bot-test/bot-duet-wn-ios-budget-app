@@ -55,10 +55,10 @@ final class ScreenAuditTests: XCTestCase {
     private func checkEveryScreen() throws {
         app.launch()
         try check("summary", titled: "월간 요약")
-        if textSize == .largest {
-            app.swipeUp()
-            try check("summary categories", titled: "월간 요약")
-        }
+        chooseChartMonth()
+        try check("summary chart", titled: "월간 요약")
+        app.swipeUp()
+        try check("summary categories", titled: "월간 요약")
 
         app.navigationBars.buttons["예산"].tap()
         try check("budgets", titled: "카테고리 예산")
@@ -95,6 +95,18 @@ final class ScreenAuditTests: XCTestCase {
         findBrokenDays()
         try check("calendar", titled: "월별 고정 지출")
         XCTAssertTrue(findings.isEmpty, "\n" + findings.joined(separator: "\n"))
+    }
+
+    private func chooseChartMonth() {
+        let months = app.buttons.matching(identifier: "chart-month")
+        for _ in 0..<4 where !(months.firstMatch.exists && months.firstMatch.isHittable) {
+            app.swipeUp()
+        }
+        let month = months.element(boundBy: 3)
+        XCTAssertEqual(months.count, 6)
+        XCTAssertTrue((month.value as? String)?.contains("지출 ₩600,000, 구독 ₩") ?? false, month.debugDescription)
+        month.tap()
+        XCTAssertTrue(month.isSelected)
     }
 
     private func open(_ name: String) {
@@ -144,7 +156,7 @@ final class ScreenAuditTests: XCTestCase {
             case .searchField, .switch, .image, .statusBar:
                 return false
             default:
-                break
+                if element.identifier == "chart-month" { return false }
             }
             var hasText = false
             for child in element.children where collect(child) {

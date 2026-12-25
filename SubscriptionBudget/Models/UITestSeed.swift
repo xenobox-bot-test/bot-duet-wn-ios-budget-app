@@ -56,6 +56,16 @@ enum UITestSeed {
         for (title, money, category) in expenses {
             context.insert(Expense(title: title, money: money, spentAt: .now, category: category))
         }
+        for months in 1...4 {
+            context.insert(
+                Expense(
+                    title: "점심",
+                    money: Money(minorUnits: 300_000 * months, currency: .krw),
+                    spentAt: Calendar.current.date(byAdding: .month, value: -months, to: .now) ?? .now,
+                    category: .food
+                )
+            )
+        }
         context.insert(
             Expense(
                 id: UUID(uuidString: "6F9619FF-8B86-D011-B42D-00C04FC964FF") ?? UUID(),
