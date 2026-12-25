@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CategorySummaryRow: View {
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let summary: CategorySummary
 
     var body: some View {
@@ -19,7 +20,7 @@ struct CategorySummaryRow: View {
                     }
                 }
             } trailing: {
-                Text(summary.totals.formattedList(locale: locale))
+                totals
             }
             if let budget = summary.budget {
                 ProgressView(value: min(budget.fractionUsed, 1))
@@ -35,6 +36,19 @@ struct CategorySummaryRow: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var totals: some View {
+        if dynamicTypeSize.isAccessibilitySize, !summary.totals.isEmpty {
+            ForEach(summary.totals, id: \.currency) { money in
+                Text(money.formatted(locale: locale))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            }
+        } else {
+            Text(summary.totals.formattedList(locale: locale))
+        }
     }
 
     private func detail(_ budget: BudgetStatus) -> String {
