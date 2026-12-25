@@ -11,6 +11,7 @@ struct SubscriptionFormView: View {
     @State private var rewritesHistory = false
     @State private var needsReminderPermission = false
     @State private var errorMessage: String?
+    @State private var paid: PaidSoFar?
 
     private let subscription: RecurringSubscription?
 
@@ -33,13 +34,20 @@ struct SubscriptionFormView: View {
                         ForEach(SpendingCategory.allCases, id: \.self) { Text($0.displayName) }
                     }
                 }
-                Section("결제") {
+                Section {
                     Picker("주기", selection: $draft.billingCycle) {
                         ForEach(BillingCycle.allCases, id: \.self) { Text($0.displayName) }
                     }
                     DatePicker("시작일", selection: $draft.startedAt, displayedComponents: .date)
                     DatePicker("다음 결제일", selection: $draft.nextRenewalAt, displayedComponents: .date)
                     Toggle("사용 중", isOn: $draft.isActive)
+                } header: {
+                    Text("결제")
+                } footer: {
+                    if let costs {
+                        Text(costs)
+                            .foregroundStyle(Color.supporting)
+                    }
                 }
                 Section {
                     Picker("결제 알림", selection: $draft.reminder) {
@@ -73,6 +81,7 @@ struct SubscriptionFormView: View {
                 if previous == nil, reminder != nil { requestReminderPermission() }
             }
             .task { await checkReminderPermission() }
+            .onAppear(perform: loadPaidSoFar)
             .navigationTitle(subscription == nil ? "구독 추가" : "구독 편집")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -84,6 +93,25 @@ struct SubscriptionFormView: View {
                 }
             }
         }
+    }
+
+    private var costs: String? {
+        var lines: [String] = []
+        if draft.isActive,
+            let money = AmountParser.parse(draft.amountText, currency: draft.currency, locale: locale),
+            money.minorUnits > 0,
+            let yearly = try? RecurringCharge(money: money, cycle: draft.billingCycle).yearlyCost() {
+            lines.append("1년 비용: \(yearly.formatted(locale: locale))")
+        }
+        if let paid, paid.count > 0 {
+            lines.append("지금까지 낸 돈: \(paid.totals.formattedList(locale: locale)) (\(paid.count)번)")
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
+    private func loadPaidSoFar() {
+        guard let planned = try? subscription?.planned(in: calendar) else { return }
+        paid = try? PaidSoFar(planned, today: .now, calendar: calendar)
     }
 
     private func suggestRenewal() {
