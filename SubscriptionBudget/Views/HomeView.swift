@@ -2,11 +2,25 @@ import SwiftData
 import SwiftUI
 
 struct HomeView: View {
-    @Query(
-        filter: #Predicate<RecurringSubscription> { $0.isActive },
-        sort: \RecurringSubscription.nextRenewalAt
-    )
+    private enum Editor: Identifiable {
+        case add(SubscriptionDraft)
+        case edit(SubscriptionDraft, RecurringSubscription)
+
+        var id: UUID? {
+            switch self {
+            case .add: nil
+            case .edit(_, let subscription): subscription.id
+            }
+        }
+    }
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
+    @Query(sort: \RecurringSubscription.nextRenewalAt)
     private var subscriptions: [RecurringSubscription]
+    @State private var editor: Editor?
+    @State private var errorMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -20,13 +34,39 @@ struct HomeView: View {
                             .foregroundStyle(.secondary)
                     }
                     ForEach(subscriptions) { subscription in
-                        LabeledContent(subscription.name) {
-                            Text(subscription.nextRenewalAt, format: .dateTime.month().day())
+                        Button {
+                            edit(subscription)
+                        } label: {
+                            SubscriptionRow(subscription: subscription)
                         }
+                        .buttonStyle(.plain)
                     }
+                    .onDelete(perform: delete)
                 }
             }
             .navigationTitle("구독 가계부")
+            .toolbar {
+                Button("추가", systemImage: "plus") {
+                    editor = .add(SubscriptionDraft(today: .now, calendar: calendar))
+                }
+            }
+            .sheet(item: $editor) { editor in
+                switch editor {
+                case .add(let draft):
+                    SubscriptionFormView(draft: draft)
+                case .edit(let draft, let subscription):
+                    SubscriptionFormView(draft: draft, subscription: subscription)
+                }
+            }
+            .alert(
+                errorMessage ?? "",
+                isPresented: Binding(
+                    get: { errorMessage != nil },
+                    set: { if !$0 { errorMessage = nil } }
+                )
+            ) {
+                Button("확인", role: .cancel) {}
+            }
         }
     }
 
@@ -34,10 +74,10 @@ struct HomeView: View {
     private var monthlyTotals: some View {
         switch totals {
         case .success(let amounts) where amounts.isEmpty:
-            Text(Money.zero(.krw).formatted())
+            Text(Money.zero(.krw).formatted(locale: locale))
         case .success(let amounts):
             ForEach(amounts, id: \.currency) { money in
-                Text(money.formatted())
+                Text(money.formatted(locale: locale))
             }
         case .failure:
             Text("합계를 계산할 수 없어요")
@@ -47,8 +87,25 @@ struct HomeView: View {
 
     private var totals: Result<[Money], Error> {
         Result {
-            let charges = try subscriptions.map { try $0.charge() }
+            let charges = try subscriptions.filter(\.isActive).map { try $0.charge() }
             return try SpendingCalculator.monthlyFixedTotalsByCurrency(of: charges)
+        }
+    }
+
+    private func edit(_ subscription: RecurringSubscription) {
+        do {
+            let draft = try SubscriptionDraft(subscription: subscription, locale: locale)
+            editor = .edit(draft, subscription)
+        } catch {
+            errorMessage = "이 구독을 열 수 없어요"
+        }
+    }
+
+    private func delete(at offsets: IndexSet) {
+        do {
+            try SubscriptionStore(context: modelContext).delete(offsets.map { subscriptions[$0] })
+        } catch {
+            errorMessage = "삭제하지 못했어요"
         }
     }
 }
