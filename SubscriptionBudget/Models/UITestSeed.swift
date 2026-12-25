@@ -1,7 +1,7 @@
 #if DEBUG
 import Foundation
 import SwiftData
-import UIKit
+import SwiftUI
 
 enum UITestSeed {
     @MainActor
@@ -20,6 +20,10 @@ enum UITestSeed {
             insertSampleRecords(into: context)
         }
         try context.save()
+    }
+
+    static var colorScheme: ColorScheme? {
+        ProcessInfo.processInfo.environment["UITEST_DARK_MODE"] == nil ? nil : .dark
     }
 
     static func importFile() -> URL? {

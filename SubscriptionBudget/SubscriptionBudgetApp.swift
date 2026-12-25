@@ -18,6 +18,9 @@ struct SubscriptionBudgetApp: App {
             case .success(let container):
                 RootView()
                     .modifier(PaymentReminderSync())
+                    #if DEBUG
+                    .preferredColorScheme(UITestSeed.colorScheme)
+                    #endif
                     .environment(\.reminderCenter, reminderCenter)
                     .modelContainer(container)
             case .failure:
