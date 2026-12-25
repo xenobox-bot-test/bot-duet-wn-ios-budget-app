@@ -7,6 +7,7 @@ struct ExpenseFormView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @State private var draft: ExpenseDraft
+    @State private var forecast: BudgetStatus?
     @State private var errorMessage: String?
 
     private let expense: Expense?
@@ -28,6 +29,9 @@ struct ExpenseFormView: View {
                 Picker("분류", selection: $draft.category) {
                     ForEach(SpendingCategory.allCases, id: \.self) { Text($0.displayName) }
                 }
+                if let forecast, let message = message(for: forecast) {
+                    WarningRow(text: message, isUrgent: forecast.level == .exceeded)
+                }
                 DatePicker("날짜", selection: $draft.spentAt, displayedComponents: .date)
                 TextField("메모", text: $draft.note, axis: .vertical)
                 if let errorMessage {
@@ -35,6 +39,7 @@ struct ExpenseFormView: View {
                         .foregroundStyle(Color.warning)
                 }
             }
+            .onChange(of: draft, initial: true) { updateForecast() }
             .navigationTitle(expense == nil ? "지출 추가" : "지출 편집")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -45,6 +50,36 @@ struct ExpenseFormView: View {
                     Button("저장", action: save)
                 }
             }
+        }
+    }
+
+    private func updateForecast() {
+        guard
+            let money = AmountParser.parse(draft.amountText, currency: draft.currency, locale: locale),
+            money.minorUnits > 0
+        else {
+            forecast = nil
+            return
+        }
+        forecast = try? BudgetStore(context: modelContext).forecast(
+            saving: money,
+            for: draft.category,
+            on: draft.spentAt,
+            replacing: expense,
+            calendar: calendar
+        )
+    }
+
+    private func message(for forecast: BudgetStatus) -> String? {
+        let month = draft.spentAt.formatted(
+            Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone).month()
+        )
+        let budget = "저장하면 \(month) \(draft.category.displayName) 예산"
+        let difference = forecast.difference.formatted(locale: locale)
+        return switch forecast.level {
+        case .within: nil
+        case .near: "\(budget)이 \(difference) 남아요"
+        case .exceeded: "\(budget)을 \(difference) 넘어요"
         }
     }
 

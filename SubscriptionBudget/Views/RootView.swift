@@ -1,10 +1,18 @@
+import SwiftData
 import SwiftUI
 
 struct RootView: View {
+    @Environment(\.calendar) private var calendar
+    @Query private var expenses: [Expense]
+    @Query private var subscriptions: [RecurringSubscription]
+    @Query private var budgets: [CategoryBudget]
+    @State private var today = Date.now
+
     var body: some View {
         TabView {
             DashboardView()
                 .tabItem { Label("요약", systemImage: "chart.pie") }
+                .badge(exceededCount)
             HomeView()
                 .tabItem { Label("구독", systemImage: "repeat") }
             ExpenseListView()
@@ -12,5 +20,20 @@ struct RootView: View {
             MonthlyPlanView()
                 .tabItem { Label("월별", systemImage: "calendar") }
         }
+        .onReceive(
+            NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)
+        ) { _ in today = .now }
+    }
+
+    private var exceededCount: Int {
+        guard !budgets.isEmpty else { return 0 }
+        let summary = try? MonthlySummary(
+            expenses: expenses,
+            subscriptions: subscriptions,
+            budgets: budgets,
+            monthOf: today,
+            calendar: calendar
+        )
+        return summary?.categories(at: .exceeded).count ?? 0
     }
 }

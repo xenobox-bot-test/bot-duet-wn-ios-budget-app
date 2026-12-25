@@ -30,8 +30,17 @@ final class BudgetFlowTests: XCTestCase {
         app.tabBars.buttons["요약"].tap()
         XCTAssertTrue(text(containing: "19,900").appears(within: 10))
         setBudget(category: "기타", amount: "15000")
-        XCTAssertTrue(text(containing: "예산을 넘었어요: 기타").appears(within: 10))
+        XCTAssertTrue(text(containing: "예산을 넘었어요: 기타 ₩4,900").appears(within: 10))
         capture("dashboard")
+
+        app.tabBars.buttons["지출"].tap()
+        let summaryTab = app.tabBars.buttons["요약"]
+        XCTAssertTrue((summaryTab.value as? String)?.contains("1") ?? false, summaryTab.debugDescription)
+        app.navigationBars.buttons["추가"].tap()
+        enter("1000", into: "금액")
+        XCTAssertTrue(text(containing: "기타 예산을 ₩5,900 넘어요").appears(within: 10))
+        capture("expense over budget")
+        app.navigationBars.buttons["취소"].tap()
 
         app.terminate()
         app.launch()

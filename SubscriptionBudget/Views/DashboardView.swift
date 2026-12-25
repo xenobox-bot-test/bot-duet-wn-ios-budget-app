@@ -32,37 +32,28 @@ struct DashboardView: View {
 
     private var summary: Result<MonthlySummary, Error> {
         Result {
-            let plan = MonthlyPlan(
-                subscriptions: try subscriptions.filter(\.hasPayments).map { try $0.planned(in: calendar) },
+            try MonthlySummary(
+                expenses: expenses,
+                subscriptions: subscriptions,
+                budgets: budgets,
                 monthOf: month,
                 calendar: calendar
-            )
-            let monthlyExpenses = expenses.filter {
-                calendar.isDate($0.spentDate(in: calendar), equalTo: month, toGranularity: .month)
-            }
-            return try MonthlySummary(
-                expenses: monthlyExpenses.map {
-                    SpendingItem(category: $0.category, money: try $0.money())
-                },
-                subscriptions: plan.payments.map {
-                    SpendingItem(category: $0.category, money: $0.money)
-                },
-                limits: budgets.compactMap { try $0.limit(inMonthOf: month, calendar: calendar) }
             )
         }
     }
 
     @ViewBuilder
     private func content(for summary: MonthlySummary) -> some View {
-        if !summary.exceededCategories.isEmpty {
+        let exceeded = summary.categories(at: .exceeded)
+        let near = summary.categories(at: .near)
+        if !exceeded.isEmpty || !near.isEmpty {
             Section {
-                HStack(alignment: .firstTextBaseline) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .accessibilityHidden(true)
-                    Text(exceededMessage(summary))
-                        .fixedSize(horizontal: false, vertical: true)
+                if !exceeded.isEmpty {
+                    WarningRow(text: "예산을 넘었어요: \(differences(exceeded))")
                 }
-                .foregroundStyle(Color.warning)
+                if !near.isEmpty {
+                    WarningRow(text: "한도에 가까워요: \(differences(near)) 남음", isUrgent: false)
+                }
             }
         }
         Section("합계") {
@@ -80,9 +71,14 @@ struct DashboardView: View {
         }
     }
 
-    private func exceededMessage(_ summary: MonthlySummary) -> String {
-        let names = summary.exceededCategories.map(\.displayName).joined(separator: ", ")
-        return "예산을 넘었어요: \(names)"
+    private func differences(_ categories: [CategorySummary]) -> String {
+        categories
+            .compactMap { summary in
+                summary.budget.map {
+                    "\(summary.category.displayName) \($0.difference.formatted(locale: locale))"
+                }
+            }
+            .joined(separator: ", ")
     }
 
     private func text(_ amounts: [Money]) -> String {

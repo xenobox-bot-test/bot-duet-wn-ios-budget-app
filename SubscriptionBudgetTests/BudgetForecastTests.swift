@@ -1,0 +1,157 @@
+import SwiftData
+import XCTest
+@testable import SubscriptionBudget
+
+@MainActor
+final class BudgetForecastTests: XCTestCase {
+    private var calendar: Calendar!
+    private var container: ModelContainer!
+    private var store: BudgetStore!
+
+    override func setUpWithError() throws {
+        calendar = try calendar(in: "Asia/Seoul")
+        container = try AppStore.openInMemory()
+        store = BudgetStore(context: container.mainContext)
+    }
+
+    func testForecastAddsTheNewAmountToRecordedSpending() throws {
+        try setLimit(10_000)
+        try spend(6_000, on: date(2026, 12, 3))
+        try spend(9_000, on: date(2026, 11, 30))
+        try spend(9_000, on: date(2027, 1, 1))
+        try spend(9_000, on: date(2026, 12, 3), in: .transport)
+
+        XCTAssertEqual(try forecast(1_999)?.level, .within)
+        XCTAssertEqual(try forecast(2_000)?.level, .near)
+        XCTAssertEqual(try forecast(4_000)?.level, .near)
+        let exceeded = try XCTUnwrap(try forecast(4_500))
+        XCTAssertEqual(exceeded.level, .exceeded)
+        XCTAssertEqual(exceeded.difference, won(500))
+    }
+
+    func testEditedExpenseIsNotCountedTwice() throws {
+        try setLimit(10_000)
+        let edited = try spend(6_000, on: date(2026, 12, 3))
+        try spend(3_000, on: date(2026, 12, 4))
+
+        XCTAssertEqual(try forecast(6_000, replacing: edited)?.spent, won(9_000))
+        XCTAssertEqual(try forecast(6_000)?.spent, won(15_000))
+    }
+
+    func testSubscriptionPaymentsCount() throws {
+        try setLimit(10_000, at: date(2026, 1, 1))
+        container.mainContext.insert(
+            RecurringSubscription(
+                name: "Meal",
+                money: won(8_000),
+                billingCycle: .monthly,
+                startedAt: try date(2026, 10, 5),
+                nextRenewalAt: try date(2026, 12, 5),
+                category: .food,
+                timeZone: calendar.timeZone
+            )
+        )
+        try container.mainContext.save()
+
+        XCTAssertEqual(try forecast(3_000)?.spent, won(11_000))
+        XCTAssertEqual(try forecast(3_000, on: date(2026, 9, 25))?.spent, won(3_000))
+    }
+
+    func testLimitOfTheChosenMonthIsUsed() throws {
+        try setLimit(1_000, at: date(2026, 11, 10))
+        try setLimit(50_000, at: date(2026, 12, 10))
+
+        XCTAssertEqual(try forecast(2_000, on: date(2026, 11, 20))?.level, .exceeded)
+        XCTAssertEqual(try forecast(2_000, on: date(2026, 12, 20))?.level, .within)
+    }
+
+    func testMissingLimitAndOtherCurrencyHaveNoForecast() throws {
+        XCTAssertNil(try forecast(5_000))
+        try setLimit(1_000)
+        XCTAssertNil(
+            try store.forecast(
+                saving: Money(minorUnits: 5_000, currency: .usd),
+                for: .food,
+                on: date(2026, 12, 25),
+                calendar: calendar
+            )
+        )
+    }
+
+    func testMonthEdgeRecordedInAnotherZoneKeepsItsMonth() throws {
+        try setLimit(10_000, at: date(2026, 1, 1))
+        let lastEvening = try date(2026, 12, 31).addingTimeInterval(23.5 * 3_600)
+        try spend(9_000, on: lastEvening)
+        for zone in ["America/Los_Angeles", "Pacific/Kiritimati"] {
+            calendar = try calendar(in: zone)
+            XCTAssertEqual(try forecast(2_000, on: date(2026, 12, 25))?.spent, won(11_000), zone)
+            XCTAssertEqual(try forecast(2_000, on: date(2027, 1, 5))?.spent, won(2_000), zone)
+        }
+    }
+
+    func testForecastMatchesTheSummaryAfterSaving() throws {
+        try setLimit(10_000)
+        try spend(6_000, on: date(2026, 12, 3))
+        let forecast = try XCTUnwrap(try forecast(4_500))
+        try spend(4_500, on: date(2026, 12, 25))
+
+        let context = container.mainContext
+        let summary = try MonthlySummary(
+            expenses: context.fetch(FetchDescriptor<Expense>()),
+            subscriptions: context.fetch(FetchDescriptor<RecurringSubscription>()),
+            budgets: context.fetch(FetchDescriptor<CategoryBudget>()),
+            monthOf: date(2026, 12, 1),
+            calendar: calendar
+        )
+        XCTAssertEqual(summary.categories(at: .exceeded).map(\.budget), [forecast])
+    }
+
+    private func forecast(
+        _ amount: Int,
+        on day: Date? = nil,
+        replacing expense: Expense? = nil
+    ) throws -> BudgetStatus? {
+        try store.forecast(
+            saving: won(amount),
+            for: .food,
+            on: day ?? date(2026, 12, 25),
+            replacing: expense,
+            calendar: calendar
+        )
+    }
+
+    private func setLimit(_ amount: Int, at day: Date? = nil) throws {
+        try store.setLimit(
+            won(amount),
+            for: .food,
+            at: day ?? date(2026, 12, 1),
+            calendar: calendar
+        )
+    }
+
+    @discardableResult
+    private func spend(
+        _ amount: Int,
+        on day: Date,
+        in category: SpendingCategory = .food
+    ) throws -> Expense {
+        try ExpenseStore(context: container.mainContext).add(
+            ValidExpense(title: "x", money: won(amount), spentAt: day, category: category, note: ""),
+            calendar: calendar
+        )
+    }
+
+    private func won(_ amount: Int) -> Money {
+        Money(minorUnits: amount, currency: .krw)
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
+        try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: day)))
+    }
+
+    private func calendar(in identifier: String) throws -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: identifier))
+        return calendar
+    }
+}

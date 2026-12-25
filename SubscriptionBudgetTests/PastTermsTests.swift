@@ -239,7 +239,7 @@ final class PastTermsTests: XCTestCase {
             expenses: [],
             subscriptions: plan.payments.map { SpendingItem(category: $0.category, money: $0.money) },
             limits: limits
-        ).exceededCategories
+        ).categories(at: .exceeded).map(\.category)
     }
 
     private func won(_ amount: Int) -> Money {

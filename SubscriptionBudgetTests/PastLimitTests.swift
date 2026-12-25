@@ -188,7 +188,7 @@ final class PastLimitTests: XCTestCase {
             subscriptions: [],
             limits: [budget()?.limit(inMonthOf: date(year, month, 1), calendar: calendar)]
                 .compactMap { $0 }
-        ).exceededCategories
+        ).categories(at: .exceeded).map(\.category)
     }
 
     private func won(_ amount: Int) -> Money {

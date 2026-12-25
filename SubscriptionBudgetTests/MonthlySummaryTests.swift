@@ -28,7 +28,7 @@ final class MonthlySummaryTests: XCTestCase {
         XCTAssertEqual(summary.categories.map(\.category), [.food, .housing, .entertainment])
         XCTAssertNil(summary.categories[0].budget)
         XCTAssertEqual(summary.categories[1].budget?.spent, .zero(.krw))
-        XCTAssertEqual(summary.exceededCategories, [.entertainment])
+        XCTAssertEqual(summary.categories(at: .exceeded).map(\.category), [.entertainment])
     }
 
     func testOtherCurrenciesAreReportedOutsideBudget() throws {
