@@ -29,8 +29,10 @@ final class CSVExportTests: XCTestCase {
     }
 
     func testExpensesAreSortedAndUseLocalDay() throws {
+        let ids = [UUID(), UUID()]
         let rows = [
             ExpenseExportRow(
+                id: ids[0],
                 date: try date(2026, 12, 25).addingTimeInterval(60),
                 title: "Book",
                 category: .productivity,
@@ -38,6 +40,7 @@ final class CSVExportTests: XCTestCase {
                 note: ""
             ),
             ExpenseExportRow(
+                id: ids[1],
                 date: try date(2026, 12, 1),
                 title: "점심",
                 category: .food,
@@ -47,9 +50,9 @@ final class CSVExportTests: XCTestCase {
         ]
         XCTAssertEqual(
             CSVExporter(calendar: calendar).expenses(rows).text,
-            "date,title,category,amount,currency,note\r\n"
-                + "2026-12-01,점심,food,12000,KRW,\"팀, 회식\"\r\n"
-                + "2026-12-25,Book,productivity,1234.50,USD,\r\n"
+            "date,title,category,amount,currency,note,id\r\n"
+                + "2026-12-01,점심,food,12000,KRW,\"팀, 회식\",\(ids[1].uuidString)\r\n"
+                + "2026-12-25,Book,productivity,1234.50,USD,,\(ids[0].uuidString)\r\n"
         )
     }
 

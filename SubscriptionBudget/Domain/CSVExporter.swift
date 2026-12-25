@@ -1,6 +1,7 @@
 import Foundation
 
 struct ExpenseExportRow: Equatable, Sendable {
+    let id: UUID
     let date: Date
     let title: String
     let category: SpendingCategory
@@ -19,15 +20,17 @@ struct SubscriptionExportRow: Equatable, Sendable {
 }
 
 struct CSVExporter {
-    static let expenseHeader = ["date", "title", "category", "amount", "currency", "note"]
+    static let expenseColumns = ["date", "title", "category", "amount", "currency", "note"]
 
     let calendar: Calendar
 
     func expenses(_ rows: [ExpenseExportRow]) -> CSVDocument {
         CSVDocument(
-            header: Self.expenseHeader,
+            header: Self.expenseColumns + ["id"],
             rows: rows
-                .sorted { ($0.date, $0.title) < ($1.date, $1.title) }
+                .sorted {
+                    ($0.date, $0.title, $0.id.uuidString) < ($1.date, $1.title, $1.id.uuidString)
+                }
                 .map {
                     [
                         day($0.date),
@@ -35,7 +38,8 @@ struct CSVExporter {
                         $0.category.rawValue,
                         amount($0.money),
                         $0.money.currency.rawValue,
-                        $0.note
+                        $0.note,
+                        $0.id.uuidString
                     ]
                 }
         )

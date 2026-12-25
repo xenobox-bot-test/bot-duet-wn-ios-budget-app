@@ -51,12 +51,20 @@ enum UITestSeed {
         let expenses: [(String, Money, SpendingCategory)] = [
             ("점심", Money(minorUnits: 85_000, currency: .krw), .food),
             ("친구들과 함께 간 주말 저녁 식사", Money(minorUnits: 123_450, currency: .usd), .food),
-            ("택시", Money(minorUnits: 54_000, currency: .krw), .transport),
-            ("병원", Money(minorUnits: 12_000, currency: .krw), .health)
+            ("택시", Money(minorUnits: 54_000, currency: .krw), .transport)
         ]
         for (title, money, category) in expenses {
             context.insert(Expense(title: title, money: money, spentAt: .now, category: category))
         }
+        context.insert(
+            Expense(
+                id: UUID(uuidString: "6F9619FF-8B86-D011-B42D-00C04FC964FF") ?? UUID(),
+                title: "병원",
+                money: Money(minorUnits: 12_000, currency: .krw),
+                spentAt: .now,
+                category: .health
+            )
+        )
         let limits: [(SpendingCategory, Int)] = [(.food, 100_000), (.transport, 50_000), (.health, 50_000)]
         for (category, amount) in limits {
             context.insert(

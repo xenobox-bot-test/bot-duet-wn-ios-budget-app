@@ -17,7 +17,7 @@ struct ExpenseListView: View {
     private struct Preview: Identifiable {
         let id = UUID()
         let file: ExpenseImport
-        let newRows: [ExpenseImport.Row]
+        let plan: ExpenseImportPlan
     }
 
     @Environment(\.modelContext) private var modelContext
@@ -90,11 +90,11 @@ struct ExpenseListView: View {
             ) { result in
                 switch result {
                 case .success(let url): open(url)
-                case .failure(let error): errorMessage = ExpenseImportFailure.message(for: error)
+                case .failure(let error): errorMessage = ImportFailure.message(for: error)
                 }
             }
             .sheet(item: $preview) {
-                ExpenseImportView(file: $0.file, newRows: $0.newRows)
+                ExpenseImportView(file: $0.file, plan: $0.plan)
             }
             .alert(
                 errorMessage ?? "",
@@ -162,11 +162,13 @@ struct ExpenseListView: View {
     private func open(_ url: URL) {
         Task {
             do {
-                let file = try await ExpenseImport.read(url, calendar: calendar)
-                let newRows = try ExpenseStore(context: modelContext).newRows(in: file, calendar: calendar)
-                preview = Preview(file: file, newRows: newRows)
+                let file = try await ImportSource.read(url) { [calendar] in
+                    try ExpenseImport($0, calendar: calendar)
+                }
+                let plan = try ExpenseStore(context: modelContext).plan(for: file, calendar: calendar)
+                preview = Preview(file: file, plan: plan)
             } catch {
-                errorMessage = ExpenseImportFailure.message(for: error)
+                errorMessage = ImportFailure.message(for: error)
             }
         }
     }

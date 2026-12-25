@@ -62,6 +62,7 @@ final class Expense {
 
     func exportRow(calendar: Calendar) throws -> ExpenseExportRow {
         try ExpenseExportRow(
+            id: id,
             date: spentDate(in: calendar),
             title: title,
             category: category,

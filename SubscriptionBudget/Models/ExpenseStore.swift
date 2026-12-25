@@ -12,20 +12,18 @@ struct ExpenseStore {
         return expense
     }
 
-    func newRows(
-        in file: ExpenseImport,
-        calendar: Calendar = .current
-    ) throws -> [ExpenseImport.Row] {
-        let recorded = try context.fetch(FetchDescriptor<Expense>())
-            .compactMap { try? $0.values(in: calendar) }
-        return file.newRows(besides: recorded, calendar: calendar)
+    func plan(for file: ExpenseImport, calendar: Calendar = .current) throws -> ExpenseImportPlan {
+        let recorded = try context.fetch(FetchDescriptor<Expense>()).map {
+            RecordedEntry(id: $0.id, values: try? $0.values(in: calendar))
+        }
+        return file.plan(besides: recorded, calendar: calendar)
     }
 
     @discardableResult
     func addNewRows(in file: ExpenseImport, calendar: Calendar = .current) throws -> Int {
-        let rows = try newRows(in: file, calendar: calendar)
+        let rows = try plan(for: file, calendar: calendar).newRows
         for row in rows {
-            _ = inserted(row.values, calendar: calendar)
+            _ = inserted(row.values, id: row.recordID ?? UUID(), calendar: calendar)
         }
         try context.saveOrRollback()
         return rows.count
@@ -53,8 +51,13 @@ struct ExpenseStore {
         try context.saveOrRollback()
     }
 
-    private func inserted(_ values: ValidExpense, calendar: Calendar) -> Expense {
+    private func inserted(
+        _ values: ValidExpense,
+        id: UUID = UUID(),
+        calendar: Calendar
+    ) -> Expense {
         let expense = Expense(
+            id: id,
             title: values.title,
             money: values.money,
             spentAt: values.spentAt,

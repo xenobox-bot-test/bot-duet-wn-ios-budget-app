@@ -90,10 +90,10 @@ final class BudgetFlowTests: XCTestCase {
 
     func testImportShowsAPreviewAndSkipsExistingExpenses() {
         app.launchEnvironment["UITEST_IMPORT_CSV"] = """
-        date,title,category,amount,currency,note
-        2026-12-01,Lunch,food,9000,KRW,
-        2026-12-02,Book,productivity,12.50,USD,
-        2026-02-30,Taxi,transport,5000,KRW,
+        date,title,category,amount,currency,note,id
+        2026-12-01,Lunch,food,9000,KRW,,6F9619FF-8B86-D011-B42D-00C04FC964FF
+        2026-12-02,Book,productivity,12.50,USD,,
+        2026-02-30,Taxi,transport,5000,KRW,,
         """
         app.launch()
         app.tabBars.buttons["지출"].tap()
@@ -108,8 +108,14 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "Lunch").appears(within: 10))
         XCTAssertTrue(text(containing: "Book").exists)
 
+        text(containing: "Lunch").tap()
+        replaceAmount(with: "9500")
+        app.navigationBars.buttons["저장"].tap()
+        XCTAssertTrue(text(containing: "9,500").appears(within: 10))
         chooseImport()
-        XCTAssertTrue(text(containing: "추가할 지출이 없어요").appears(within: 10))
+        XCTAssertTrue(text(containing: "금액: 앱 ₩9,500, 파일 ₩9,000").appears(within: 10))
+        capture("edited expense")
+        XCTAssertTrue(text(containing: "추가할 지출이 없어요").exists)
         XCTAssertFalse(app.navigationBars.buttons["0건 추가"].isEnabled)
     }
 
