@@ -73,6 +73,15 @@ final class ManyRecordsTests: XCTestCase {
             try measure("\(name) expense csv rows") {
                 _ = try expenses.map { try $0.exportRow(calendar: calendar) }
             }
+            let csv = try CSVExporter(calendar: calendar)
+                .expenses(expenses.map { try $0.exportRow(calendar: calendar) })
+                .data
+            try measure("\(name) expense csv import") {
+                let file = try ExpenseImport(CSVDocument(parsing: csv), calendar: calendar)
+                let rows = try ExpenseStore(context: context).newRows(in: file, calendar: calendar)
+                XCTAssertEqual(file.rows.count, expenses.count)
+                XCTAssertTrue(rows.isEmpty)
+            }
             try measure("\(name) subscription list") {
                 _ = subscriptions.map { $0.upcomingRenewal(onOrAfter: now, calendar: calendar) }.sorted()
             }

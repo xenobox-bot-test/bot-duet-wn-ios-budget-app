@@ -15,6 +15,15 @@ enum UITestSeed {
         try context.save()
     }
 
+    static func importFile() -> URL? {
+        let url = URL.temporaryDirectory.appending(path: "import.csv")
+        guard
+            let text = ProcessInfo.processInfo.environment["UITEST_IMPORT_CSV"],
+            (try? Data(text.utf8).write(to: url)) != nil
+        else { return nil }
+        return url
+    }
+
     private static func insertSampleRecords(into context: ModelContext) {
         context.insert(subscription("Music", won: 10_900, startedMonthsAgo: 3))
         context.insert(

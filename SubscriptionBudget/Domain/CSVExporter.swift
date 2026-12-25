@@ -19,11 +19,13 @@ struct SubscriptionExportRow: Equatable, Sendable {
 }
 
 struct CSVExporter {
+    static let expenseHeader = ["date", "title", "category", "amount", "currency", "note"]
+
     let calendar: Calendar
 
     func expenses(_ rows: [ExpenseExportRow]) -> CSVDocument {
         CSVDocument(
-            header: ["date", "title", "category", "amount", "currency", "note"],
+            header: Self.expenseHeader,
             rows: rows
                 .sorted { ($0.date, $0.title) < ($1.date, $1.title) }
                 .map {

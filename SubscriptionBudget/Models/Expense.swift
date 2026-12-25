@@ -50,6 +50,16 @@ final class Expense {
         try DatedAmount(money: money(), date: spentDate(in: calendar))
     }
 
+    func values(in calendar: Calendar) throws -> ValidExpense {
+        try ValidExpense(
+            title: title,
+            money: money(),
+            spentAt: spentDate(in: calendar),
+            category: category,
+            note: note
+        )
+    }
+
     func exportRow(calendar: Calendar) throws -> ExpenseExportRow {
         try ExpenseExportRow(
             date: spentDate(in: calendar),
