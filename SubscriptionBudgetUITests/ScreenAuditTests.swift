@@ -75,9 +75,7 @@ final class ScreenAuditTests: XCTestCase {
         try check("summary chart", titled: "월간 요약")
         scroll(to: element(containing: "한도 ₩100,000"))
         try check("summary categories", titled: "월간 요약")
-        let food = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "한도 ₩100,000")).firstMatch
-        swipeUp(to: food)
-        food.tap()
+        openFoodCategory()
         try check("category records", titled: "식비")
         app.navigationBars["식비"].buttons.firstMatch.tap()
 
@@ -122,6 +120,22 @@ final class ScreenAuditTests: XCTestCase {
         XCTAssertTrue(findings.isEmpty, "\n" + findings.joined(separator: "\n"))
     }
 
+    private func openFoodCategory() {
+        let limit = NSPredicate(format: "label CONTAINS %@", "한도 ₩100,000")
+        let row = element(containing: "한도 ₩100,000")
+        for _ in 0..<8 where !(row.exists && row.isHittable) {
+            moveContent(by: -200)
+        }
+        if !app.buttons.matching(limit).firstMatch.exists {
+            let parts = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "식비", "한도 ₩100,000"))
+                .allElementsBoundByIndex
+                .map { "type \($0.elementType.rawValue) '\($0.label)' \($0.frame)" }
+            findings.append("summary categories: the category is not a button \(parts) \(row.debugDescription)")
+        }
+        row.tap()
+    }
+
     private func chooseChartMonth() {
         let months = app.buttons.matching(identifier: "chart-month")
         scroll(to: months.firstMatch)
@@ -133,29 +147,28 @@ final class ScreenAuditTests: XCTestCase {
     }
 
     private func scroll(to element: XCUIElement) {
-        swipeUp(to: element)
-        moveCutLineOffTheTop()
-    }
-
-    private func swipeUp(to element: XCUIElement) {
         for _ in 0..<8 where !(element.exists && element.isHittable) {
             app.swipeUp()
         }
         XCTAssertTrue(element.exists && element.isHittable, element.debugDescription)
+        moveCutLineOffTheTop()
     }
 
     private func moveCutLineOffTheTop() {
         for _ in 0..<5 {
             guard let line = (try? allTexts())?.first(where: \.isCutAtTheTop) else { return }
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-            let distance = line.frame.height - line.visibleFrame.height + 20
-            start.press(
-                forDuration: 0.1,
-                thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
-                withVelocity: .slow,
-                thenHoldForDuration: 0.2
-            )
+            moveContent(by: line.frame.height - line.visibleFrame.height + 20)
         }
+    }
+
+    private func moveContent(by distance: Double) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        start.press(
+            forDuration: 0.1,
+            thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+            withVelocity: .slow,
+            thenHoldForDuration: 0.2
+        )
     }
 
     private func open(_ name: String) {
