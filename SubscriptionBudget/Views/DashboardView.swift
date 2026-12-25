@@ -65,6 +65,16 @@ struct DashboardView: View {
         )
     }
 
+    private var comparison: MonthComparison? {
+        try? MonthComparison(
+            expenses: expenses,
+            subscriptions: subscriptions,
+            monthOf: month,
+            today: today,
+            calendar: calendar
+        )
+    }
+
     @ViewBuilder
     private func content(for summary: MonthlySummary) -> some View {
         let exceeded = summary.categories(at: .exceeded)
@@ -85,6 +95,9 @@ struct DashboardView: View {
         Section("합계") {
             LabeledContent("전체", value: text(summary.totals))
                 .font(.headline)
+            if let comparison {
+                MonthComparisonRow(comparison: comparison)
+            }
             LabeledContent("지출", value: text(summary.expenseTotals))
             LabeledContent("구독 결제", value: text(summary.subscriptionTotals))
         }
