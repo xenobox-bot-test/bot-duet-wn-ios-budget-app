@@ -68,6 +68,38 @@ final class StoreMigrationTests: XCTestCase {
         }
     }
 
+    func testFourthStoreKeepsPausesAndCurrentPriceForHistory() throws {
+        let pauses = [PausePeriod(pausedAt: startedAt, resumedAt: nextRenewalAt)]
+        for schema in [Schema(versionedSchema: AppSchemaV4.self), Schema(AppSchemaV4.models)] {
+            let url = directory.appending(path: "\(UUID().uuidString).store")
+            try autoreleasepool {
+                let container = try ModelContainer(
+                    for: schema,
+                    configurations: ModelConfiguration(url: url)
+                )
+                let subscription = AppSchemaV4.RecurringSubscription(
+                    id: subscriptionIdentifier,
+                    name: "Cloud",
+                    amountMinorUnits: 9_999,
+                    startedAt: startedAt,
+                    nextRenewalAt: nextRenewalAt
+                )
+                subscription.pauses = pauses
+                container.mainContext.insert(subscription)
+                try container.mainContext.save()
+            }
+            let container = try AppStore.open(at: url)
+            let subscriptions = try container.mainContext.fetch(FetchDescriptor<RecurringSubscription>())
+            let subscription = try XCTUnwrap(subscriptions.first)
+            XCTAssertEqual(subscriptions.map(\.id), [subscriptionIdentifier])
+            XCTAssertEqual(subscription.pauses, pauses)
+            XCTAssertEqual(subscription.pastTerms, [])
+            let payment = try subscription.planned()
+                .payment(inMonthOf: startedAt, calendar: Calendar(identifier: .gregorian))
+            XCTAssertEqual(payment?.money, Money(minorUnits: 9_999, currency: .krw))
+        }
+    }
+
     func testUnreadableStoreThrowsAndIsLeftUntouched() throws {
         let contents = Data("not a database".utf8)
         try contents.write(to: storeURL)

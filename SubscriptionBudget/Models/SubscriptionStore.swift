@@ -25,15 +25,21 @@ struct SubscriptionStore {
     func update(
         _ subscription: RecurringSubscription,
         with values: ValidSubscription,
-        at date: Date = .now
+        rewritingHistory: Bool = false,
+        at date: Date = .now,
+        calendar: Calendar = .current
     ) throws {
         subscription.setActive(values.isActive, at: date)
+        subscription.setTerms(
+            money: values.money,
+            billingCycle: values.billingCycle,
+            nextRenewalAt: values.nextRenewalAt,
+            at: date,
+            calendar: calendar,
+            rewritingHistory: rewritingHistory
+        )
         subscription.name = values.name
-        subscription.amountMinorUnits = values.money.minorUnits
-        subscription.currencyCode = values.money.currency.rawValue
-        subscription.billingCycleCode = values.billingCycle.rawValue
         subscription.startedAt = values.startedAt
-        subscription.nextRenewalAt = values.nextRenewalAt
         subscription.categoryCode = values.category.rawValue
         try context.saveOrRollback()
     }
