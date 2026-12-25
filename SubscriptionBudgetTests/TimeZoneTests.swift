@@ -123,6 +123,24 @@ final class TimeZoneTests: XCTestCase {
         XCTAssertEqual(day(expense.spentDate(in: seoul), in: seoul), "2026-11-30")
     }
 
+    func testMissingZoneReadsDatesInTheCurrentZone() throws {
+        let expense = try addExpense(2026, 11, 1, hour: 9, in: seoul)
+        let subscription = try addSubscription(start: (2026, 9, 1), renewal: (2026, 12, 1), in: seoul)
+        expense.timeZoneIdentifier = nil
+        subscription.timeZoneIdentifier = "Nowhere/Unknown"
+
+        XCTAssertEqual(expense.spentDate(in: losAngeles), expense.spentAt)
+        XCTAssertEqual(subscription.startDate(in: seoul), subscription.startedAt)
+    }
+
+    func testDayIsKeptWhereMidnightDoesNotExist() throws {
+        let saoPaulo = try calendar("America/Sao_Paulo")
+        let moved = WallClock.move(
+            try date(2018, 11, 4, in: seoul), from: seoul.timeZone, to: saoPaulo.timeZone
+        )
+        XCTAssertEqual(day(moved, in: saoPaulo), "2018-11-04")
+    }
+
     private let locale = Locale(identifier: "ko_KR")
 
     private func addExpense(

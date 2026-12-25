@@ -19,7 +19,8 @@ struct SubscriptionStore {
             nextRenewalAt: values.nextRenewalAt,
             category: values.category,
             isActive: values.isActive,
-            pausedAt: values.isActive ? nil : date
+            pausedAt: values.isActive ? nil : date,
+            timeZone: calendar.timeZone
         )
         context.insert(subscription)
         try context.saveOrRollback()
@@ -33,6 +34,7 @@ struct SubscriptionStore {
         at date: Date = .now,
         calendar: Calendar = .current
     ) throws {
+        subscription.moveDates(to: calendar)
         subscription.setActive(values.isActive, at: date)
         subscription.setTerms(
             money: values.money,

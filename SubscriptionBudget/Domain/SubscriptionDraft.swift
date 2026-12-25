@@ -32,8 +32,8 @@ struct SubscriptionDraft: Equatable {
         amountText = AmountParser.editableText(for: charge.money, locale: locale)
         currency = charge.money.currency
         billingCycle = charge.cycle
-        startedAt = subscription.startedAt
-        nextRenewalAt = subscription.nextRenewalAt
+        startedAt = subscription.startDate(in: calendar)
+        nextRenewalAt = subscription.renewalDate(in: calendar)
         category = subscription.category
         isActive = subscription.isActive
     }

@@ -12,7 +12,8 @@ struct ExpenseStore {
             money: values.money,
             spentAt: values.spentAt,
             category: values.category,
-            note: values.note
+            note: values.note,
+            timeZone: calendar.timeZone
         )
         context.insert(expense)
         try context.saveOrRollback()
@@ -28,6 +29,7 @@ struct ExpenseStore {
         expense.amountMinorUnits = values.money.minorUnits
         expense.currencyCode = values.money.currency.rawValue
         expense.spentAt = values.spentAt
+        expense.timeZoneIdentifier = calendar.timeZone.identifier
         expense.categoryCode = values.category.rawValue
         expense.note = values.note
         try context.saveOrRollback()

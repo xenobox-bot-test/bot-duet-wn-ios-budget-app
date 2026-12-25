@@ -10,6 +10,7 @@ final class Expense {
     var spentAt: Date = Date.distantPast
     var categoryCode: String = "other"
     var note: String = ""
+    var timeZoneIdentifier: String?
 
     init(
         id: UUID = UUID(),
@@ -17,7 +18,8 @@ final class Expense {
         money: Money,
         spentAt: Date,
         category: SpendingCategory = .other,
-        note: String = ""
+        note: String = "",
+        timeZone: TimeZone = .current
     ) {
         self.id = id
         self.title = title
@@ -26,6 +28,7 @@ final class Expense {
         self.spentAt = spentAt
         self.categoryCode = category.rawValue
         self.note = note
+        self.timeZoneIdentifier = timeZone.identifier
     }
 
     var category: SpendingCategory {
@@ -40,7 +43,7 @@ final class Expense {
     }
 
     func spentDate(in calendar: Calendar) -> Date {
-        spentAt
+        WallClock.move(spentAt, fromZoneNamed: timeZoneIdentifier, to: calendar.timeZone)
     }
 
     func datedAmount(in calendar: Calendar) throws -> DatedAmount {
