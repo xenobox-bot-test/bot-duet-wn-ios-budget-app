@@ -31,7 +31,7 @@ struct ExpenseListView: View {
                             Button {
                                 edit(expense)
                             } label: {
-                                row(expense)
+                                ExpenseRow(expense: expense)
                             }
                             .buttonStyle(.plain)
                         }
@@ -106,23 +106,6 @@ struct ExpenseListView: View {
             name: "expenses.csv",
             document: CSVExporter(calendar: calendar).expenses(rows)
         )
-    }
-
-    private func row(_ expense: Expense) -> some View {
-        HStack {
-            VStack(alignment: .leading) {
-                Text(expense.title)
-                HStack {
-                    Text(expense.category.displayName)
-                    Text(expense.spentDate(in: calendar), format: .dateTime.month().day())
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Text((try? expense.money().formatted(locale: locale)) ?? "금액 확인 필요")
-        }
-        .contentShape(Rectangle())
     }
 
     private func header(_ section: MonthSection<Expense>) -> some View {

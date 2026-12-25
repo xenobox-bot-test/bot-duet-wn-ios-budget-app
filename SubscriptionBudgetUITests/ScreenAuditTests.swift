@@ -36,6 +36,11 @@ final class ScreenAuditTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.navigationBars["월간 요약"].appears(within: 20))
         try audit("summary", variant)
+        if variant == "largest text" {
+            app.swipeUp()
+            try audit("summary scrolled", variant)
+            app.swipeDown()
+        }
 
         app.navigationBars.buttons["예산"].tap()
         XCTAssertTrue(app.navigationBars["카테고리 예산"].appears(within: 10))
@@ -63,6 +68,10 @@ final class ScreenAuditTests: XCTestCase {
         try audit("monthly list", variant)
         app.buttons["캘린더"].tap()
         try audit("calendar", variant)
+        if variant == "largest text" {
+            app.swipeUp()
+            try audit("calendar scrolled", variant)
+        }
 
         XCTAssertTrue(findings.isEmpty, "\n" + findings.joined(separator: "\n"))
     }
