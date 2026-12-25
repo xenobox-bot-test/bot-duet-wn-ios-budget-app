@@ -3,10 +3,21 @@ import SwiftUI
 
 @main
 struct SubscriptionBudgetApp: App {
+    private let store = Result { try AppStore.open() }
+
     var body: some Scene {
         WindowGroup {
-            RootView()
+            switch store {
+            case .success(let container):
+                RootView()
+                    .modelContainer(container)
+            case .failure:
+                ContentUnavailableView(
+                    "가계부를 열지 못했어요",
+                    systemImage: "externaldrive.badge.exclamationmark",
+                    description: Text("저장된 기록은 지우지 않았어요. 앱을 최신 버전으로 업데이트한 뒤 다시 열어 주세요.")
+                )
+            }
         }
-        .modelContainer(for: AppSchema.models)
     }
 }

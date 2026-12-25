@@ -22,7 +22,7 @@ final class ExpenseCRUDTests: XCTestCase {
     }
 
     func testAddAndEditPersistEveryField() throws {
-        let container = try TestContainer.make()
+        let container = try AppStore.openInMemory()
         let store = ExpenseStore(context: container.mainContext)
         let expense = try store.add(validDraft().validated(locale: locale))
 
@@ -42,7 +42,7 @@ final class ExpenseCRUDTests: XCTestCase {
     }
 
     func testDeleteRemovesOnlySelectedExpense() throws {
-        let container = try TestContainer.make()
+        let container = try AppStore.openInMemory()
         let store = ExpenseStore(context: container.mainContext)
         let removed = try store.add(validDraft().validated(locale: locale))
         let kept = try store.add(validDraft().validated(locale: locale))
