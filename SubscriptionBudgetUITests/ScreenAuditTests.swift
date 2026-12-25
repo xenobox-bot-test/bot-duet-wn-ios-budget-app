@@ -73,6 +73,9 @@ final class ScreenAuditTests: XCTestCase {
         scroll(to: element(containing: "Music, 오늘, "))
         chooseChartMonth()
         try check("summary chart", titled: "월간 요약")
+        openCategory(withLimit: "한도 ₩100,000")
+        try check("category records", titled: "식비")
+        app.navigationBars["식비"].buttons.firstMatch.tap()
         scroll(to: element(containing: "한도 ₩100,000"))
         try check("summary categories", titled: "월간 요약")
 
@@ -117,6 +120,12 @@ final class ScreenAuditTests: XCTestCase {
         XCTAssertTrue(findings.isEmpty, "\n" + findings.joined(separator: "\n"))
     }
 
+    private func openCategory(withLimit limit: String) {
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", limit)).firstMatch
+        swipeUp(to: row)
+        row.tap()
+    }
+
     private func chooseChartMonth() {
         let months = app.buttons.matching(identifier: "chart-month")
         scroll(to: months.firstMatch)
@@ -128,11 +137,15 @@ final class ScreenAuditTests: XCTestCase {
     }
 
     private func scroll(to element: XCUIElement) {
+        swipeUp(to: element)
+        moveCutLineOffTheTop()
+    }
+
+    private func swipeUp(to element: XCUIElement) {
         for _ in 0..<8 where !(element.exists && element.isHittable) {
             app.swipeUp()
         }
         XCTAssertTrue(element.exists && element.isHittable, element.debugDescription)
-        moveCutLineOffTheTop()
     }
 
     private func moveCutLineOffTheTop() {

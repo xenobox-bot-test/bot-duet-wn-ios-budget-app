@@ -76,6 +76,29 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "식비 ₩70,000").appears(within: 10))
     }
 
+    func testCategoryOpensItsRecordsAndFollowsAnEdit() {
+        app.launchEnvironment["UITEST_SAMPLE_RECORDS"] = "1"
+        app.launch()
+        let category = app.buttons
+            .matching(NSPredicate(format: "label CONTAINS %@", "한도 ₩100,000, ₩15,000 남음"))
+            .firstMatch
+        for _ in 0..<6 where !(category.exists && category.isHittable) {
+            app.swipeUp()
+        }
+        category.tap()
+        XCTAssertTrue(app.navigationBars["식비"].appears(within: 10))
+        XCTAssertTrue(text(containing: "일 동안 하루 ₩").appears(within: 10))
+        XCTAssertFalse(text(containing: "택시").exists)
+        let lunch = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "점심")).firstMatch
+        XCTAssertTrue(lunch.appears(within: 10))
+        lunch.tap()
+        replaceAmount(with: "120000")
+        app.navigationBars.buttons["저장"].tap()
+        XCTAssertTrue(text(containing: "한도 ₩100,000, ₩20,000 초과").appears(within: 10))
+        XCTAssertFalse(text(containing: "일 동안 하루 ₩").exists)
+        capture("category records")
+    }
+
     func testSubscriptionCanBeEditedSearchedAndDeleted() {
         app.launch()
         addRecord(tab: "구독", nameField: "이름", name: "Music", amount: "10900")
