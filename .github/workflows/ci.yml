@@ -56,9 +56,13 @@ jobs:
             -derivedDataPath DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             COMPILATION_CACHE_ENABLE_CACHING=YES \
-            COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES
+            COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES \
+            | tee "$RUNNER_TEMP/build.log"
       - name: Measure compilation cache
-        run: du -sh DerivedData/CompilationCache.noindex
+        run: |
+          echo "hits=$(grep -ciE '^cache hit' "$RUNNER_TEMP/build.log" || true)"
+          echo "misses=$(grep -ciE '^cache miss' "$RUNNER_TEMP/build.log" || true)"
+          du -sh DerivedData/CompilationCache.noindex
       - name: Save compilation cache
         if: steps.compilation-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
