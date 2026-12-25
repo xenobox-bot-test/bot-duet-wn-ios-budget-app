@@ -10,7 +10,7 @@ struct RootView: View {
 
     var body: some View {
         TabView {
-            DashboardView()
+            DashboardView(today: today)
                 .tabItem { Label("요약", systemImage: "chart.pie") }
                 .badge(exceededCount)
             HomeView()

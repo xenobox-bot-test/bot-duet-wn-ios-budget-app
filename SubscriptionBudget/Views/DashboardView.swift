@@ -9,6 +9,8 @@ struct DashboardView: View {
     @Query private var budgets: [CategoryBudget]
     @State private var month = Date.now
 
+    let today: Date
+
     var body: some View {
         NavigationStack {
             List {
@@ -42,6 +44,15 @@ struct DashboardView: View {
         }
     }
 
+    private var upcoming: UpcomingPayments? {
+        guard
+            calendar.isDate(month, equalTo: today, toGranularity: .month),
+            subscriptions.contains(where: \.isActive),
+            let planned = try? subscriptions.filter(\.hasPayments).map({ try $0.planned(in: calendar) })
+        else { return nil }
+        return UpcomingPayments(subscriptions: planned, from: today, calendar: calendar)
+    }
+
     private var trend: SpendingTrend? {
         try? SpendingTrend(
             expenses: expenses,
@@ -64,6 +75,9 @@ struct DashboardView: View {
                     WarningRow(text: "한도에 가까워요: \(differences(near)) 남음", isUrgent: false)
                 }
             }
+        }
+        if let upcoming {
+            UpcomingPaymentsSection(upcoming: upcoming)
         }
         Section("합계") {
             LabeledContent("전체", value: text(summary.totals))
