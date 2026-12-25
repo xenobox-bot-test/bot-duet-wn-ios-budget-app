@@ -5,8 +5,7 @@ struct DashboardView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Query private var expenses: [Expense]
-    @Query(filter: #Predicate<RecurringSubscription> { $0.isActive })
-    private var subscriptions: [RecurringSubscription]
+    @Query private var subscriptions: [RecurringSubscription]
     @Query private var budgets: [CategoryBudget]
     @State private var month = Date.now
 
@@ -34,7 +33,7 @@ struct DashboardView: View {
     private var summary: Result<MonthlySummary, Error> {
         Result {
             let plan = MonthlyPlan(
-                subscriptions: try subscriptions.map { try $0.planned() },
+                subscriptions: try subscriptions.filter(\.hasPayments).map { try $0.planned() },
                 monthOf: month,
                 calendar: calendar
             )
