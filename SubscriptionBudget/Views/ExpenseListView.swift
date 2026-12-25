@@ -23,6 +23,7 @@ struct ExpenseListView: View {
     @State private var isChoosingFile = false
     @State private var preview: ImportPreview<ValidExpense>?
     @State private var errorMessage: String?
+    @State private var deleted: [DeletedExpense] = []
 
     var body: some View {
         NavigationStack {
@@ -50,6 +51,13 @@ struct ExpenseListView: View {
                     ContentUnavailableView("조건에 맞는 지출이 없어요", systemImage: "magnifyingglass")
                 }
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let first = deleted.first {
+                    UndoBar(message: deletionMessage(first), undo: restore) { deleted = [] }
+                        .id(first.id)
+                }
+            }
+            .onDisappear { deleted = [] }
             .navigationTitle("지출")
             .searchable(
                 text: $filter.query,
@@ -154,9 +162,22 @@ struct ExpenseListView: View {
 
     private func delete(at offsets: IndexSet, in section: MonthSection<Expense>) {
         do {
-            try ExpenseStore(context: modelContext).delete(offsets.map { section.elements[$0] })
+            deleted = try ExpenseStore(context: modelContext).delete(offsets.map { section.elements[$0] })
         } catch {
             errorMessage = "삭제하지 못했어요"
+        }
+    }
+
+    private func deletionMessage(_ first: DeletedExpense) -> String {
+        deleted.count == 1 ? "'\(first.title)' 지출을 지웠어요" : "지출 \(deleted.count)건을 지웠어요"
+    }
+
+    private func restore() {
+        do {
+            try ExpenseStore(context: modelContext).restore(deleted)
+            deleted = []
+        } catch {
+            errorMessage = "되돌리지 못했어요"
         }
     }
 }

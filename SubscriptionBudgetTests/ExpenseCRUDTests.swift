@@ -56,6 +56,41 @@ final class ExpenseCRUDTests: XCTestCase {
         XCTAssertEqual(try fetch(container).map(\.id), [keptIdentifier])
     }
 
+    func testDeletedExpenseComesBackUnchanged() throws {
+        let container = try AppStore.openInMemory()
+        let store = ExpenseStore(context: container.mainContext)
+        var draft = validDraft()
+        draft.note = "gift"
+        draft.category = .health
+        let expense = try store.add(draft.validated(locale: locale))
+        expense.timeZoneIdentifier = "America/Los_Angeles"
+        expense.currencyCode = "XXX"
+        try container.mainContext.save()
+        let before = DeletedExpense(expense)
+
+        let deleted = try store.delete([expense])
+        XCTAssertEqual(deleted, [before])
+        XCTAssertTrue(try fetch(container).isEmpty)
+
+        try store.restore(deleted)
+        XCTAssertEqual(try fetch(container).map(DeletedExpense.init), [before])
+    }
+
+    func testRestoringKeepsARecordThatIsAlreadyBack() throws {
+        let container = try AppStore.openInMemory()
+        let store = ExpenseStore(context: container.mainContext)
+        let deleted = try store.delete([store.add(validDraft().validated(locale: locale))])
+        try store.restore(deleted)
+        let restored = try XCTUnwrap(
+            container.mainContext.fetch(FetchDescriptor<Expense>()).first
+        )
+        restored.title = "Edited"
+        try container.mainContext.save()
+
+        try store.restore(deleted)
+        XCTAssertEqual(try fetch(container).map(\.title), ["Edited"])
+    }
+
     func testMonthSectionsAreNewestFirst() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))

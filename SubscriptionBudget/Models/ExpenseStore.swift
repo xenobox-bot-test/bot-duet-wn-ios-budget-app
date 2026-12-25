@@ -57,9 +57,23 @@ struct ExpenseStore {
         try context.saveOrRollback()
     }
 
-    func delete(_ expenses: [Expense]) throws {
+    @discardableResult
+    func delete(_ expenses: [Expense]) throws -> [DeletedExpense] {
+        let deleted = expenses.map(DeletedExpense.init)
         for expense in expenses {
             context.delete(expense)
+        }
+        try context.saveOrRollback()
+        return deleted
+    }
+
+    func restore(_ deleted: [DeletedExpense]) throws {
+        let ids = deleted.map(\.id)
+        let recorded = try context.fetch(
+            FetchDescriptor<Expense>(predicate: #Predicate { ids.contains($0.id) })
+        ).map(\.id)
+        for expense in deleted where !recorded.contains(expense.id) {
+            context.insert(expense.expense())
         }
         try context.saveOrRollback()
     }

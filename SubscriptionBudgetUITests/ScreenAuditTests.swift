@@ -104,6 +104,7 @@ final class ScreenAuditTests: XCTestCase {
         XCTAssertTrue(element(containing: "점심, 식비, ₩85,000").appears(within: 10))
         try check("new expense form", titled: "지출 추가")
         app.navigationBars.buttons["취소"].tap()
+        try deleteAndRestore("택시")
         open("택시")
         try check("expense form", titled: "지출 편집")
         app.navigationBars.buttons["취소"].tap()
@@ -124,6 +125,22 @@ final class ScreenAuditTests: XCTestCase {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", limit)).firstMatch
         swipeUp(to: row)
         row.tap()
+    }
+
+    private func deleteAndRestore(_ name: String) throws {
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        XCTAssertTrue(row.appears(within: 10))
+        row.swipeLeft()
+        let delete = app.buttons["삭제"].firstMatch
+        XCTAssertTrue(delete.appears(within: 10))
+        delete.tap()
+        let undo = app.buttons["되돌리기"]
+        XCTAssertTrue(undo.appears(within: 10))
+        XCTAssertFalse(row.exists)
+        try check("deleted expense", titled: "지출")
+        undo.tap()
+        XCTAssertTrue(row.appears(within: 10))
+        XCTAssertFalse(undo.exists)
     }
 
     private func chooseChartMonth() {
@@ -208,7 +225,7 @@ final class ScreenAuditTests: XCTestCase {
     private func allTexts() throws -> [VisibleText] {
         let root = try app.snapshot()
         var top = root.frame.minY, bottom = root.frame.maxY
-        var texts: [XCUIElementSnapshot] = []
+        var texts: [XCUIElementSnapshot] = [], barTexts: [XCUIElementSnapshot] = []
 
         func collect(_ element: XCUIElementSnapshot) -> Bool {
             switch element.elementType {
@@ -222,6 +239,11 @@ final class ScreenAuditTests: XCTestCase {
                 return false
             default:
                 if element.identifier == "chart-month" { return false }
+                if element.identifier == "undo-bar" {
+                    bottom = min(bottom, element.frame.minY)
+                    barTexts = element.children.flatMap(\.labelled)
+                    return false
+                }
             }
             var hasText = false
             for child in element.children where collect(child) {
@@ -242,6 +264,8 @@ final class ScreenAuditTests: XCTestCase {
         let content = CGRect(x: window.minX, y: top, width: window.width, height: bottom - top)
         return texts.map {
             VisibleText(label: $0.label, frame: $0.frame, visibleFrame: $0.frame.intersection(content))
+        } + barTexts.map {
+            VisibleText(label: $0.label, frame: $0.frame, visibleFrame: $0.frame)
         }
     }
 
@@ -322,5 +346,12 @@ final class ScreenAuditTests: XCTestCase {
         app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", label))
             .firstMatch
+    }
+}
+
+private extension XCUIElementSnapshot {
+    var labelled: [XCUIElementSnapshot] {
+        let nested = children.flatMap(\.labelled)
+        return nested.isEmpty && !label.isEmpty ? [self] : nested
     }
 }
