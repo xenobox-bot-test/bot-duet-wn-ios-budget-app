@@ -29,6 +29,19 @@ struct ExpenseStore {
         return rows.count
     }
 
+    func frequentExpenses(at today: Date = .now, calendar: Calendar = .current) throws -> [FrequentExpense] {
+        let margin = Double(FrequentExpense.dayCount + 2) * 24 * 60 * 60
+        let start = today.addingTimeInterval(-margin)
+        let recent = try context.fetch(
+            FetchDescriptor<Expense>(predicate: #Predicate { $0.spentAt >= start })
+        )
+        return FrequentExpense.suggestions(
+            from: recent.compactMap { try? $0.values(in: calendar) },
+            today: today,
+            calendar: calendar
+        )
+    }
+
     func update(
         _ expense: Expense,
         with values: ValidExpense,

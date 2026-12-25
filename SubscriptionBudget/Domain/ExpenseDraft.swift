@@ -35,6 +35,17 @@ struct ExpenseDraft: Equatable {
         note = expense.note
     }
 
+    var isUntouched: Bool {
+        title.isEmpty && amountText.isEmpty && note.isEmpty
+    }
+
+    mutating func fill(from frequent: FrequentExpense, locale: Locale = .current) {
+        title = frequent.latest.title
+        amountText = AmountParser.editableText(for: frequent.latest.money, locale: locale)
+        currency = frequent.latest.money.currency
+        category = frequent.latest.category
+    }
+
     func validated(locale: Locale = .current) throws -> ValidExpense {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedTitle.isEmpty else { throw ExpenseDraftError.emptyTitle }
