@@ -6,10 +6,14 @@ final class ScreenAuditTests: XCTestCase {
         case largest
     }
 
-    private struct VisibleText {
+    private struct VisibleText: CustomStringConvertible {
         let label: String
         let frame: CGRect
         let visibleFrame: CGRect
+
+        var description: String {
+            "\(label.prefix(20)) \(Int(frame.minY))-\(Int(frame.maxY)), seen \(Int(visibleFrame.height))"
+        }
     }
 
     private struct NotSettled: Error {
@@ -144,15 +148,27 @@ final class ScreenAuditTests: XCTestCase {
         case .standard: [.hitRegion, .sufficientElementDescription, .trait, .elementDetection]
         case .largest: .textClipped
         }
+        let cut = try cutTexts()
         try app.performAccessibilityAudit(for: types) { issue in
             if issue.auditType == .textClipped, issue.element?.elementType == .searchField { return true }
-            let element = issue.element.map { "'\($0.label)' \($0.frame)" } ?? "no element among \(texts)"
+            let element = issue.element.map { "'\($0.label)' \($0.frame)" } ?? "no element among \(texts), cut: \(cut)"
             self.findings.append("\(screen): \(issue.compactDescription) \(element)")
             return true
         }
     }
 
     private func visibleTexts() throws -> [VisibleText] {
+        try allTexts().filter {
+            !$0.visibleFrame.isEmpty
+                && $0.visibleFrame.height >= min($0.frame.height, Self.smallestVisibleHeight)
+        }
+    }
+
+    private func cutTexts() throws -> [VisibleText] {
+        try allTexts().filter { $0.visibleFrame.height < $0.frame.height }
+    }
+
+    private func allTexts() throws -> [VisibleText] {
         let root = try app.snapshot()
         var top = root.frame.minY, bottom = root.frame.maxY
         var texts: [XCUIElementSnapshot] = []
@@ -187,10 +203,8 @@ final class ScreenAuditTests: XCTestCase {
         _ = collect(root)
         let window = root.frame
         let content = CGRect(x: window.minX, y: top, width: window.width, height: bottom - top)
-        return texts.compactMap { text in
-            let visible = text.frame.intersection(content)
-            guard visible.height >= min(text.frame.height, Self.smallestVisibleHeight) else { return nil }
-            return VisibleText(label: text.label, frame: text.frame, visibleFrame: visible)
+        return texts.map {
+            VisibleText(label: $0.label, frame: $0.frame, visibleFrame: $0.frame.intersection(content))
         }
     }
 
