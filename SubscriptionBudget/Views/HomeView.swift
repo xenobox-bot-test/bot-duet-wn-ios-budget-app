@@ -62,7 +62,11 @@ struct HomeView: View {
                 }
             }
             .navigationTitle("구독 가계부")
-            .searchable(text: $filter.query, prompt: "구독 이름")
+            .searchable(
+                text: $filter.query,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: "구독 이름"
+            )
             .toolbar {
                 FilterMenu(filter: $filter, showsActivity: true)
                 if let file = exportFile {

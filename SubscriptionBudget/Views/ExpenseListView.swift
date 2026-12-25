@@ -49,7 +49,11 @@ struct ExpenseListView: View {
                 }
             }
             .navigationTitle("지출")
-            .searchable(text: $filter.query, prompt: "내용이나 메모")
+            .searchable(
+                text: $filter.query,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: "내용이나 메모"
+            )
             .toolbar {
                 FilterMenu(filter: $filter)
                 if let file = exportFile {
