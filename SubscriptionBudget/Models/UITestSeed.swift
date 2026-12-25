@@ -4,22 +4,61 @@ import SwiftData
 
 enum UITestSeed {
     static func apply(to container: ModelContainer) throws {
-        guard
-            let value = ProcessInfo.processInfo.environment["UITEST_SUBSCRIPTION_MONTHS_AGO"],
-            let months = Int(value),
-            let startedAt = Calendar.current.date(byAdding: .month, value: -months, to: .now)
-        else { return }
+        let environment = ProcessInfo.processInfo.environment
         let context = ModelContext(container)
+        if let months = environment["UITEST_SUBSCRIPTION_MONTHS_AGO"].flatMap(Int.init) {
+            context.insert(subscription("Music", won: 10_900, startedMonthsAgo: months))
+        }
+        if environment["UITEST_SAMPLE_RECORDS"] != nil {
+            insertSampleRecords(into: context)
+        }
+        try context.save()
+    }
+
+    private static func insertSampleRecords(into context: ModelContext) {
+        context.insert(subscription("Music", won: 10_900, startedMonthsAgo: 3))
         context.insert(
-            RecurringSubscription(
-                name: "Music",
-                money: Money(minorUnits: 10_900, currency: .krw),
-                billingCycle: .monthly,
-                startedAt: startedAt,
-                nextRenewalAt: .now
+            subscription(
+                "온 가족이 함께 쓰는 클라우드 저장 공간",
+                won: 1_234_000,
+                startedMonthsAgo: 14,
+                category: .productivity
             )
         )
-        try context.save()
+        let paused = subscription("Video", won: 17_000, startedMonthsAgo: 5)
+        paused.setActive(false, at: .now)
+        context.insert(paused)
+        let expenses: [(String, Money, SpendingCategory)] = [
+            ("점심", Money(minorUnits: 85_000, currency: .krw), .food),
+            ("친구들과 함께 간 주말 저녁 식사", Money(minorUnits: 123_450, currency: .usd), .food),
+            ("택시", Money(minorUnits: 54_000, currency: .krw), .transport),
+            ("병원", Money(minorUnits: 12_000, currency: .krw), .health)
+        ]
+        for (title, money, category) in expenses {
+            context.insert(Expense(title: title, money: money, spentAt: .now, category: category))
+        }
+        let limits: [(SpendingCategory, Int)] = [(.food, 100_000), (.transport, 50_000), (.health, 50_000)]
+        for (category, amount) in limits {
+            context.insert(
+                CategoryBudget(category: category, limit: Money(minorUnits: amount, currency: .krw))
+            )
+        }
+    }
+
+    private static func subscription(
+        _ name: String,
+        won amount: Int,
+        startedMonthsAgo months: Int,
+        category: SpendingCategory = .other
+    ) -> RecurringSubscription {
+        RecurringSubscription(
+            name: name,
+            money: Money(minorUnits: amount, currency: .krw),
+            billingCycle: .monthly,
+            startedAt: Calendar.current.date(byAdding: .month, value: -months, to: .now) ?? .now,
+            nextRenewalAt: .now,
+            category: category
+        )
     }
 }
 #endif
