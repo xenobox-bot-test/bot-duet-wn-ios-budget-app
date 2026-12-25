@@ -23,6 +23,17 @@ extension SpendingCategory {
     }
 }
 
+extension ReminderTiming {
+    var displayName: String {
+        switch self {
+        case .sameDay: "결제일 당일"
+        case .oneDayBefore: "하루 전"
+        case .threeDaysBefore: "3일 전"
+        case .oneWeekBefore: "일주일 전"
+        }
+    }
+}
+
 extension SubscriptionDraftError {
     var message: String {
         switch self {

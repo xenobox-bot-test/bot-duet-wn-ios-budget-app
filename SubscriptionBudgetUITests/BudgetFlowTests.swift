@@ -79,6 +79,46 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["등록된 구독이 없어요"].appears(within: 10))
     }
 
+    func testReminderNeedsPermission() {
+        app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "3"
+        app.launch()
+        editSubscription {
+            chooseReminder("3일 전")
+            XCTAssertTrue(text(containing: "알림이 꺼져 있어요").appears(within: 10))
+            XCTAssertTrue(reminderPicker(showing: "끄기").appears(within: 10))
+        }
+
+        app.terminate()
+        app.launchEnvironment["UITEST_REMINDERS_ALLOWED"] = "1"
+        app.launch()
+        editSubscription {
+            chooseReminder("3일 전")
+            XCTAssertTrue(reminderPicker(showing: "3일 전").appears(within: 10))
+            XCTAssertFalse(text(containing: "알림이 꺼져 있어요").exists)
+        }
+        editSubscription {
+            XCTAssertTrue(reminderPicker(showing: "3일 전").appears(within: 10))
+        }
+    }
+
+    private func reminderPicker(showing timing: String) -> XCUIElement {
+        app.buttons.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ AND (label CONTAINS %@ OR value CONTAINS %@)",
+                "결제 알림", timing, timing
+            )
+        ).firstMatch
+    }
+
+    private func chooseReminder(_ timing: String) {
+        let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "결제 알림")).firstMatch
+        XCTAssertTrue(picker.appears(within: 10))
+        picker.tap()
+        let option = app.buttons[timing].firstMatch
+        XCTAssertTrue(option.appears(within: 10))
+        option.tap()
+    }
+
     func testPausingFromDeletionKeepsPastMonths() {
         app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "3"
         app.launch()

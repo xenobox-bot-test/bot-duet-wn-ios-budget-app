@@ -1,0 +1,37 @@
+import SwiftData
+import SwiftUI
+
+struct PaymentReminderSync: ViewModifier {
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.reminderCenter) private var center
+    @Query private var subscriptions: [RecurringSubscription]
+    @State private var scheduler = ReminderScheduler()
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: sources, initial: true) { schedule() }
+            .onChange(of: scenePhase) {
+                if scenePhase == .active { schedule() }
+            }
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: UIApplication.significantTimeChangeNotification
+                )
+            ) { _ in schedule() }
+    }
+
+    private var sources: [ReminderSource] {
+        subscriptions.compactMap { $0.reminderSource(in: calendar) }
+    }
+
+    private func schedule() {
+        scheduler.replaceAll(
+            with: ReminderPlanner(calendar: calendar, locale: locale)
+                .reminders(for: sources, after: .now),
+            in: center,
+            calendar: calendar
+        )
+    }
+}

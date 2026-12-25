@@ -38,7 +38,7 @@ final class RareStoreTests: XCTestCase {
 
     func testFailedSavesLeaveEveryRecordAsItWas() throws {
         try writeRecords()
-        let schema = Schema(versionedSchema: AppSchemaV8.self)
+        let schema = Schema(versionedSchema: AppSchemaLatest.self)
         let container = try ModelContainer(
             for: schema,
             configurations: ModelConfiguration(schema: schema, url: storeURL, allowsSave: false)
