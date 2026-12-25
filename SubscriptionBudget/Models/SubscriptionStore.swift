@@ -17,7 +17,7 @@ struct SubscriptionStore {
             isActive: values.isActive
         )
         context.insert(subscription)
-        try saveOrRollback()
+        try context.saveOrRollback()
         return subscription
     }
 
@@ -30,22 +30,13 @@ struct SubscriptionStore {
         subscription.nextRenewalAt = values.nextRenewalAt
         subscription.categoryCode = values.category.rawValue
         subscription.isActive = values.isActive
-        try saveOrRollback()
+        try context.saveOrRollback()
     }
 
     func delete(_ subscriptions: [RecurringSubscription]) throws {
         for subscription in subscriptions {
             context.delete(subscription)
         }
-        try saveOrRollback()
-    }
-
-    private func saveOrRollback() throws {
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
-            throw error
-        }
+        try context.saveOrRollback()
     }
 }

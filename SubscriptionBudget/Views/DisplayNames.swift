@@ -32,3 +32,12 @@ extension SubscriptionDraftError {
         }
     }
 }
+
+extension ExpenseDraftError {
+    var message: String {
+        switch self {
+        case .emptyTitle: "내용을 입력해 주세요"
+        case .invalidAmount: "금액을 확인해 주세요"
+        }
+    }
+}

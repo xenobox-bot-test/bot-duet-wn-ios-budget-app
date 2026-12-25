@@ -1,0 +1,125 @@
+import SwiftData
+import SwiftUI
+
+struct ExpenseListView: View {
+    private enum Editor: Identifiable {
+        case add(ExpenseDraft)
+        case edit(ExpenseDraft, Expense)
+
+        var id: UUID? {
+            switch self {
+            case .add: nil
+            case .edit(_, let expense): expense.id
+            }
+        }
+    }
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
+    @Query private var expenses: [Expense]
+    @State private var editor: Editor?
+    @State private var errorMessage: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(MonthSection.group(expenses, by: \.spentAt, calendar: calendar)) { section in
+                    Section {
+                        ForEach(section.elements) { expense in
+                            Button {
+                                edit(expense)
+                            } label: {
+                                row(expense)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .onDelete { delete(at: $0, in: section) }
+                    } header: {
+                        header(section)
+                    }
+                }
+            }
+            .overlay {
+                if expenses.isEmpty {
+                    ContentUnavailableView("기록한 지출이 없어요", systemImage: "creditcard")
+                }
+            }
+            .navigationTitle("지출")
+            .toolbar {
+                Button("추가", systemImage: "plus") {
+                    editor = .add(ExpenseDraft(today: .now))
+                }
+            }
+            .sheet(item: $editor) { editor in
+                switch editor {
+                case .add(let draft):
+                    ExpenseFormView(draft: draft)
+                case .edit(let draft, let expense):
+                    ExpenseFormView(draft: draft, expense: expense)
+                }
+            }
+            .alert(
+                errorMessage ?? "",
+                isPresented: Binding(
+                    get: { errorMessage != nil },
+                    set: { if !$0 { errorMessage = nil } }
+                )
+            ) {
+                Button("확인", role: .cancel) {}
+            }
+        }
+    }
+
+    private func row(_ expense: Expense) -> some View {
+        HStack {
+            VStack(alignment: .leading) {
+                Text(expense.title)
+                HStack {
+                    Text(expense.category.displayName)
+                    Text(expense.spentAt, format: .dateTime.month().day())
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text((try? expense.money().formatted(locale: locale)) ?? "금액 확인 필요")
+        }
+        .contentShape(Rectangle())
+    }
+
+    private func header(_ section: MonthSection<Expense>) -> some View {
+        HStack {
+            Text(section.month, format: .dateTime.year().month())
+            Spacer()
+            Text(total(section))
+        }
+    }
+
+    private func total(_ section: MonthSection<Expense>) -> String {
+        do {
+            return try SpendingCalculator
+                .totalsByCurrency(of: section.elements.map { try $0.money() })
+                .map { $0.formatted(locale: locale) }
+                .joined(separator: " + ")
+        } catch {
+            return "합계 확인 필요"
+        }
+    }
+
+    private func edit(_ expense: Expense) {
+        do {
+            editor = .edit(try ExpenseDraft(expense: expense, locale: locale), expense)
+        } catch {
+            errorMessage = "이 지출을 열 수 없어요"
+        }
+    }
+
+    private func delete(at offsets: IndexSet, in section: MonthSection<Expense>) {
+        do {
+            try ExpenseStore(context: modelContext).delete(offsets.map { section.elements[$0] })
+        } catch {
+            errorMessage = "삭제하지 못했어요"
+        }
+    }
+}
