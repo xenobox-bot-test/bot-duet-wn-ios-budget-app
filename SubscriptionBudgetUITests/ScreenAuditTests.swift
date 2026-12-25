@@ -123,7 +123,7 @@ final class ScreenAuditTests: XCTestCase {
 
     private func openCategory(withLimit limit: String) {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", limit)).firstMatch
-        swipeUp(to: row)
+        bringIntoView(row)
         row.tap()
     }
 
@@ -154,15 +154,21 @@ final class ScreenAuditTests: XCTestCase {
     }
 
     private func scroll(to element: XCUIElement) {
-        swipeUp(to: element)
+        bringIntoView(element)
         moveCutLineOffTheTop()
     }
 
-    private func swipeUp(to element: XCUIElement) {
-        for _ in 0..<8 where !(element.exists && element.isHittable) {
-            app.swipeUp()
+    private func bringIntoView(_ element: XCUIElement) {
+        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        for (start, end) in [(lower, upper), (upper, lower)] {
+            for _ in 0..<14 {
+                if element.exists, element.isHittable { return }
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.1)
+            }
         }
-        XCTAssertTrue(element.exists && element.isHittable, element.debugDescription)
+        let visible = (try? allTexts().map(\.description).joined(separator: "; ")) ?? ""
+        XCTFail("\(element) is not on the screen: \(visible)")
     }
 
     private func moveCutLineOffTheTop() {
