@@ -323,6 +323,9 @@ final class BudgetFlowTests: XCTestCase {
 
     private func turnOnHistoryRewriting() {
         let toggle = app.switches["지난 기록도 바꾸기"]
+        if !(toggle.exists && toggle.isHittable) {
+            app.swipeUp()
+        }
         XCTAssertTrue(toggle.appears(within: 10))
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertEqual(toggle.value as? String, "1")

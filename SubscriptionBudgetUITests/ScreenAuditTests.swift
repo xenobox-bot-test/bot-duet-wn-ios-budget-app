@@ -339,13 +339,14 @@ final class ScreenAuditTests: XCTestCase {
     }
 
     private func findMissingSubscriptionFields() {
-        for label in ["통화", "분류", "주기", "시작일", "다음 결제일", "사용 중", "결제 알림", "지난 기록도 바꾸기"]
+        for label in ["통화", "분류", "주기", "시작일", "다음 결제일", "사용 중", "1년 비용: ₩130,800", "지금까지 낸 돈: ₩43,600 (4번)"]
         where !element(containing: label).exists {
             findings.append("subscription form: '\(label)' has no element")
         }
         app.swipeUp()
-        if !element(containing: "이번 달부터 적용하고 지난달까지는 그대로 둬요").appears(within: 10) {
-            findings.append("subscription form: the explanation has no element")
+        for label in ["결제 알림", "지난 기록도 바꾸기", "이번 달부터 적용하고 지난달까지는 그대로 둬요"]
+        where !element(containing: label).appears(within: 10) {
+            findings.append("subscription form: '\(label)' has no element after scrolling")
         }
     }
 

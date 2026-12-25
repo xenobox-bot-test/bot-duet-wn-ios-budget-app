@@ -184,6 +184,10 @@ struct HomeView: View {
             ForEach(amounts, id: \.currency) { money in
                 Text(money.formatted(locale: locale))
             }
+            if let yearlyTotals {
+                LabeledContent("1년 비용", value: yearlyTotals.formattedList(locale: locale))
+                    .foregroundStyle(Color.supporting)
+            }
         case .failure:
             Text("합계를 계산할 수 없어요")
                 .foregroundStyle(Color.warning)
@@ -191,10 +195,15 @@ struct HomeView: View {
     }
 
     private var totals: Result<[Money], Error> {
-        Result {
-            let charges = try subscriptions.filter(\.isActive).map { try $0.charge() }
-            return try SpendingCalculator.monthlyFixedTotalsByCurrency(of: charges)
-        }
+        Result { try SpendingCalculator.monthlyFixedTotalsByCurrency(of: activeCharges()) }
+    }
+
+    private var yearlyTotals: [Money]? {
+        try? SpendingCalculator.yearlyFixedTotalsByCurrency(of: activeCharges())
+    }
+
+    private func activeCharges() throws -> [RecurringCharge] {
+        try subscriptions.filter(\.isActive).map { try $0.charge() }
     }
 
     private func edit(_ subscription: RecurringSubscription) {
