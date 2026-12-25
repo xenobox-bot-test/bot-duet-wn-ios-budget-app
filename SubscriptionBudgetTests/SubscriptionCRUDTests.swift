@@ -1,0 +1,102 @@
+import SwiftData
+import XCTest
+@testable import SubscriptionBudget
+
+@MainActor
+final class SubscriptionCRUDTests: XCTestCase {
+    private let locale = Locale(identifier: "ko_KR")
+    private let calendar = Calendar(identifier: .gregorian)
+    private var verificationContext: ModelContext?
+    private let today = Date(timeIntervalSince1970: 1_798_182_000)
+
+    func testDraftRejectsInvalidInput() {
+        assertInvalid(.emptyName) { $0.name = "  " }
+        assertInvalid(.invalidAmount) { $0.amountText = "0" }
+        assertInvalid(.invalidAmount) { $0.amountText = "12.5" }
+        assertInvalid(.renewalBeforeStart) { $0.nextRenewalAt = $0.startedAt.addingTimeInterval(-172_800) }
+    }
+
+    func testAddPersistsValidatedDraft() throws {
+        let container = try makeContainer()
+        try SubscriptionStore(context: container.mainContext).add(validValues())
+
+        let saved = try XCTUnwrap(fetch(container).first)
+        XCTAssertEqual(saved.name, "음악")
+        XCTAssertEqual(try saved.charge().money, Money(minorUnits: 10_900, currency: .krw))
+    }
+
+    func testEditReplacesEveryField() throws {
+        let container = try makeContainer()
+        let store = SubscriptionStore(context: container.mainContext)
+        let subscription = try store.add(validValues())
+        let identifier = subscription.id
+
+        var draft = try SubscriptionDraft(subscription: subscription, locale: locale)
+        draft.name = "클라우드"
+        draft.currency = .usd
+        draft.amountText = "99.99"
+        draft.billingCycle = .yearly
+        draft.startedAt = today.addingTimeInterval(86_400)
+        draft.nextRenewalAt = today.addingTimeInterval(864_000)
+        draft.category = .productivity
+        draft.isActive = false
+        try store.update(subscription, with: draft.validated(calendar: calendar, locale: locale))
+
+        let all = try fetch(container)
+        let saved = try XCTUnwrap(all.first)
+        XCTAssertEqual(all.count, 1)
+        XCTAssertEqual(saved.id, identifier)
+        XCTAssertEqual(try SubscriptionDraft(subscription: saved, locale: locale), draft)
+    }
+
+    func testDeleteRemovesOnlySelectedSubscription() throws {
+        let container = try makeContainer()
+        let store = SubscriptionStore(context: container.mainContext)
+        let removed = try store.add(validValues())
+        let kept = try store.add(validValues())
+        let keptIdentifier = kept.id
+
+        try store.delete([removed])
+
+        XCTAssertEqual(try fetch(container).map(\.id), [keptIdentifier])
+    }
+
+    private func validDraft() -> SubscriptionDraft {
+        var draft = SubscriptionDraft(today: today, calendar: calendar)
+        draft.name = " 음악 "
+        draft.amountText = "10,900"
+        return draft
+    }
+
+    private func validValues() throws -> ValidSubscription {
+        try validDraft().validated(calendar: calendar, locale: locale)
+    }
+
+    private func assertInvalid(
+        _ expected: SubscriptionDraftError,
+        line: UInt = #line,
+        change: (inout SubscriptionDraft) -> Void
+    ) {
+        var draft = validDraft()
+        change(&draft)
+        XCTAssertThrowsError(
+            try draft.validated(calendar: calendar, locale: locale),
+            line: line
+        ) { error in
+            XCTAssertEqual(error as? SubscriptionDraftError, expected, line: line)
+        }
+    }
+
+    private func fetch(_ container: ModelContainer) throws -> [RecurringSubscription] {
+        let context = ModelContext(container)
+        verificationContext = context
+        return try context.fetch(FetchDescriptor<RecurringSubscription>())
+    }
+
+    private func makeContainer() throws -> ModelContainer {
+        try ModelContainer(
+            for: Expense.self, RecurringSubscription.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+    }
+}
