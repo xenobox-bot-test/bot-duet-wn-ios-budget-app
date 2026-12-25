@@ -88,6 +88,41 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["등록된 구독이 없어요"].appears(within: 10))
     }
 
+    func testImportShowsAPreviewAndSkipsExistingExpenses() {
+        app.launchEnvironment["UITEST_IMPORT_CSV"] = """
+        date,title,category,amount,currency,note
+        2026-12-01,Lunch,food,9000,KRW,
+        2026-12-02,Book,productivity,12.50,USD,
+        2026-02-30,Taxi,transport,5000,KRW,
+        """
+        app.launch()
+        app.tabBars.buttons["지출"].tap()
+        chooseImport()
+        XCTAssertTrue(text(containing: "날짜를 읽을 수 없어요: '2026-02-30'").appears(within: 10))
+        capture("import preview")
+        app.navigationBars.buttons["취소"].tap()
+        XCTAssertTrue(app.staticTexts["기록한 지출이 없어요"].appears(within: 10))
+
+        chooseImport()
+        app.navigationBars.buttons["2건 추가"].tap()
+        XCTAssertTrue(text(containing: "Lunch").appears(within: 10))
+        XCTAssertTrue(text(containing: "Book").exists)
+
+        chooseImport()
+        XCTAssertTrue(text(containing: "추가할 지출이 없어요").appears(within: 10))
+        XCTAssertFalse(app.navigationBars.buttons["0건 추가"].isEnabled)
+    }
+
+    private func chooseImport() {
+        let menu = app.navigationBars.buttons["CSV 파일"]
+        XCTAssertTrue(menu.appears(within: 10))
+        menu.tap()
+        let button = app.buttons["CSV 가져오기"]
+        XCTAssertTrue(button.appears(within: 10))
+        button.tap()
+        XCTAssertTrue(app.navigationBars["지출 가져오기"].appears(within: 10))
+    }
+
     func testReminderNeedsPermission() {
         app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "3"
         app.launch()

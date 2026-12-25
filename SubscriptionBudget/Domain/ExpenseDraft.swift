@@ -5,7 +5,7 @@ enum ExpenseDraftError: Error, Equatable {
     case invalidAmount
 }
 
-struct ValidExpense: Equatable {
+struct ValidExpense: Equatable, Sendable {
     let title: String
     let money: Money
     let spentAt: Date

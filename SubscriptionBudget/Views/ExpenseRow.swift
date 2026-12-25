@@ -6,19 +6,40 @@ struct ExpenseRow: View {
     let expense: Expense
 
     var body: some View {
+        ExpenseRowContent(
+            title: expense.title,
+            category: expense.category,
+            date: expense.spentDate(in: calendar),
+            amount: (try? expense.money().formatted(locale: locale)) ?? "금액 확인 필요"
+        )
+        .contentShape(Rectangle())
+    }
+}
+
+struct ExpenseRowContent: View {
+    let title: String
+    let category: SpendingCategory
+    let date: Date
+    var showsYear = false
+    let amount: String
+
+    var body: some View {
         AdaptiveRow {
             VStack(alignment: .leading) {
-                Text(expense.title)
+                Text(title)
                 HStack {
-                    Text(expense.category.displayName)
-                    Text(expense.spentDate(in: calendar), format: .dateTime.month().day())
+                    Text(category.displayName)
+                    Text(date, format: dateStyle)
                 }
                 .font(.caption)
                 .foregroundStyle(Color.supporting)
             }
         } trailing: {
-            Text((try? expense.money().formatted(locale: locale)) ?? "금액 확인 필요")
+            Text(amount)
         }
-        .contentShape(Rectangle())
+    }
+
+    private var dateStyle: Date.FormatStyle {
+        showsYear ? .dateTime.year().month().day() : .dateTime.month().day()
     }
 }

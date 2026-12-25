@@ -1,8 +1,15 @@
 #if DEBUG
 import Foundation
 import SwiftData
+import UIKit
 
 enum UITestSeed {
+    @MainActor
+    static func stopAnimations() {
+        guard ProcessInfo.processInfo.environment["UITEST_STORE"] != nil else { return }
+        UIView.setAnimationsEnabled(false)
+    }
+
     static func apply(to container: ModelContainer) throws {
         let environment = ProcessInfo.processInfo.environment
         let context = ModelContext(container)
@@ -13,6 +20,15 @@ enum UITestSeed {
             insertSampleRecords(into: context)
         }
         try context.save()
+    }
+
+    static func importFile() -> URL? {
+        let url = URL.temporaryDirectory.appending(path: "import.csv")
+        guard
+            let text = ProcessInfo.processInfo.environment["UITEST_IMPORT_CSV"],
+            (try? Data(text.utf8).write(to: url)) != nil
+        else { return nil }
+        return url
     }
 
     private static func insertSampleRecords(into context: ModelContext) {

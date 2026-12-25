@@ -6,6 +6,12 @@ struct SubscriptionBudgetApp: App {
     private let store = Result { try AppStore.open() }
     private let reminderCenter = AppReminderCenter.make()
 
+    init() {
+        #if DEBUG
+        UITestSeed.stopAnimations()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             switch store {
