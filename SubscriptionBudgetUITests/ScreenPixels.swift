@@ -1,6 +1,6 @@
 import UIKit
 
-struct ScreenPixels: Equatable {
+struct ScreenPixels {
     private static let linearized: [Double] = (0...255).map {
         let value = Double($0) / 255
         return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
@@ -43,6 +43,20 @@ struct ScreenPixels: Equatable {
         let x = min(max(Int(point.x * scale), 0), width - 1)
         let y = min(max(Int(point.y * scale), 0), height - 1)
         return bytes.withUnsafeBytes { Self.luminance($0, at: (y * width + x) * 4) }
+    }
+
+    func changedShare(from other: ScreenPixels) -> Double {
+        guard width == other.width, height == other.height else { return 1 }
+        let step = 4 * 31
+        let changed = bytes.withUnsafeBytes { current in
+            other.bytes.withUnsafeBytes { previous in
+                stride(from: 0, to: current.count, by: step).reduce(into: 0) { count, offset in
+                    let difference = Int(current[offset + 1]) - Int(previous[offset + 1])
+                    if abs(difference) > 4 { count += 1 }
+                }
+            }
+        }
+        return Double(changed * step) / Double(bytes.count)
     }
 
     func weakestTextContrast(in frame: CGRect) -> Double {

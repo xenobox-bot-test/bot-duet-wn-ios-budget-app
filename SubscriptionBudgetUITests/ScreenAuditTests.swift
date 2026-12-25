@@ -175,10 +175,7 @@ final class ScreenAuditTests: XCTestCase {
         _ pixels: ScreenPixels?
     ) {
         let name = describe(appearance)
-        guard let pixels else {
-            findings.append("\(screen): the background isn't \(name)")
-            return
-        }
+        guard let pixels else { return }
         for text in texts {
             let contrast = pixels.weakestTextContrast(in: text.frame)
             if contrast < 3 {
@@ -193,21 +190,26 @@ final class ScreenAuditTests: XCTestCase {
         in appearance: XCUIDevice.Appearance
     ) throws -> ScreenPixels? {
         let edge = CGPoint(x: 2, y: app.frame.midY)
+        let deadline = Date.now.addingTimeInterval(10)
         var previous: ScreenPixels?
-        for _ in 0..<20 {
+        var states: [String] = []
+        while Date.now < deadline {
             let screenshot = app.screenshot()
             let pixels = try XCTUnwrap(ScreenPixels(screenshot.image))
             let brightness = pixels.luminance(at: edge)
+            let change = previous.map { pixels.changedShare(from: $0) } ?? 1
             let hasAppearance = appearance == .dark ? brightness < 0.1 : brightness > 0.7
-            if hasAppearance, pixels == previous {
+            if hasAppearance, change < 0.001 {
                 let attachment = XCTAttachment(screenshot: screenshot, quality: .medium)
                 attachment.name = "\(screen) \(describe(appearance))"
                 attachment.lifetime = .keepAlways
                 add(attachment)
                 return pixels
             }
+            states.append(String(format: "%.3f/%.4f", brightness, change))
             previous = pixels
         }
+        findings.append("\(screen): not settled, brightness/change \(states.suffix(3))")
         return nil
     }
 
