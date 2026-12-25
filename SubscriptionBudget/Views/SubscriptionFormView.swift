@@ -6,8 +6,10 @@ struct SubscriptionFormView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
+    @Environment(\.reminderCenter) private var reminderCenter
     @State private var draft: SubscriptionDraft
     @State private var rewritesHistory = false
+    @State private var needsReminderPermission = false
     @State private var errorMessage: String?
 
     private let subscription: RecurringSubscription?
@@ -39,6 +41,20 @@ struct SubscriptionFormView: View {
                     DatePicker("다음 결제일", selection: $draft.nextRenewalAt, displayedComponents: .date)
                     Toggle("사용 중", isOn: $draft.isActive)
                 }
+                Section {
+                    Picker("결제 알림", selection: $draft.reminder) {
+                        Text("끄기").tag(ReminderTiming?.none)
+                        ForEach(ReminderTiming.allCases, id: \.self) { timing in
+                            Text(timing.displayName).tag(ReminderTiming?.some(timing))
+                        }
+                    }
+                    if needsReminderPermission {
+                        Text("이 앱의 알림이 꺼져 있어요. 설정 앱에서 알림을 허용한 뒤 다시 골라 주세요.")
+                            .font(.footnote)
+                            .foregroundStyle(Color.warning)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 if subscription != nil {
                     HistoryRewriteSection(
                         rewritesHistory: $rewritesHistory,
@@ -53,6 +69,10 @@ struct SubscriptionFormView: View {
             }
             .onChange(of: draft.startedAt, suggestRenewal)
             .onChange(of: draft.billingCycle, suggestRenewal)
+            .onChange(of: draft.reminder) { previous, reminder in
+                if previous == nil, reminder != nil { requestReminderPermission() }
+            }
+            .task { await checkReminderPermission() }
             .navigationTitle(subscription == nil ? "구독 추가" : "구독 편집")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -69,6 +89,18 @@ struct SubscriptionFormView: View {
     private func suggestRenewal() {
         guard subscription == nil else { return }
         draft.suggestRenewal(today: .now, calendar: calendar)
+    }
+
+    private func requestReminderPermission() {
+        Task {
+            needsReminderPermission = await !reminderCenter.requestAuthorization()
+            if needsReminderPermission { draft.reminder = nil }
+        }
+    }
+
+    private func checkReminderPermission() async {
+        guard draft.reminder != nil else { return }
+        needsReminderPermission = await !reminderCenter.isAuthorized()
     }
 
     private func save() {

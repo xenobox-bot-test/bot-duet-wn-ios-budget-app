@@ -96,7 +96,7 @@ final class ScreenAuditTests: XCTestCase {
     }
 
     private func findMissingSubscriptionFields() {
-        for label in ["통화", "분류", "주기", "시작일", "다음 결제일", "사용 중", "지난 기록도 바꾸기"]
+        for label in ["통화", "분류", "주기", "시작일", "다음 결제일", "사용 중", "결제 알림", "지난 기록도 바꾸기"]
         where !element(containing: label).exists {
             findings.append("subscription form: '\(label)' has no element")
         }

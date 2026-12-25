@@ -256,6 +256,41 @@ final class StoreMigrationTests: XCTestCase {
         }
     }
 
+    func testEighthStoreKeepsZonesAndHasNoReminders() throws {
+        for schema in [Schema(versionedSchema: AppSchemaV8.self), Schema(AppSchemaV8.models)] {
+            let url = directory.appending(path: "\(UUID().uuidString).store")
+            try autoreleasepool {
+                let container = try ModelContainer(
+                    for: schema,
+                    configurations: ModelConfiguration(url: url)
+                )
+                let subscription = AppSchemaV8.RecurringSubscription(
+                    id: subscriptionIdentifier,
+                    name: "Cloud",
+                    amountMinorUnits: 9_999,
+                    startedAt: startedAt,
+                    nextRenewalAt: nextRenewalAt
+                )
+                subscription.timeZoneIdentifier = "Asia/Seoul"
+                let expense = AppSchemaV8.Expense(
+                    id: expenseIdentifier, title: "점심", amountMinorUnits: 12_000, spentAt: startedAt
+                )
+                expense.timeZoneIdentifier = "America/Los_Angeles"
+                container.mainContext.insert(subscription)
+                container.mainContext.insert(expense)
+                try container.mainContext.save()
+            }
+            let container = try AppStore.open(at: url)
+            let subscriptions = try container.mainContext.fetch(FetchDescriptor<RecurringSubscription>())
+            XCTAssertEqual(subscriptions.map(\.id), [subscriptionIdentifier])
+            XCTAssertEqual(subscriptions.first?.timeZoneIdentifier, "Asia/Seoul")
+            XCTAssertNil(try XCTUnwrap(subscriptions.first).reminder)
+            let expenses = try container.mainContext.fetch(FetchDescriptor<Expense>())
+            XCTAssertEqual(expenses.map(\.id), [expenseIdentifier])
+            XCTAssertEqual(expenses.first?.timeZoneIdentifier, "America/Los_Angeles")
+        }
+    }
+
     func testUnreadableStoreThrowsAndIsLeftUntouched() throws {
         let contents = Data("not a database".utf8)
         try contents.write(to: storeURL)

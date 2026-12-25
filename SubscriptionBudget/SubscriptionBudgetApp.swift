@@ -4,12 +4,15 @@ import SwiftUI
 @main
 struct SubscriptionBudgetApp: App {
     private let store = Result { try AppStore.open() }
+    private let reminderCenter = AppReminderCenter.make()
 
     var body: some Scene {
         WindowGroup {
             switch store {
             case .success(let container):
                 RootView()
+                    .modifier(PaymentReminderSync())
+                    .environment(\.reminderCenter, reminderCenter)
                     .modelContainer(container)
             case .failure:
                 ContentUnavailableView(

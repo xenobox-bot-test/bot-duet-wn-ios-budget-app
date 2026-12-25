@@ -17,6 +17,7 @@ final class RecurringSubscription {
     var pastTerms: [PastTerms] = []
     var pastCategories: [PastCategory] = []
     var timeZoneIdentifier: String?
+    var reminderDaysBefore: Int?
 
     init(
         id: UUID = UUID(),
@@ -28,7 +29,8 @@ final class RecurringSubscription {
         category: SpendingCategory = .other,
         isActive: Bool = true,
         pausedAt: Date? = nil,
-        timeZone: TimeZone = .current
+        timeZone: TimeZone = .current,
+        reminder: ReminderTiming? = nil
     ) {
         self.id = id
         self.name = name
@@ -41,6 +43,18 @@ final class RecurringSubscription {
         self.isActive = isActive
         self.pausedAt = pausedAt
         self.timeZoneIdentifier = timeZone.identifier
+        self.reminderDaysBefore = reminder?.rawValue
+    }
+
+    var reminder: ReminderTiming? {
+        reminderDaysBefore.flatMap(ReminderTiming.init(rawValue:))
+    }
+
+    func reminderSource(in calendar: Calendar) -> ReminderSource? {
+        guard isActive, let reminder, let schedule = try? planned(in: calendar).schedule else {
+            return nil
+        }
+        return ReminderSource(id: id, name: name, timing: reminder, schedule: schedule)
     }
 
     func startDate(in calendar: Calendar) -> Date {

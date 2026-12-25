@@ -26,7 +26,7 @@ enum AppStore {
         timeZone: TimeZone = .current
     ) throws -> ModelContainer {
         let container = try ModelContainer(
-            for: Schema(versionedSchema: AppSchemaV8.self),
+            for: Schema(versionedSchema: AppSchemaLatest.self),
             migrationPlan: AppMigrationPlan.self,
             configurations: configuration
         )

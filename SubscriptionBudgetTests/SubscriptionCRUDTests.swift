@@ -40,6 +40,7 @@ final class SubscriptionCRUDTests: XCTestCase {
         draft.nextRenewalAt = today.addingTimeInterval(864_000)
         draft.category = .productivity
         draft.isActive = false
+        draft.reminder = .threeDaysBefore
         try store.update(subscription, with: draft.validated(calendar: calendar, locale: locale))
 
         let all = try fetch(container)
