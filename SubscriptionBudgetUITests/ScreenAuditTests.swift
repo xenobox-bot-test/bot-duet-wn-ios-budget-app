@@ -171,16 +171,22 @@ final class ScreenAuditTests: XCTestCase {
     }
 
     private func bringIntoView(_ element: XCUIElement) {
-        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
-        let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
-        for (start, end) in [(lower, upper), (upper, lower)] {
+        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        for (start, end, limit) in [(lower, upper, "100%"), (upper, lower, "0%")] {
             for _ in 0..<14 {
                 if element.exists, element.isHittable { return }
+                if scrollPosition == limit { break }
                 start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.1)
             }
         }
         let visible = (try? allTexts().map(\.description).joined(separator: "; ")) ?? ""
         XCTFail("\(element) is not on the screen: \(visible)")
+    }
+
+    private var scrollPosition: String? {
+        let bar = app.otherElements.matching(NSPredicate(format: "label CONTAINS %@", "세로 스크롤")).firstMatch
+        return bar.exists ? bar.value as? String : nil
     }
 
     private func moveCutLineOffTheTop() {

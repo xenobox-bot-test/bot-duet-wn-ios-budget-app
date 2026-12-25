@@ -98,7 +98,10 @@ struct MonthlyPlanView: View {
                 Text("이 날에는 지출이 없어요")
                     .foregroundStyle(Color.supporting)
             }
-            ForEach(expenses) { ExpenseRow(expense: $0) }
+            ForEach(expenses) {
+                ExpenseRow(expense: $0)
+                    .accessibilityElement(children: .combine)
+            }
         } header: {
             Text(
                 expenses.isEmpty
