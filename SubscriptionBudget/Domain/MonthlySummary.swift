@@ -78,7 +78,7 @@ struct MonthlySummary: Equatable, Sendable {
         }
     }
 
-    var exceededCategories: [SpendingCategory] {
-        categories.filter { $0.budget?.level == .exceeded }.map(\.category)
+    func categories(at level: BudgetLevel) -> [CategorySummary] {
+        categories.filter { $0.budget?.level == level }
     }
 }
