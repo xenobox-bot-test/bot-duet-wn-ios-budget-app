@@ -69,11 +69,39 @@ final class BudgetFlowTests: XCTestCase {
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3))
         XCTAssertTrue(row.waitForExistence(timeout: 10))
 
-        row.swipeLeft()
-        let delete = app.buttons["삭제"]
-        XCTAssertTrue(delete.waitForExistence(timeout: 10))
-        delete.tap()
+        askToDelete(row)
+        app.alerts.buttons["취소"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+
+        askToDelete(row)
+        app.alerts.buttons["삭제"].tap()
         XCTAssertTrue(app.staticTexts["등록된 구독이 없어요"].waitForExistence(timeout: 10))
+    }
+
+    func testPausingFromDeletionKeepsPastMonths() {
+        app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "3"
+        app.launch()
+        app.tabBars.buttons["구독"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Music")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        askToDelete(row)
+        capture("delete warning")
+        app.alerts.buttons["중지"].tap()
+        XCTAssertTrue(text(containing: "중지됨").waitForExistence(timeout: 10))
+
+        app.tabBars.buttons["요약"].tap()
+        XCTAssertTrue(app.buttons["이전 달"].waitForExistence(timeout: 10))
+        app.buttons["이전 달"].tap()
+        XCTAssertTrue(text(containing: "10,900").waitForExistence(timeout: 10))
+
+        app.tabBars.buttons["구독"].tap()
+        askToDelete(row)
+        XCTAssertFalse(app.alerts.buttons["중지"].exists)
+        app.alerts.buttons["삭제"].tap()
+        XCTAssertTrue(app.staticTexts["등록된 구독이 없어요"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["요약"].tap()
+        XCTAssertTrue(app.staticTexts["이 달에는 기록이 없어요"].waitForExistence(timeout: 10))
     }
 
     func testPriceChangeKeepsPastMonthsUnlessHistoryIsRewritten() {
@@ -115,6 +143,17 @@ final class BudgetFlowTests: XCTestCase {
         setBudget(category: "기타", amount: "20000", replacing: 5, rewritingHistory: true)
         XCTAssertTrue(text(containing: "10,900").waitForExistence(timeout: 10))
         XCTAssertTrue(warning.waitForNonExistence(timeout: 10))
+    }
+
+    private func askToDelete(_ row: XCUIElement) {
+        row.swipeLeft()
+        let delete = app.buttons["삭제"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 10))
+        delete.tap()
+        let warning = app.alerts.staticTexts
+            .matching(NSPredicate(format: "label CONTAINS %@", "지난 결제도 모든 달의 합계에서 사라져요"))
+            .firstMatch
+        XCTAssertTrue(warning.waitForExistence(timeout: 10))
     }
 
     private func editSubscription(_ change: () -> Void) {

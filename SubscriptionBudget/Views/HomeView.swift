@@ -21,12 +21,33 @@ struct HomeView: View {
         var id: UUID { subscription.id }
     }
 
+    private struct Deletion {
+        let subscription: RecurringSubscription
+        let name: String
+        let canPause: Bool
+        let message: String
+
+        init(_ subscription: RecurringSubscription) {
+            self.subscription = subscription
+            name = subscription.name
+            canPause = subscription.isActive
+            if subscription.isActive {
+                message = "지난 결제도 모든 달의 합계에서 사라져요. 중지를 고르면 오늘까지의 결제는 남아요."
+            } else if subscription.hasPayments {
+                message = "지난 결제도 모든 달의 합계에서 사라져요. 이미 중지한 구독이라 그대로 두면 지난 결제가 남아요."
+            } else {
+                message = "삭제하면 되돌릴 수 없어요."
+            }
+        }
+    }
+
     @Environment(\.modelContext) private var modelContext
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Query private var subscriptions: [RecurringSubscription]
     @State private var filter = RecordFilter()
     @State private var editor: Editor?
+    @State private var deletion: Deletion?
     @State private var errorMessage: String?
 
     var body: some View {
@@ -55,9 +76,12 @@ struct HomeView: View {
                             )
                         }
                         .buttonStyle(.plain)
-                    }
-                    .onDelete { offsets in
-                        delete(offsets.map { renewals[$0].subscription })
+                        .swipeActions {
+                            Button("삭제", systemImage: "trash") {
+                                deletion = Deletion(renewal.subscription)
+                            }
+                            .tint(.red)
+                        }
                     }
                 }
             }
@@ -85,6 +109,22 @@ struct HomeView: View {
                 case .edit(let draft, let subscription):
                     SubscriptionFormView(draft: draft, subscription: subscription)
                 }
+            }
+            .alert(
+                deletion.map { "\($0.name) 구독을 삭제할까요?" } ?? "",
+                isPresented: Binding(
+                    get: { deletion != nil },
+                    set: { if !$0 { deletion = nil } }
+                ),
+                presenting: deletion
+            ) { deletion in
+                if deletion.canPause {
+                    Button("중지") { pause(deletion.subscription) }
+                }
+                Button("삭제", role: .destructive) { delete(deletion.subscription) }
+                Button("취소", role: .cancel) {}
+            } message: { deletion in
+                Text(deletion.message)
             }
             .alert(
                 errorMessage ?? "",
@@ -156,9 +196,17 @@ struct HomeView: View {
         }
     }
 
-    private func delete(_ selected: [RecurringSubscription]) {
+    private func pause(_ subscription: RecurringSubscription) {
         do {
-            try SubscriptionStore(context: modelContext).delete(selected)
+            try SubscriptionStore(context: modelContext).pause(subscription, calendar: calendar)
+        } catch {
+            errorMessage = "중지하지 못했어요"
+        }
+    }
+
+    private func delete(_ subscription: RecurringSubscription) {
+        do {
+            try SubscriptionStore(context: modelContext).delete([subscription])
         } catch {
             errorMessage = "삭제하지 못했어요"
         }

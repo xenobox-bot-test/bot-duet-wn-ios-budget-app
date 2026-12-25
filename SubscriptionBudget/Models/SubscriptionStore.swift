@@ -55,6 +55,16 @@ struct SubscriptionStore {
         try context.saveOrRollback()
     }
 
+    func pause(
+        _ subscription: RecurringSubscription,
+        at date: Date = .now,
+        calendar: Calendar = .current
+    ) throws {
+        subscription.moveDates(to: calendar)
+        subscription.setActive(false, at: date)
+        try context.saveOrRollback()
+    }
+
     func delete(_ subscriptions: [RecurringSubscription]) throws {
         for subscription in subscriptions {
             context.delete(subscription)
