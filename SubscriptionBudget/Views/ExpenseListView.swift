@@ -18,13 +18,14 @@ struct ExpenseListView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Query private var expenses: [Expense]
+    @State private var filter = RecordFilter()
     @State private var editor: Editor?
     @State private var errorMessage: String?
 
     var body: some View {
         NavigationStack {
             List {
-                ForEach(MonthSection.group(expenses, by: \.spentAt, calendar: calendar)) { section in
+                ForEach(MonthSection.group(visibleExpenses, by: \.spentAt, calendar: calendar)) { section in
                     Section {
                         ForEach(section.elements) { expense in
                             Button {
@@ -43,10 +44,14 @@ struct ExpenseListView: View {
             .overlay {
                 if expenses.isEmpty {
                     ContentUnavailableView("기록한 지출이 없어요", systemImage: "creditcard")
+                } else if visibleExpenses.isEmpty {
+                    ContentUnavailableView("조건에 맞는 지출이 없어요", systemImage: "magnifyingglass")
                 }
             }
             .navigationTitle("지출")
+            .searchable(text: $filter.query, prompt: "내용이나 메모")
             .toolbar {
+                FilterMenu(filter: $filter)
                 if let file = exportFile {
                     ShareLink(item: file, preview: SharePreview(file.name)) {
                         Label("CSV 내보내기", systemImage: "square.and.arrow.up")
@@ -74,6 +79,10 @@ struct ExpenseListView: View {
                 Button("확인", role: .cancel) {}
             }
         }
+    }
+
+    private var visibleExpenses: [Expense] {
+        expenses.filter { filter.matches(expense: $0) }
     }
 
     private var exportFile: CSVFile? {
