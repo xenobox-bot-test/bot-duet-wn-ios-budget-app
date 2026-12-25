@@ -1,8 +1,15 @@
 #if DEBUG
 import Foundation
 import SwiftData
+import UIKit
 
 enum UITestSeed {
+    @MainActor
+    static func stopAnimations() {
+        guard ProcessInfo.processInfo.environment["UITEST_STORE"] != nil else { return }
+        UIView.setAnimationsEnabled(false)
+    }
+
     static func apply(to container: ModelContainer) throws {
         let environment = ProcessInfo.processInfo.environment
         let context = ModelContext(container)
