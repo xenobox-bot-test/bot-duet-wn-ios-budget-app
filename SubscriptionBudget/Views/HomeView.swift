@@ -14,11 +14,17 @@ struct HomeView: View {
         }
     }
 
+    private struct Renewal: Identifiable {
+        let subscription: RecurringSubscription
+        let date: Date
+
+        var id: UUID { subscription.id }
+    }
+
     @Environment(\.modelContext) private var modelContext
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
-    @Query(sort: \RecurringSubscription.nextRenewalAt)
-    private var subscriptions: [RecurringSubscription]
+    @Query private var subscriptions: [RecurringSubscription]
     @State private var editor: Editor?
     @State private var errorMessage: String?
 
@@ -33,15 +39,21 @@ struct HomeView: View {
                         Text("등록된 구독이 없어요")
                             .foregroundStyle(.secondary)
                     }
-                    ForEach(subscriptions) { subscription in
+                    let renewals = sortedRenewals
+                    ForEach(renewals) { renewal in
                         Button {
-                            edit(subscription)
+                            edit(renewal.subscription)
                         } label: {
-                            SubscriptionRow(subscription: subscription)
+                            SubscriptionRow(
+                                subscription: renewal.subscription,
+                                renewalDate: renewal.date
+                            )
                         }
                         .buttonStyle(.plain)
                     }
-                    .onDelete(perform: delete)
+                    .onDelete { offsets in
+                        delete(offsets.map { renewals[$0].subscription })
+                    }
                 }
             }
             .navigationTitle("구독 가계부")
@@ -68,6 +80,17 @@ struct HomeView: View {
                 Button("확인", role: .cancel) {}
             }
         }
+    }
+
+    private var sortedRenewals: [Renewal] {
+        subscriptions
+            .map {
+                Renewal(
+                    subscription: $0,
+                    date: $0.upcomingRenewal(onOrAfter: .now, calendar: calendar)
+                )
+            }
+            .sorted { ($0.date, $0.subscription.name) < ($1.date, $1.subscription.name) }
     }
 
     @ViewBuilder
@@ -101,9 +124,9 @@ struct HomeView: View {
         }
     }
 
-    private func delete(at offsets: IndexSet) {
+    private func delete(_ selected: [RecurringSubscription]) {
         do {
-            try SubscriptionStore(context: modelContext).delete(offsets.map { subscriptions[$0] })
+            try SubscriptionStore(context: modelContext).delete(selected)
         } catch {
             errorMessage = "삭제하지 못했어요"
         }

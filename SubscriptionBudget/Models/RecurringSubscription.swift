@@ -65,4 +65,9 @@ final class RecurringSubscription {
             )
         )
     }
+
+    func upcomingRenewal(onOrAfter date: Date, calendar: Calendar) -> Date {
+        guard let schedule = try? planned().schedule else { return nextRenewalAt }
+        return schedule.nextPayment(onOrAfter: date, calendar: calendar)
+    }
 }

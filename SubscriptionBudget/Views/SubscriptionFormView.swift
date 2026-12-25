@@ -43,6 +43,8 @@ struct SubscriptionFormView: View {
                         .foregroundStyle(.red)
                 }
             }
+            .onChange(of: draft.startedAt, suggestRenewal)
+            .onChange(of: draft.billingCycle, suggestRenewal)
             .navigationTitle(subscription == nil ? "구독 추가" : "구독 편집")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -54,6 +56,11 @@ struct SubscriptionFormView: View {
                 }
             }
         }
+    }
+
+    private func suggestRenewal() {
+        guard subscription == nil else { return }
+        draft.suggestRenewal(today: .now, calendar: calendar)
     }
 
     private func save() {
