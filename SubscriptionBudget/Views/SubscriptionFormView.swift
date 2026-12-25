@@ -40,15 +40,11 @@ struct SubscriptionFormView: View {
                     Toggle("사용 중", isOn: $draft.isActive)
                 }
                 if subscription != nil {
-                    Section {
-                        Toggle("지난 기록도 바꾸기", isOn: $rewritesHistory)
-                    } footer: {
-                        Text(
-                            rewritesHistory
-                                ? "지난달까지의 모든 결제도 지금 입력한 값으로 다시 계산해요."
-                                : "금액, 통화, 분류, 주기, 결제일을 바꾸면 이번 달부터 적용하고 지난달까지는 그대로 둬요."
-                        )
-                    }
+                    HistoryRewriteSection(
+                        rewritesHistory: $rewritesHistory,
+                        keepingExplanation: "금액, 통화, 분류, 주기, 결제일을 바꾸면 이번 달부터 적용하고 지난달까지는 그대로 둬요.",
+                        rewritingExplanation: "지난달까지의 모든 결제도 지금 입력한 값으로 다시 계산해요."
+                    )
                 }
                 if let errorMessage {
                     Text(errorMessage)
