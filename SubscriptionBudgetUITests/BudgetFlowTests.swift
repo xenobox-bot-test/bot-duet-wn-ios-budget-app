@@ -50,7 +50,8 @@ final class BudgetFlowTests: XCTestCase {
         let summaryTab = app.tabBars.buttons["요약"]
         XCTAssertTrue((summaryTab.value as? String)?.contains("1") ?? false, summaryTab.debugDescription)
         app.navigationBars.buttons["추가"].tap()
-        enter("1000", into: "금액")
+        app.buttons["₩1,000 더하기"].tap()
+        XCTAssertEqual(app.textFields["금액"].value as? String, "1000")
         XCTAssertTrue(text(containing: "기타 예산을 ₩5,900 넘어요").appears(within: 10))
         capture("expense over budget")
         app.navigationBars.buttons["취소"].tap()
