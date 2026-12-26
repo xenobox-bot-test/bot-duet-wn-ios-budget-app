@@ -244,6 +244,7 @@ final class BudgetFlowTests: XCTestCase {
         category.tap()
         XCTAssertTrue(app.navigationBars["식비"].appears(within: 10))
         XCTAssertTrue(text(containing: "일 동안 하루 ₩").appears(within: 10))
+        XCTAssertTrue(text(containing: "보다 ₩215,000 덜 썼어요").exists)
         XCTAssertFalse(text(containing: "택시").exists)
         let lunch = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "점심")).firstMatch
         XCTAssertTrue(lunch.appears(within: 10))
