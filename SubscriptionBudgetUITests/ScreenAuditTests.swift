@@ -119,6 +119,8 @@ final class ScreenAuditTests: XCTestCase {
         app.buttons["캘린더"].tap()
         findBrokenDays()
         try check("calendar", titled: "월별 고정 지출")
+        openDayWithExpenses()
+        try check("calendar day", titled: "월별 고정 지출")
         XCTAssertTrue(findings.isEmpty, "\n" + findings.joined(separator: "\n"))
     }
 
@@ -126,6 +128,15 @@ final class ScreenAuditTests: XCTestCase {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", limit)).firstMatch
         bringIntoView(row)
         row.tap()
+    }
+
+    private func openDayWithExpenses() {
+        let today = app.buttons
+            .matching(NSPredicate(format: "value == %@", "결제 3건, 지출 ₩151,000 + US$1,234.50"))
+            .firstMatch
+        bringIntoView(today)
+        today.tap()
+        scroll(to: element(containing: "지출 4건, ₩151,000 + US$1,234.50"))
     }
 
     private func deleteAndRestore(_ name: String) throws {
@@ -162,14 +173,20 @@ final class ScreenAuditTests: XCTestCase {
     private func bringIntoView(_ element: XCUIElement) {
         let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
         let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
-        for (start, end) in [(lower, upper), (upper, lower)] {
+        for (start, end, limit) in [(lower, upper, "100%"), (upper, lower, "0%")] {
             for _ in 0..<14 {
                 if element.exists, element.isHittable { return }
+                if scrollPosition == limit { break }
                 start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.1)
             }
         }
         let visible = (try? allTexts().map(\.description).joined(separator: "; ")) ?? ""
         XCTFail("\(element) is not on the screen: \(visible)")
+    }
+
+    private var scrollPosition: String? {
+        let bar = app.otherElements.matching(NSPredicate(format: "label CONTAINS %@", "세로 스크롤")).firstMatch
+        return bar.exists ? bar.value as? String : nil
     }
 
     private func moveCutLineOffTheTop() {

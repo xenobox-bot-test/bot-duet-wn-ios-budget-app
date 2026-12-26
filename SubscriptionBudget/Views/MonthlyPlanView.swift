@@ -10,6 +10,7 @@ struct MonthlyPlanView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Query private var subscriptions: [RecurringSubscription]
+    @Query private var expenses: [Expense]
     @State private var month = Date.now
     @State private var selectedDay: Date?
     @State private var layout = Layout.list
@@ -62,11 +63,53 @@ struct MonthlyPlanView: View {
             }
         }
         if layout == .calendar {
+            let expensesByDay = expensesByDay
             Section {
-                MonthCalendarView(plan: plan, selectedDay: $selectedDay)
+                MonthCalendarView(
+                    plan: plan,
+                    expenseTotals: expensesByDay.mapValues { total(of: $0) },
+                    selectedDay: $selectedDay
+                )
+                CalendarLegend()
             }
+            paymentSection(visiblePayments(in: plan))
+            if let selectedDay {
+                expenseSection(expensesByDay[calendar.component(.day, from: selectedDay)] ?? [])
+            }
+        } else {
+            paymentSection(plan.payments)
         }
-        paymentSection(visiblePayments(in: plan))
+    }
+
+    private var expensesByDay: [Int: [Expense]] {
+        let records = try? MonthRecords(
+            expenses: expenses, subscriptions: [], monthOf: month, calendar: calendar
+        )
+        return records?.expensesByDay(calendar: calendar) ?? [:]
+    }
+
+    private func total(of expenses: [Expense]) -> [Money] {
+        (try? SpendingCalculator.totalsByCurrency(of: expenses.map { try $0.money() })) ?? []
+    }
+
+    private func expenseSection(_ expenses: [Expense]) -> some View {
+        Section {
+            if expenses.isEmpty {
+                Text("이 날에는 지출이 없어요")
+                    .foregroundStyle(Color.supporting)
+            }
+            ForEach(expenses) {
+                ExpenseRow(expense: $0)
+                    .accessibilityElement(children: .combine)
+            }
+        } header: {
+            Text(
+                expenses.isEmpty
+                    ? "지출"
+                    : "지출 \(expenses.count)건, \(total(of: expenses).formattedList(locale: locale))"
+            )
+            .foregroundStyle(Color.supporting)
+        }
     }
 
     private func paymentSection(_ payments: [PlannedPayment]) -> some View {

@@ -28,6 +28,10 @@ struct MonthRecords {
             .map { $0.expense }
     }
 
+    func expensesByDay(calendar: Calendar) -> [Int: [Expense]] {
+        Dictionary(grouping: expenses) { calendar.component(.day, from: $0.spentDate(in: calendar)) }
+    }
+
     func payments(in category: SpendingCategory) -> [PlannedPayment] {
         payments.filter { $0.category == category }
     }
