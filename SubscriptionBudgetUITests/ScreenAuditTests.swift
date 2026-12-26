@@ -117,10 +117,7 @@ final class ScreenAuditTests: XCTestCase {
 
         app.tabBars.buttons["지출"].tap()
         try check("expenses", titled: "지출")
-        app.navigationBars.buttons["선택"].tap()
-        open("택시")
-        try check("chosen expenses", titled: "지출")
-        app.navigationBars.buttons["완료"].tap()
+        try chooseAndLeave("택시")
         app.navigationBars.buttons["추가"].tap()
         XCTAssertTrue(element(containing: "점심, 식비, ₩85,000").appears(within: 10))
         try check("new expense form", titled: "지출 추가")
@@ -162,21 +159,11 @@ final class ScreenAuditTests: XCTestCase {
     private func deleteAndRestore(_ name: String) throws {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
         XCTAssertTrue(row.appears(within: 10))
-        let tabBar = app.tabBars.firstMatch.frame
-        print("swiping \(name) \(row.frame) above \(tabBar)")
-        if row.frame.midY > tabBar.minY - 40 {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-            let end = start.withOffset(CGVector(dx: 0, dy: tabBar.minY - 80 - row.frame.midY))
-            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
-        }
+        move(row, above: app.tabBars.firstMatch.frame.minY)
         let frame = row.frame
         row.swipeLeft()
         let delete = app.buttons["삭제"].firstMatch
-        if !delete.appears(within: 5) {
-            let bars = app.navigationBars.allElementsBoundByIndex.map(\.identifier)
-            let buttons = app.buttons.allElementsBoundByIndex.map { "\($0.label) \($0.frame)" }
-            return XCTFail("\(name) \(frame) in \(app.frame), bars \(bars), buttons \(buttons)")
-        }
+        XCTAssertTrue(delete.appears(within: 10), "\(name) \(frame) in \(app.frame)")
         delete.tap()
         let undo = app.buttons["되돌리기"]
         XCTAssertTrue(undo.appears(within: 10))
@@ -185,6 +172,68 @@ final class ScreenAuditTests: XCTestCase {
         undo.tap()
         XCTAssertTrue(row.appears(within: 10))
         XCTAssertFalse(undo.exists)
+    }
+
+    private func move(_ row: XCUIElement, above limit: CGFloat) {
+        guard row.frame.midY > limit - 40 else { return }
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        let end = start.withOffset(CGVector(dx: 0, dy: limit - 80 - row.frame.midY))
+        start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+
+    private func chooseAndLeave(_ name: String) throws {
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        XCTAssertTrue(row.appears(within: 10), name)
+        findMovedList("at the top", row) {}
+        move(row, above: app.frame.midY)
+        findMovedList("in the middle", row) { choose(row) }
+        app.navigationBars.buttons["선택"].tap()
+        choose(row)
+        try check("chosen expenses", titled: "지출")
+        chooseTheLast("₩1,200,000")
+        app.navigationBars.buttons["완료"].tap()
+        XCTAssertTrue(app.navigationBars.buttons["선택"].appears(within: 10))
+        bringIntoView(row)
+    }
+
+    private func chooseTheLast(_ amount: String) {
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", amount)).firstMatch
+        let bar = app.descendants(matching: .any)["selection-bar"].firstMatch
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        for _ in 0..<14 where !(row.exists && row.frame.maxY <= bar.frame.minY) {
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.1)
+        }
+        XCTAssertLessThanOrEqual(row.frame.maxY, bar.frame.minY, "\(row.frame) \(barFrames)")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["2건 골랐어요"].appears(within: 10), "\(row.frame) \(barFrames)")
+        XCTAssertTrue(row.isSelected)
+    }
+
+    private func choose(_ row: XCUIElement) {
+        row.tap()
+        XCTAssertTrue(app.staticTexts["1건 골랐어요"].appears(within: 10), "\(row.frame) \(barFrames)")
+        XCTAssertTrue(row.isSelected)
+    }
+
+    private func findMovedList(_ place: String, _ row: XCUIElement, whileChoosing act: () -> Void) {
+        let before = "\(row.frame) \(barFrames)"
+        let top = row.frame.minY
+        app.navigationBars.buttons["선택"].tap()
+        XCTAssertTrue(app.navigationBars.buttons["완료"].appears(within: 10))
+        let offered = "\(row.frame) \(barFrames)"
+        act()
+        app.navigationBars.buttons["완료"].tap()
+        XCTAssertTrue(app.navigationBars.buttons["선택"].appears(within: 10))
+        if abs(row.frame.minY - top) > 1 {
+            findings.append("list moved \(place): \(before), \(offered), \(row.frame) \(barFrames)")
+        }
+    }
+
+    private var barFrames: String {
+        let selection = app.descendants(matching: .any)["selection-bar"].firstMatch
+        let bottom = selection.exists ? "\(selection.frame)" : "none"
+        return "navigation \(app.navigationBars.firstMatch.frame), selection \(bottom)"
     }
 
     private func chooseChartMonth() {
@@ -294,7 +343,7 @@ final class ScreenAuditTests: XCTestCase {
                 return false
             default:
                 if element.identifier == "chart-month" { return false }
-                if element.identifier == "undo-bar" {
+                if ["undo-bar", "selection-bar"].contains(element.identifier) {
                     bottom = min(bottom, element.frame.minY)
                     barTexts = element.children.flatMap(\.labelled)
                     return false

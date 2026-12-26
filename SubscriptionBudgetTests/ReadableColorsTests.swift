@@ -6,6 +6,9 @@ import XCTest
 final class ReadableColorsTests: XCTestCase {
     func testTextColorsHaveEnoughContrastInBothModes() {
         for scheme in [ColorScheme.light, .dark] {
+            XCTAssertGreaterThan(contrast(.primary, on: .chosen, in: scheme), 4.5)
+            XCTAssertGreaterThan(contrast(.supporting, on: .chosen, in: scheme), 4.5)
+            XCTAssertGreaterThan(contrast(.chosenEdge, on: .chosen, in: scheme), 4.5)
             for background in [UIColor.systemGroupedBackground, .secondarySystemGroupedBackground] {
                 let base = Color(uiColor: background)
                 XCTAssertGreaterThan(contrast(.supporting, on: base, in: scheme), 4.5)
