@@ -21,6 +21,21 @@ struct ExpenseStore {
         return try context.fetch(latest).first?.category
     }
 
+    func titles(like text: String, limit: Int = 3) throws -> [String] {
+        let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !typed.isEmpty else { return [] }
+        var matching = FetchDescriptor<Expense>(
+            predicate: #Predicate { $0.title.localizedStandardContains(typed) },
+            sortBy: [SortDescriptor(\.spentAt, order: .reverse)]
+        )
+        matching.fetchLimit = 200
+        var seen: Set<String> = []
+        let titles = try context.fetch(matching).map(\.title).filter {
+            seen.insert(FrequentExpense.Key.comparable($0)).inserted
+        }
+        return titles.contains(typed) ? [] : Array(titles.prefix(limit))
+    }
+
     func isRecorded(_ values: ValidExpense, calendar: Calendar = .current) throws -> Bool {
         let amount = values.money.minorUnits
         let currency = values.money.currency.rawValue
