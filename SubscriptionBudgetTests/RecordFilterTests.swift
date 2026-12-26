@@ -18,6 +18,7 @@ final class RecordFilterTests: XCTestCase {
         XCTAssertTrue(RecordFilter(query: "점심").isNarrowing)
         XCTAssertTrue(RecordFilter(category: .food).isNarrowing)
         XCTAssertTrue(RecordFilter(activity: .paused).isNarrowing)
+        XCTAssertTrue(RecordFilter(period: .thisMonth).isNarrowing)
     }
 
     func testQueryIgnoresCaseAndSearchesTitleAndNote() {
@@ -47,6 +48,37 @@ final class RecordFilterTests: XCTestCase {
         XCTAssertFalse(RecordFilter(query: "저녁", category: .food).matches(expense: record))
     }
 
+    func testPeriodIncludesItsFirstMomentAndExcludesTheNextOne() throws {
+        let today = try date(2028, 2, 29)
+        let periods: [(RecordPeriod, first: Date, next: Date)] = [
+            (.thisMonth, try date(2028, 2, 1), try date(2028, 3, 1)),
+            (.lastMonth, try date(2028, 1, 1), try date(2028, 2, 1)),
+            (.lastThreeMonths, try date(2027, 12, 1), try date(2028, 3, 1)),
+            (.thisYear, try date(2028, 1, 1), try date(2029, 1, 1)),
+            (.lastYear, try date(2027, 1, 1), try date(2028, 1, 1))
+        ]
+        for (period, first, next) in periods {
+            let filter = RecordFilter(period: period)
+            let found = [
+                first.addingTimeInterval(-1), first, next.addingTimeInterval(-1), next
+            ].map {
+                filter.matches(expense: expense("점심", at: $0), today: today, calendar: calendar)
+            }
+            XCTAssertEqual(found, [false, true, true, false], "\(period)")
+        }
+    }
+
+    func testPeriodCombinesWithCategoryAndQuery() throws {
+        let today = try date(2027, 3, 31)
+        let record = expense("점심", category: .food, at: try date(2027, 2, 28))
+        func matches(_ filter: RecordFilter) -> Bool {
+            filter.matches(expense: record, today: today, calendar: calendar)
+        }
+        XCTAssertTrue(matches(RecordFilter(query: "점", category: .food, period: .lastMonth)))
+        XCTAssertFalse(matches(RecordFilter(query: "점", category: .food, period: .thisMonth)))
+        XCTAssertFalse(matches(RecordFilter(query: "점", category: .health, period: .lastMonth)))
+    }
+
     func testActivityFilterAppliesToSubscriptions() {
         let active = subscription("Music", isActive: true)
         let paused = subscription("Cloud", isActive: false)
@@ -60,12 +92,23 @@ final class RecordFilterTests: XCTestCase {
         )
     }
 
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul") ?? .gmt
+        return calendar
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
+        try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: day)))
+    }
+
     private func expense(
         _ title: String,
         category: SpendingCategory = .other,
-        note: String = ""
+        note: String = "",
+        at date: Date = .now
     ) -> Expense {
-        Expense(title: title, money: .zero(.krw), spentAt: .now, category: category, note: note)
+        Expense(title: title, money: .zero(.krw), spentAt: date, category: category, note: note)
     }
 
     private func subscription(_ name: String, isActive: Bool) -> RecurringSubscription {

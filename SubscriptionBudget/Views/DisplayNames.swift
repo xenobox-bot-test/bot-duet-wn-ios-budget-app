@@ -72,6 +72,19 @@ extension ActivityFilter {
     }
 }
 
+extension RecordPeriod {
+    var displayName: String {
+        switch self {
+        case .all: "모든 기간"
+        case .thisMonth: "이번 달"
+        case .lastMonth: "지난달"
+        case .lastThreeMonths: "최근 3개월"
+        case .thisYear: "올해"
+        case .lastYear: "작년"
+        }
+    }
+}
+
 extension SubscriptionOrder {
     var displayName: String {
         switch self {
