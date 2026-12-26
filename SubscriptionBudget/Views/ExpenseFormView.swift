@@ -8,6 +8,7 @@ struct ExpenseFormView: View {
     @Environment(\.locale) private var locale
     @State private var draft: ExpenseDraft
     @State private var frequentExpenses: [FrequentExpense] = []
+    @State private var suggestedTitles: [String] = []
     @State private var forecasts: [BudgetScope: BudgetStatus] = [:]
     @State private var isAlreadyRecorded = false
     @State private var hasChosenCategory: Bool
@@ -36,6 +37,14 @@ struct ExpenseFormView: View {
                     }
                 }
                 TextField("내용", text: $draft.title)
+                ForEach(suggestedTitles, id: \.self) { title in
+                    Button {
+                        draft.title = title
+                    } label: {
+                        Label(title, systemImage: "clock.arrow.circlepath")
+                    }
+                    .accessibilityHint("전에 적은 내용으로 채워요")
+                }
                 TextField("금액", text: $draft.amountText)
                     .keyboardType(draft.currency.fractionDigits == 0 ? .numberPad : .decimalPad)
                 AmountStepsRow(text: $draft.amountText, currency: draft.currency)
@@ -82,7 +91,10 @@ struct ExpenseFormView: View {
                 }
             }
             .onAppear(perform: loadFrequentExpenses)
-            .onChange(of: draft.title, useUsualCategory)
+            .onChange(of: draft.title) {
+                useUsualCategory()
+                suggestTitles()
+            }
             .onChange(of: draft, initial: true) {
                 updateForecast()
                 isAlreadyRecorded = findsSameExpense()
@@ -152,6 +164,11 @@ struct ExpenseFormView: View {
             let category = try? ExpenseStore(context: modelContext).usualCategory(for: title)
         else { return }
         draft.category = category
+    }
+
+    private func suggestTitles() {
+        guard expense == nil else { return }
+        suggestedTitles = (try? ExpenseStore(context: modelContext).titles(like: draft.title)) ?? []
     }
 
     private func loadFrequentExpenses() {

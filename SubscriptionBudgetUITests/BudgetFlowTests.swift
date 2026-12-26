@@ -116,8 +116,16 @@ final class BudgetFlowTests: XCTestCase {
         let yesterday = Date.now.addingTimeInterval(-86_400).formatted(
             .dateTime.month().day().locale(Locale(identifier: "ko_KR"))
         )
-        for amount in ["4500", "3200"] {
-            enter("Coffee", into: "내용")
+        for (title, amount) in [("Coffee", "4500"), ("cof", "3200")] {
+            enter(title, into: "내용")
+            if title != "Coffee" {
+                let suggestion = app.buttons["Coffee"]
+                XCTAssertTrue(suggestion.appears(within: 10))
+                capture("suggested title")
+                suggestion.tap()
+                XCTAssertTrue(suggestion.disappears(within: 10))
+                XCTAssertEqual(app.textFields["내용"].value as? String, "Coffee")
+            }
             XCTAssertTrue(shown(category).contains("식비"), shown(category))
             enter(amount, into: "금액")
             let another = app.buttons["저장하고 하나 더 적기"]

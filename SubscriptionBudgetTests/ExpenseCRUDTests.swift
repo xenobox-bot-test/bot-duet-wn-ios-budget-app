@@ -44,6 +44,29 @@ final class ExpenseCRUDTests: XCTestCase {
         )
     }
 
+    func testTitlesWrittenBeforeAreSuggestedFromTheNewest() throws {
+        let container = try AppStore.openInMemory()
+        let store = ExpenseStore(context: container.mainContext)
+        let titles = ["Coffee beans", "택시", "Iced coffee", "coffee BEANS", "Coffee cake", "Toffee"]
+        for (days, title) in titles.enumerated() {
+            try store.add(
+                ValidExpense(
+                    title: title,
+                    money: Money(minorUnits: 4_500, currency: .krw),
+                    spentAt: today.addingTimeInterval(Double(days) * -86_400),
+                    category: .food,
+                    note: ""
+                )
+            )
+        }
+        XCTAssertEqual(try store.titles(like: " COFF "), ["Coffee beans", "Iced coffee", "Coffee cake"])
+        XCTAssertEqual(try store.titles(like: "coff", limit: 1), ["Coffee beans"])
+        XCTAssertEqual(try store.titles(like: "택"), ["택시"])
+        XCTAssertEqual(try store.titles(like: "택시"), [])
+        XCTAssertEqual(try store.titles(like: "  "), [])
+        XCTAssertEqual(try store.titles(like: "버스"), [])
+    }
+
     func testSameExpenseOnTheSameDayIsFound() throws {
         let container = try AppStore.openInMemory()
         let store = ExpenseStore(context: container.mainContext)
