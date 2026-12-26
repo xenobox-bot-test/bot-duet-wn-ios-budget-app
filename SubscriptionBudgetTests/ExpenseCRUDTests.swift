@@ -127,6 +127,20 @@ final class ExpenseCRUDTests: XCTestCase {
         XCTAssertEqual(try fetch(container).count, 2)
     }
 
+    func testNextDraftKeepsOnlyTheDayAndTheCurrency() {
+        var draft = ExpenseDraft(today: Date(timeIntervalSince1970: 1_000))
+        draft.title = "Coffee"
+        draft.amountText = "4.50"
+        draft.currency = .usd
+        draft.category = .food
+        draft.note = "gift"
+
+        var expected = ExpenseDraft(today: Date(timeIntervalSince1970: 1_000))
+        expected.currency = .usd
+        XCTAssertEqual(draft.next, expected)
+        XCTAssertTrue(draft.next.isUntouched)
+    }
+
     func testDeletedExpenseComesBackUnchanged() throws {
         let container = try AppStore.openInMemory()
         let store = ExpenseStore(context: container.mainContext)

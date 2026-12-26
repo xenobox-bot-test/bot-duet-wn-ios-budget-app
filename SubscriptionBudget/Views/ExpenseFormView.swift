@@ -10,6 +10,7 @@ struct ExpenseFormView: View {
     @State private var frequentExpenses: [FrequentExpense] = []
     @State private var forecasts: [BudgetScope: BudgetStatus] = [:]
     @State private var isAlreadyRecorded = false
+    @State private var savedTitle: String?
     @State private var errorMessage: String?
 
     private let expense: Expense?
@@ -58,6 +59,15 @@ struct ExpenseFormView: View {
                     Text(errorMessage)
                         .foregroundStyle(Color.warning)
                 }
+                if expense == nil {
+                    Section {
+                        Button("저장하고 하나 더 적기", action: saveAndContinue)
+                        if let savedTitle {
+                            Label("'\(savedTitle)' 지출을 저장했어요", systemImage: "checkmark.circle")
+                                .foregroundStyle(Color.supporting)
+                        }
+                    }
+                }
             }
             .onAppear(perform: loadFrequentExpenses)
             .onChange(of: draft, initial: true) {
@@ -71,7 +81,9 @@ struct ExpenseFormView: View {
                     Button("취소") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("저장", action: save)
+                    Button("저장") {
+                        if save() { dismiss() }
+                    }
                 }
             }
         }
@@ -146,7 +158,15 @@ struct ExpenseFormView: View {
         }
     }
 
-    private func save() {
+    private func saveAndContinue() {
+        savedTitle = nil
+        guard save() else { return }
+        savedTitle = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        draft = draft.next
+        loadFrequentExpenses()
+    }
+
+    private func save() -> Bool {
         do {
             let values = try draft.validated(locale: locale)
             let store = ExpenseStore(context: modelContext)
@@ -155,11 +175,13 @@ struct ExpenseFormView: View {
             } else {
                 try store.add(values, calendar: calendar)
             }
-            dismiss()
+            errorMessage = nil
+            return true
         } catch let error as ExpenseDraftError {
             errorMessage = error.message
         } catch {
             errorMessage = "저장하지 못했어요"
         }
+        return false
     }
 }
