@@ -5,13 +5,17 @@ import SwiftUI
 struct SubscriptionBudgetApp: App {
     @UIApplicationDelegateAdaptor private var delegate: AppDelegate
     private let store = AppStore.shared
-    private let reminderCenter = AppReminderCenter.make()
+    private let reminderCenter: any ReminderCenter
     @State private var lock = AppLock.make()
+    @State private var recordReminder: RecordReminder
 
     init() {
         #if DEBUG
         UITestSeed.stopAnimations()
         #endif
+        let center = AppReminderCenter.make()
+        reminderCenter = center
+        _recordReminder = State(initialValue: RecordReminder.make(center: center))
     }
 
     var body: some Scene {
@@ -25,6 +29,7 @@ struct SubscriptionBudgetApp: App {
                     .preferredColorScheme(UITestSeed.colorScheme)
                     #endif
                     .environment(\.reminderCenter, reminderCenter)
+                    .environment(recordReminder)
                     .modelContainer(container)
             case .failure:
                 ContentUnavailableView(
