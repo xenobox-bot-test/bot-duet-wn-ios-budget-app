@@ -283,6 +283,20 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "한도 ₩100,000, ₩20,000 초과").appears(within: 10))
         XCTAssertFalse(text(containing: "일 동안 하루 ₩").exists)
         capture("category records")
+
+        app.navigationBars["식비"].buttons.firstMatch.tap()
+        let clinic = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "병원")).firstMatch
+        let tabs = app.tabBars.firstMatch.frame.minY
+        for _ in 0..<4 where !(clinic.exists && clinic.frame.maxY < tabs) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(app.staticTexts["가장 큰 지출"].exists)
+        XCTAssertLessThan(lunch.frame.minY, clinic.frame.minY)
+        XCTAssertTrue(lunch.label.contains("₩120,000"), lunch.label)
+        capture("largest expenses")
+        clinic.tap()
+        XCTAssertTrue(app.navigationBars["지출 편집"].appears(within: 10))
+        XCTAssertEqual(app.textFields["금액"].value as? String, "12000")
     }
 
     func testYearSummaryOpensAMonth() {
