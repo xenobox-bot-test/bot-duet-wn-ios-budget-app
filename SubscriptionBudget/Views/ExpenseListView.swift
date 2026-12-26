@@ -5,6 +5,7 @@ struct ExpenseListView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Query private var expenses: [Expense]
     @State private var filter = RecordFilter()
     @State private var order = ExpenseOrder.newest
@@ -134,17 +135,17 @@ struct ExpenseListView: View {
             }
         } label: {
             HStack {
-                if let selection {
-                    Image(systemName: selection.contains(expense.id) ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(selection.contains(expense.id) ? Color.accentColor : Color.supporting)
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                if selection != nil, !dynamicTypeSize.isAccessibilitySize {
+                    Image(systemName: isSelected(expense) ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(isSelected(expense) ? Color.accentColor : Color.supporting)
                         .accessibilityHidden(true)
                 }
                 ExpenseRow(expense: expense, showsYear: order == .largest)
             }
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(selection?.contains(expense.id) == true ? .isSelected : [])
+        .accessibilityAddTraits(isSelected(expense) ? .isSelected : [])
+        .listRowBackground(isSelected(expense) ? Color.chosen : nil)
         .swipeActions(edge: .leading, allowsFullSwipe: false) {
             if selection == nil {
                 Button("다시 기록", systemImage: "plus.square.on.square") {
@@ -160,6 +161,10 @@ struct ExpenseListView: View {
                 }
             }
         }
+    }
+
+    private func isSelected(_ expense: Expense) -> Bool {
+        selection?.contains(expense.id) == true
     }
 
     private var selectedExpenses: [Expense] {
