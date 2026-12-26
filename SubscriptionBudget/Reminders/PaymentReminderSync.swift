@@ -7,13 +7,16 @@ struct PaymentReminderSync: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.reminderCenter) private var center
     @Environment(AppLock.self) private var lock
+    @Environment(RecordReminder.self) private var recordReminder
     @Query private var subscriptions: [RecurringSubscription]
     @State private var scheduler = ReminderScheduler()
 
     func body(content: Content) -> some View {
         content
+            .task { await recordReminder.renew() }
             .onChange(of: sources, initial: true) { schedule() }
             .onChange(of: lock.isEnabled) { schedule() }
+            .onChange(of: limit) { schedule() }
             .onChange(of: scenePhase) {
                 if scenePhase == .active { schedule() }
             }
@@ -28,10 +31,14 @@ struct PaymentReminderSync: ViewModifier {
         subscriptions.compactMap { $0.reminderSource(in: calendar) }
     }
 
+    private var limit: Int {
+        ReminderPlanner.systemLimit - (recordReminder.daily == nil ? 0 : 1)
+    }
+
     private func schedule() {
         scheduler.replaceAll(
             with: ReminderPlanner(calendar: calendar, locale: locale, showsAmounts: !lock.isEnabled)
-                .reminders(for: sources, after: .now),
+                .reminders(for: sources, after: .now, limit: limit),
             in: center,
             calendar: calendar
         )

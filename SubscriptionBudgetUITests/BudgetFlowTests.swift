@@ -432,6 +432,13 @@ final class BudgetFlowTests: XCTestCase {
         app.terminate()
         app.launchEnvironment["UITEST_REMINDERS_ALLOWED"] = "1"
         app.launch()
+        app.navigationBars.buttons["설정"].tap()
+        let daily = app.switches["매일 지출 적기 알림"]
+        XCTAssertTrue(daily.appears(within: 10))
+        XCTAssertFalse(text(containing: "알림 시각").exists)
+        daily.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertTrue(text(containing: "알림 시각").appears(within: 10))
+        capture("daily reminder")
         editSubscription {
             chooseReminder("3일 전")
             XCTAssertTrue(reminderPicker(showing: "3일 전").appears(within: 10))

@@ -18,6 +18,7 @@ struct SettingsView: View {
                     .foregroundStyle(Color.supporting)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            RecordReminderSection()
             Section {
                 Text("단축어 앱이나 Siri에서 ‘지출 기록’을 쓰면 앱을 열지 않고 지출을 남길 수 있어요.")
                 Text("홈 화면에서 앱 아이콘을 길게 눌러 ‘지출 추가’를 고르면 입력 화면이 바로 열려요.")
