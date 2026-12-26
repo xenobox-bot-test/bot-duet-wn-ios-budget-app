@@ -23,6 +23,15 @@ extension SpendingCategory {
     }
 }
 
+extension BudgetScope {
+    var displayName: String {
+        switch self {
+        case .total: "전체"
+        case .category(let category): category.displayName
+        }
+    }
+}
+
 extension ReminderTiming {
     var displayName: String {
         switch self {

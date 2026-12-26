@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct CategorySummaryRow: View {
-    @Environment(\.locale) private var locale
     let summary: CategorySummary
 
     var body: some View {
@@ -22,27 +21,10 @@ struct CategorySummaryRow: View {
                 AmountsText(amounts: summary.totals)
             }
             if let budget = summary.budget {
-                ProgressView(value: min(budget.fractionUsed, 1))
-                    .tint(budget.level.tint)
-                Text(detail(budget))
-                    .font(.caption)
-                    .foregroundStyle(Color.supporting)
-                if !budget.untracked.isEmpty {
-                    Text("예산에 넣지 않은 다른 통화: \(budget.untracked.formattedList(locale: locale))")
-                        .font(.caption)
-                        .foregroundStyle(Color.supporting)
-                }
+                BudgetProgress(budget: budget)
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    private func detail(_ budget: BudgetStatus) -> String {
-        let limit = budget.limit.formatted(locale: locale)
-        let difference = budget.difference.formatted(locale: locale)
-        return budget.level == .exceeded
-            ? "한도 \(limit), \(difference) 초과"
-            : "한도 \(limit), \(difference) 남음"
     }
 }
 
@@ -52,14 +34,6 @@ private extension BudgetLevel {
         case .within: nil
         case .near: ("한도 임박", .near)
         case .exceeded: ("초과", .exceeded)
-        }
-    }
-
-    var tint: Color {
-        switch self {
-        case .within: .green
-        case .near: .orange
-        case .exceeded: .red
         }
     }
 }

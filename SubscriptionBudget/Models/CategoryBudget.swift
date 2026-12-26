@@ -9,11 +9,15 @@ final class CategoryBudget {
     var hasLimit: Bool = true
     var pastLimits: [PastLimit] = []
 
-    init(category: SpendingCategory, limit: Money? = nil) {
-        categoryCode = category.rawValue
+    init(scope: BudgetScope, limit: Money? = nil) {
+        categoryCode = scope.code
         limitMinorUnits = limit?.minorUnits ?? 0
         currencyCode = (limit?.currency ?? .krw).rawValue
         hasLimit = limit != nil
+    }
+
+    convenience init(category: SpendingCategory, limit: Money? = nil) {
+        self.init(scope: .category(category), limit: limit)
     }
 
     func limit() throws -> BudgetLimit? {
@@ -76,11 +80,11 @@ final class CategoryBudget {
         guard let currency = Currency(rawValue: currencyCode) else {
             throw ModelValueError.unsupportedCurrency(currencyCode)
         }
-        guard let category = SpendingCategory(rawValue: categoryCode) else {
+        guard let scope = BudgetScope(code: categoryCode) else {
             throw ModelValueError.unsupportedCategory(categoryCode)
         }
         return BudgetLimit(
-            category: category,
+            scope: scope,
             limit: Money(minorUnits: minorUnits, currency: currency)
         )
     }

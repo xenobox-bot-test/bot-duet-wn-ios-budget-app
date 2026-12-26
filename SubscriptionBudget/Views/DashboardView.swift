@@ -97,8 +97,8 @@ struct DashboardView: View {
 
     @ViewBuilder
     private func content(for summary: MonthlySummary) -> some View {
-        let exceeded = summary.categories(at: .exceeded)
-        let near = summary.categories(at: .near)
+        let exceeded = summary.budgets(at: .exceeded)
+        let near = summary.budgets(at: .near)
         if !exceeded.isEmpty || !near.isEmpty {
             Section {
                 if !exceeded.isEmpty {
@@ -115,6 +115,9 @@ struct DashboardView: View {
         Section("합계") {
             LabeledContent("전체", value: text(summary.totals))
                 .font(.headline)
+            if let budget = summary.totalBudget {
+                totalBudget(budget)
+            }
             if let comparison {
                 MonthComparisonRow(comparison: comparison)
             }
@@ -142,13 +145,23 @@ struct DashboardView: View {
         }
     }
 
-    private func differences(_ categories: [CategorySummary]) -> String {
-        categories
-            .compactMap { summary in
-                summary.budget.map {
-                    "\(summary.category.displayName) \($0.difference.formatted(locale: locale))"
-                }
+    private func totalBudget(_ budget: BudgetStatus) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            BudgetProgress(budget: budget)
+            if let allowance = DailyAllowance(
+                budget: budget, monthOf: month, today: today, calendar: calendar
+            ) {
+                Text("오늘부터 \(allowance.days)일 동안 하루 \(allowance.money.formatted(locale: locale))까지 쓸 수 있어요")
+                    .font(.caption)
+                    .foregroundStyle(Color.supporting)
             }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func differences(_ budgets: [(scope: BudgetScope, status: BudgetStatus)]) -> String {
+        budgets
+            .map { "\($0.scope.displayName) \($0.status.difference.formatted(locale: locale))" }
             .joined(separator: ", ")
     }
 

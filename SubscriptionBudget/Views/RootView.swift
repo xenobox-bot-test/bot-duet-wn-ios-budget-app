@@ -34,6 +34,6 @@ struct RootView: View {
             monthOf: today,
             calendar: calendar
         )
-        return summary?.categories(at: .exceeded).count ?? 0
+        return summary?.budgets(at: .exceeded).count ?? 0
     }
 }

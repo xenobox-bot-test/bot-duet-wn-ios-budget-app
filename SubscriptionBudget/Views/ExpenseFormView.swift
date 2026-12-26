@@ -8,7 +8,7 @@ struct ExpenseFormView: View {
     @Environment(\.locale) private var locale
     @State private var draft: ExpenseDraft
     @State private var frequentExpenses: [FrequentExpense] = []
-    @State private var forecast: BudgetStatus?
+    @State private var forecasts: [BudgetScope: BudgetStatus] = [:]
     @State private var errorMessage: String?
 
     private let expense: Expense?
@@ -21,7 +21,7 @@ struct ExpenseFormView: View {
     var body: some View {
         NavigationStack {
             Form {
-                if draft.isUntouched, !frequentExpenses.isEmpty {
+                if !frequentExpenses.isEmpty {
                     Section {
                         ForEach(frequentExpenses, content: frequentRow)
                     } header: {
@@ -32,14 +32,16 @@ struct ExpenseFormView: View {
                 TextField("내용", text: $draft.title)
                 TextField("금액", text: $draft.amountText)
                     .keyboardType(draft.currency.fractionDigits == 0 ? .numberPad : .decimalPad)
+                ForEach(scopes, id: \.self) { scope in
+                    if let forecast = forecasts[scope], let message = message(for: forecast, scope) {
+                        WarningRow(text: message, isUrgent: forecast.level == .exceeded)
+                    }
+                }
                 Picker("통화", selection: $draft.currency) {
                     ForEach(Currency.allCases, id: \.self) { Text($0.rawValue) }
                 }
                 Picker("분류", selection: $draft.category) {
                     ForEach(SpendingCategory.allCases, id: \.self) { Text($0.displayName) }
-                }
-                if let forecast, let message = message(for: forecast) {
-                    WarningRow(text: message, isUrgent: forecast.level == .exceeded)
                 }
                 DatePicker("날짜", selection: $draft.spentAt, displayedComponents: .date)
                 TextField("메모", text: $draft.note, axis: .vertical)
@@ -66,6 +68,7 @@ struct ExpenseFormView: View {
     private func frequentRow(_ frequent: FrequentExpense) -> some View {
         Button {
             draft.fill(from: frequent, locale: locale)
+            frequentExpenses = []
         } label: {
             AdaptiveRow {
                 VStack(alignment: .leading) {
@@ -84,7 +87,7 @@ struct ExpenseFormView: View {
     }
 
     private func loadFrequentExpenses() {
-        guard expense == nil else { return }
+        guard expense == nil, draft.isUntouched else { return }
         frequentExpenses = (try? ExpenseStore(context: modelContext).frequentExpenses(calendar: calendar)) ?? []
     }
 
@@ -93,23 +96,30 @@ struct ExpenseFormView: View {
             let money = AmountParser.parse(draft.amountText, currency: draft.currency, locale: locale),
             money.minorUnits > 0
         else {
-            forecast = nil
+            forecasts = [:]
             return
         }
-        forecast = try? BudgetStore(context: modelContext).forecast(
-            saving: money,
-            for: draft.category,
-            on: draft.spentAt,
-            replacing: expense,
-            calendar: calendar
-        )
+        let store = BudgetStore(context: modelContext)
+        forecasts = scopes.reduce(into: [:]) { forecasts, scope in
+            forecasts[scope] = try? store.forecast(
+                saving: money,
+                for: scope,
+                on: draft.spentAt,
+                replacing: expense,
+                calendar: calendar
+            )
+        }
     }
 
-    private func message(for forecast: BudgetStatus) -> String? {
+    private var scopes: [BudgetScope] {
+        [.category(draft.category), .total]
+    }
+
+    private func message(for forecast: BudgetStatus, _ scope: BudgetScope) -> String? {
         let month = draft.spentAt.formatted(
             Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone).month()
         )
-        let budget = "저장하면 \(month) \(draft.category.displayName) 예산"
+        let budget = "저장하면 \(month) \(scope.displayName) 예산"
         let difference = forecast.difference.formatted(locale: locale)
         return switch forecast.level {
         case .within: nil

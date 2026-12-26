@@ -6,8 +6,17 @@ struct SpendingItem: Equatable, Sendable {
 }
 
 struct BudgetLimit: Equatable, Sendable {
-    let category: SpendingCategory
+    let scope: BudgetScope
     let limit: Money
+
+    init(scope: BudgetScope, limit: Money) {
+        self.scope = scope
+        self.limit = limit
+    }
+
+    init(category: SpendingCategory, limit: Money) {
+        self.init(scope: .category(category), limit: limit)
+    }
 }
 
 enum BudgetLevel: Equatable, Sendable {
@@ -22,6 +31,20 @@ struct BudgetStatus: Equatable, Sendable {
     let limit: Money
     let spent: Money
     let untracked: [Money]
+
+    init(limit: Money, spent: Money, untracked: [Money]) {
+        self.limit = limit
+        self.spent = spent
+        self.untracked = untracked
+    }
+
+    init(limit: Money, totals: [Money]) {
+        self.init(
+            limit: limit,
+            spent: totals.first { $0.currency == limit.currency } ?? .zero(limit.currency),
+            untracked: totals.filter { $0.currency != limit.currency }
+        )
+    }
 
     var level: BudgetLevel {
         if spent.amount > limit.amount { return .exceeded }
@@ -51,34 +74,55 @@ struct MonthlySummary: Equatable, Sendable {
     let expenseTotals: [Money]
     let subscriptionTotals: [Money]
     let totals: [Money]
+    let totalBudget: BudgetStatus?
     let categories: [CategorySummary]
 
     init(expenses: [SpendingItem], subscriptions: [SpendingItem], limits: [BudgetLimit]) throws {
         let items = expenses + subscriptions
         expenseTotals = try SpendingCalculator.totalsByCurrency(of: expenses.map(\.money))
         subscriptionTotals = try SpendingCalculator.totalsByCurrency(of: subscriptions.map(\.money))
-        totals = try SpendingCalculator.totalsByCurrency(of: items.map(\.money))
+        let totals = try SpendingCalculator.totalsByCurrency(of: items.map(\.money))
+        self.totals = totals
+        totalBudget = limits.first { $0.scope == .total }.map {
+            BudgetStatus(limit: $0.limit, totals: totals)
+        }
         categories = try SpendingCategory.allCases.compactMap { category in
             let amounts = items.filter { $0.category == category }.map(\.money)
             let categoryTotals = try SpendingCalculator.totalsByCurrency(of: amounts)
-            let limit = limits.first { $0.category == category }?.limit
+            let limit = limits.first { $0.scope == .category(category) }?.limit
             guard limit != nil || !categoryTotals.isEmpty else { return nil }
             return CategorySummary(
                 category: category,
                 totals: categoryTotals,
-                budget: limit.map { limit in
-                    BudgetStatus(
-                        limit: limit,
-                        spent: categoryTotals.first { $0.currency == limit.currency }
-                            ?? .zero(limit.currency),
-                        untracked: categoryTotals.filter { $0.currency != limit.currency }
-                    )
-                }
+                budget: limit.map { BudgetStatus(limit: $0, totals: categoryTotals) }
             )
         }
     }
 
     func categories(at level: BudgetLevel) -> [CategorySummary] {
         categories.filter { $0.budget?.level == level }
+    }
+
+    func totals(for scope: BudgetScope) -> [Money] {
+        switch scope {
+        case .total: totals
+        case .category(let category): categories.first { $0.category == category }?.totals ?? []
+        }
+    }
+
+    func budget(for scope: BudgetScope) -> BudgetStatus? {
+        switch scope {
+        case .total: totalBudget
+        case .category(let category): categories.first { $0.category == category }?.budget
+        }
+    }
+
+    func budgets(at level: BudgetLevel) -> [(scope: BudgetScope, status: BudgetStatus)] {
+        let statuses = [(scope: BudgetScope.total, status: totalBudget)]
+            + categories.map { (scope: BudgetScope.category($0.category), status: $0.budget) }
+        return statuses.compactMap { scope, status in
+            guard let status, status.level == level else { return nil }
+            return (scope: scope, status: status)
+        }
     }
 }

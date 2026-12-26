@@ -7,23 +7,23 @@ struct BudgetStore {
 
     func setLimit(
         _ limit: Money,
-        for category: SpendingCategory,
+        for scope: BudgetScope,
         rewritingHistory: Bool = false,
         at date: Date = .now,
         calendar: Calendar = .current
     ) throws {
-        let budget = try budget(for: category) ?? inserted(CategoryBudget(category: category))
+        let budget = try budget(for: scope) ?? inserted(CategoryBudget(scope: scope))
         budget.setLimit(limit, at: date, calendar: calendar, rewritingHistory: rewritingHistory)
         try context.saveOrRollback()
     }
 
     func removeLimit(
-        for category: SpendingCategory,
+        for scope: BudgetScope,
         rewritingHistory: Bool = false,
         at date: Date = .now,
         calendar: Calendar = .current
     ) throws {
-        guard let budget = try budget(for: category) else { return }
+        guard let budget = try budget(for: scope) else { return }
         budget.setLimit(nil, at: date, calendar: calendar, rewritingHistory: rewritingHistory)
         if budget.pastLimits.isEmpty {
             context.delete(budget)
@@ -33,13 +33,13 @@ struct BudgetStore {
 
     func forecast(
         saving money: Money,
-        for category: SpendingCategory,
+        for scope: BudgetScope,
         on date: Date,
         replacing replaced: Expense? = nil,
         calendar: Calendar = .current
     ) throws -> BudgetStatus? {
         guard
-            let budget = try budget(for: category),
+            let budget = try budget(for: scope),
             let limit = try budget.limit(inMonthOf: date, calendar: calendar),
             limit.limit.currency == money.currency,
             let month = calendar.dateInterval(of: .month, for: date)
@@ -47,22 +47,19 @@ struct BudgetStore {
         let widestZoneGap: TimeInterval = 26 * 60 * 60
         let start = month.start.addingTimeInterval(-widestZoneGap)
         let end = month.end.addingTimeInterval(widestZoneGap)
-        let code = category.rawValue
         let expenses = try context.fetch(
             FetchDescriptor<Expense>(
-                predicate: #Predicate {
-                    $0.categoryCode == code && $0.spentAt >= start && $0.spentAt < end
-                }
+                predicate: #Predicate { $0.spentAt >= start && $0.spentAt < end }
             )
         )
         let recorded = try MonthlySummary(
-            expenses: expenses.filter { $0.id != replaced?.id },
+            expenses: expenses.filter { $0.id != replaced?.id && scope.includes($0.category) },
             subscriptions: context.fetch(FetchDescriptor<RecurringSubscription>()),
             budgets: [budget],
             monthOf: date,
             calendar: calendar
         )
-        let spent = recorded.categories.first { $0.category == category }?.budget?.spent
+        let spent = recorded.budget(for: scope)?.spent
         return BudgetStatus(
             limit: limit.limit,
             spent: try (spent ?? .zero(money.currency)).adding(money),
@@ -71,7 +68,7 @@ struct BudgetStore {
     }
 
     func averageSpending(
-        for category: SpendingCategory,
+        for scope: BudgetScope,
         before date: Date = .now,
         calendar: Calendar = .current
     ) throws -> [AverageSpending] {
@@ -91,7 +88,7 @@ struct BudgetStore {
                 budgets: [],
                 monthOf: month,
                 calendar: calendar
-            ).categories.first { $0.category == category }?.totals ?? []
+            ).totals(for: scope)
         }
         return try Currency.allCases.compactMap { currency in
             try AverageSpending(
@@ -108,11 +105,60 @@ struct BudgetStore {
         return budget
     }
 
-    private func budget(for category: SpendingCategory) throws -> CategoryBudget? {
-        let code = category.rawValue
+    private func budget(for scope: BudgetScope) throws -> CategoryBudget? {
+        let code = scope.code
         let descriptor = FetchDescriptor<CategoryBudget>(
             predicate: #Predicate { $0.categoryCode == code }
         )
         return try context.fetch(descriptor).first
+    }
+}
+
+extension BudgetStore {
+    func setLimit(
+        _ limit: Money,
+        for category: SpendingCategory,
+        rewritingHistory: Bool = false,
+        at date: Date = .now,
+        calendar: Calendar = .current
+    ) throws {
+        try setLimit(
+            limit,
+            for: .category(category),
+            rewritingHistory: rewritingHistory,
+            at: date,
+            calendar: calendar
+        )
+    }
+
+    func removeLimit(
+        for category: SpendingCategory,
+        rewritingHistory: Bool = false,
+        at date: Date = .now,
+        calendar: Calendar = .current
+    ) throws {
+        try removeLimit(
+            for: .category(category), rewritingHistory: rewritingHistory, at: date, calendar: calendar
+        )
+    }
+
+    func forecast(
+        saving money: Money,
+        for category: SpendingCategory,
+        on date: Date,
+        replacing replaced: Expense? = nil,
+        calendar: Calendar = .current
+    ) throws -> BudgetStatus? {
+        try forecast(
+            saving: money, for: .category(category), on: date, replacing: replaced, calendar: calendar
+        )
+    }
+
+    func averageSpending(
+        for category: SpendingCategory,
+        before date: Date = .now,
+        calendar: Calendar = .current
+    ) throws -> [AverageSpending] {
+        try averageSpending(for: .category(category), before: date, calendar: calendar)
     }
 }
