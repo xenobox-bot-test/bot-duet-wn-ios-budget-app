@@ -10,6 +10,7 @@ struct SubscriptionFormView: View {
     @State private var draft: SubscriptionDraft
     @State private var rewritesHistory = false
     @State private var needsReminderPermission = false
+    @State private var sameNameWarning: String?
     @State private var errorMessage: String?
     @State private var paid: PaidSoFar?
 
@@ -27,6 +28,9 @@ struct SubscriptionFormView: View {
                     TextField("이름", text: $draft.name)
                     TextField("금액", text: $draft.amountText)
                         .keyboardType(draft.currency.fractionDigits == 0 ? .numberPad : .decimalPad)
+                    if let sameNameWarning {
+                        WarningRow(text: sameNameWarning, isUrgent: false, systemImage: "doc.on.doc")
+                    }
                     Picker("통화", selection: $draft.currency) {
                         ForEach(Currency.allCases, id: \.self) { Text($0.rawValue) }
                     }
@@ -89,6 +93,7 @@ struct SubscriptionFormView: View {
                         .foregroundStyle(Color.warning)
                 }
             }
+            .onChange(of: draft.name, findSameName)
             .onChange(of: draft.startedAt, suggestRenewal)
             .onChange(of: draft.billingCycle, suggestRenewal)
             .onChange(of: draft.reminder) { previous, reminder in
@@ -121,6 +126,18 @@ struct SubscriptionFormView: View {
     private func loadPaidSoFar() {
         guard let planned = try? subscription?.planned(in: calendar) else { return }
         paid = try? PaidSoFar(planned, today: .now, calendar: calendar)
+    }
+
+    private func findSameName() {
+        guard subscription == nil else { return }
+        let same = (try? SubscriptionStore(context: modelContext).subscriptions(named: draft.name)) ?? []
+        if same.contains(where: \.isActive) {
+            sameNameWarning = "같은 이름의 구독을 이미 쓰고 있어요"
+        } else if !same.isEmpty {
+            sameNameWarning = "같은 이름의 구독을 중지해 뒀어요. 목록에서 오른쪽으로 밀면 다시 시작할 수 있어요"
+        } else {
+            sameNameWarning = nil
+        }
     }
 
     private func suggestRenewal() {
