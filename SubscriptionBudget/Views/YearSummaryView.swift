@@ -57,6 +57,11 @@ struct YearSummaryView: View {
                 .font(.headline)
             row("지출", summary.expenseTotals)
             row("구독 결제", summary.subscriptionTotals)
+            if let message = message(for: summary) {
+                ShareLink(item: message) {
+                    Label("1년 요약 보내기", systemImage: "square.and.arrow.up")
+                }
+            }
         } header: {
             Text("합계")
                 .foregroundStyle(Color.supporting)
@@ -98,6 +103,12 @@ struct YearSummaryView: View {
             Text("월별")
                 .foregroundStyle(Color.supporting)
         }
+    }
+
+    private func message(for summary: YearSummary) -> String? {
+        SummaryMessage(
+            summary: summary, year: year, today: today, calendar: calendar, locale: locale
+        ).text
     }
 
     private func row(_ title: String, _ totals: [Money]) -> some View {

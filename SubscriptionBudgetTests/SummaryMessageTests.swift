@@ -41,9 +41,67 @@ final class SummaryMessageTests: XCTestCase {
         XCTAssertNil(try message(MonthlySummary(expenses: [], subscriptions: [], limits: [])))
     }
 
-    private func message(_ summary: MonthlySummary) throws -> String? {
+    func testYearMessageListsMonthsAndSaysHowFarItGoes() throws {
+        XCTAssertEqual(try yearMessage(year: 2026), """
+        2026년 가계부 (3월 2일까지)
+
+        전체: ₩14,000
+        지출: ₩14,000
+
+        식비: ₩9,000
+        교통: ₩5,000
+
+        1월: ₩9,000
+        3월: ₩5,000
+        """)
+        XCTAssertEqual(try yearMessage(year: 2025), """
+        2025년 가계부
+
+        전체: ₩7,000
+        지출: ₩7,000
+
+        건강: ₩7,000
+
+        12월: ₩7,000
+        """)
+        XCTAssertNil(try yearMessage(year: 2024))
+    }
+
+    private func yearMessage(year: Int) throws -> String? {
+        let calendar = try seoulCalendar()
+        func date(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
+            try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: day)))
+        }
+        let today = try date(2026, 3, 2)
+        let summary = try YearSummary(
+            expenses: [
+                DatedItem(date: date(2025, 12, 31), item: item(.health, 7_000, .krw)),
+                DatedItem(date: date(2026, 1, 1), item: item(.food, 9_000, .krw)),
+                DatedItem(date: date(2026, 3, 2), item: item(.transport, 5_000, .krw)),
+                DatedItem(date: date(2026, 3, 3), item: item(.other, 1_000, .krw))
+            ],
+            subscriptions: [],
+            yearOf: date(year, 6, 1),
+            today: today,
+            calendar: calendar
+        )
+        return SummaryMessage(
+            summary: summary,
+            year: try date(year, 6, 1),
+            today: today,
+            calendar: calendar,
+            locale: Locale(identifier: "ko_KR")
+        ).text
+    }
+
+    private func seoulCalendar() throws -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
+        return calendar
+    }
+
+    private func message(_ summary: MonthlySummary) throws -> String? {
+        let calendar = try seoulCalendar()
         return SummaryMessage(
             summary: summary,
             month: try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12))),
