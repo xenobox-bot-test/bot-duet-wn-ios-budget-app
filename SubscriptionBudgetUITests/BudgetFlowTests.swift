@@ -288,7 +288,7 @@ final class BudgetFlowTests: XCTestCase {
         lunch.tap()
         replaceAmount(with: "120000")
         app.navigationBars.buttons["저장"].tap()
-        XCTAssertTrue(text(containing: "한도 ₩100,000, ₩20,000 초과").appears(within: 10))
+        XCTAssertTrue(text(containing: "한도 ₩100,000, ₩20,000 초과").appears(within: 10), app.debugDescription)
         XCTAssertFalse(text(containing: "일 동안 하루 ₩").exists)
         capture("category records")
 
@@ -572,6 +572,7 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(amount.appears(within: 10))
         amount.tap()
         amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + value)
+        XCTAssertEqual(amount.value as? String, value)
     }
 
     private func addRecord(tab: String, nameField: String, name: String, amount: String) {
