@@ -110,6 +110,31 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["기록한 지출이 없어요"].appears(within: 10))
     }
 
+    func testExpensesAreSavedOneAfterAnother() {
+        app.launch()
+        app.tabBars.buttons["지출"].tap()
+        app.navigationBars.buttons["추가"].tap()
+        for (title, amount) in [("Coffee", "4500"), ("Bread", "3200")] {
+            enter(title, into: "내용")
+            enter(amount, into: "금액")
+            let another = app.buttons["저장하고 하나 더 적기"]
+            for _ in 0..<4 where !(another.exists && another.isHittable) {
+                app.swipeUp()
+            }
+            another.tap()
+            XCTAssertTrue(text(containing: "'\(title)' 지출을 저장했어요").appears(within: 10))
+            capture("saved \(title)")
+            let field = app.textFields["내용"]
+            for _ in 0..<4 where !(field.exists && field.isHittable) {
+                app.swipeDown()
+            }
+        }
+        app.navigationBars.buttons["취소"].tap()
+        XCTAssertTrue(text(containing: "₩7,700").appears(within: 10))
+        XCTAssertTrue(text(containing: "Coffee").exists)
+        XCTAssertTrue(text(containing: "Bread").exists)
+    }
+
     func testFrequentExpenseIsRecordedAgainInTwoTaps() {
         app.launchEnvironment["UITEST_SAMPLE_RECORDS"] = "1"
         app.launch()

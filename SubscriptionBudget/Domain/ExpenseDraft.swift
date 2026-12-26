@@ -52,6 +52,12 @@ struct ExpenseDraft: Equatable {
         return copy
     }
 
+    var next: ExpenseDraft {
+        var draft = ExpenseDraft(today: spentAt)
+        draft.currency = currency
+        return draft
+    }
+
     func validated(locale: Locale = .current) throws -> ValidExpense {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedTitle.isEmpty else { throw ExpenseDraftError.emptyTitle }
