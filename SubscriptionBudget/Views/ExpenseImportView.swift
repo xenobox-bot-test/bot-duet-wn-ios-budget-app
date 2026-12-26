@@ -24,7 +24,8 @@ struct ExpenseImportView: View {
                 category: values.category,
                 date: values.spentAt,
                 showsYear: true,
-                amount: values.money.formatted(locale: locale)
+                amount: values.money.formatted(locale: locale),
+                note: values.note
             )
         }
     }

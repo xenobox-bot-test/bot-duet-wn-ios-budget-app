@@ -12,18 +12,21 @@ struct ExpenseRow: View {
             category: expense.category,
             date: expense.spentDate(in: calendar),
             showsYear: showsYear,
-            amount: (try? expense.money().formatted(locale: locale)) ?? "금액 확인 필요"
+            amount: (try? expense.money().formatted(locale: locale)) ?? "금액 확인 필요",
+            note: expense.note
         )
         .contentShape(Rectangle())
     }
 }
 
 struct ExpenseRowContent: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let title: String
     let category: SpendingCategory
     let date: Date
     var showsYear = false
     let amount: String
+    var note = ""
 
     var body: some View {
         AdaptiveRow {
@@ -35,6 +38,12 @@ struct ExpenseRowContent: View {
                 }
                 .font(.caption)
                 .foregroundStyle(Color.supporting)
+                if !note.isEmpty {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(Color.supporting)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                }
             }
         } trailing: {
             Text(amount)
