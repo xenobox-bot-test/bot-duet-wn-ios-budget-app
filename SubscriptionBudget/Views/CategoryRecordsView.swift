@@ -49,6 +49,17 @@ struct CategoryRecordsView: View {
         }
     }
 
+    private var comparison: MonthComparison? {
+        try? MonthComparison(
+            expenses: expenses,
+            subscriptions: subscriptions,
+            category: category,
+            monthOf: month,
+            today: today,
+            calendar: calendar
+        )
+    }
+
     @ViewBuilder
     private func content(for records: MonthRecords) -> some View {
         let expenses = records.expenses(in: category, calendar: calendar)
@@ -56,6 +67,9 @@ struct CategoryRecordsView: View {
         Section {
             if let summary = summary(of: records) {
                 CategorySummaryRow(summary: summary)
+                if let comparison {
+                    MonthComparisonRow(comparison: comparison)
+                }
                 if let allowance = allowance(for: summary) {
                     Text("오늘부터 \(allowance.days)일 동안 하루 \(allowance.money.formatted(locale: locale))까지 쓸 수 있어요")
                 }

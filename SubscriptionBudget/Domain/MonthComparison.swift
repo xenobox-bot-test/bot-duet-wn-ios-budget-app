@@ -8,6 +8,7 @@ struct MonthComparison: Equatable, Sendable {
     init?(
         expenses: [DatedAmount],
         subscriptions: [PlannedSubscription],
+        category: SpendingCategory? = nil,
         monthOf month: Date,
         today: Date,
         calendar: Calendar
@@ -33,6 +34,7 @@ struct MonthComparison: Equatable, Sendable {
 
         func amounts(from start: Date, to end: Date) -> [Money] {
             let payments = MonthlyPlan(subscriptions: subscriptions, monthOf: start, calendar: calendar).payments
+                .filter { category == nil || $0.category == category }
             return expenses.filter { start <= $0.date && $0.date < end }.map(\.money)
                 + payments.filter { $0.date < end }.map(\.money)
         }

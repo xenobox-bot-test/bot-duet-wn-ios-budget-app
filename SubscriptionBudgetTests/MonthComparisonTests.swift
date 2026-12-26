@@ -102,6 +102,44 @@ final class MonthComparisonTests: XCTestCase {
         XCTAssertEqual(comparison?.differences, [won(-3_000)])
     }
 
+    func testOneCategoryIsComparedByItself() throws {
+        let records: [(Int, Int, SpendingCategory)] = [
+            (4_000, 11, .food), (1_000, 12, .food), (90_000, 11, .transport), (70_000, 12, .transport)
+        ]
+        let expenses = try records.map { amount, month, category in
+            try Expense(
+                title: "x",
+                money: won(amount),
+                spentAt: date(2026, month, 3),
+                category: category,
+                timeZone: calendar.timeZone
+            )
+        }
+        let meals = RecurringSubscription(
+            name: "x",
+            money: won(500),
+            billingCycle: .monthly,
+            startedAt: try date(2026, 12, 2),
+            nextRenewalAt: try date(2026, 12, 2),
+            category: .food,
+            timeZone: calendar.timeZone
+        )
+        func compare(_ category: SpendingCategory?) throws -> [Money]? {
+            try MonthComparison(
+                expenses: expenses,
+                subscriptions: [meals, subscription(8_000, day: 1)],
+                category: category,
+                monthOf: date(2026, 12, 1),
+                today: date(2026, 12, 25),
+                calendar: calendar
+            )?.differences
+        }
+        XCTAssertEqual(try compare(.food), [won(-2_500)])
+        XCTAssertEqual(try compare(.transport), [won(-20_000)])
+        XCTAssertNil(try compare(.housing))
+        XCTAssertEqual(try compare(nil), [won(-22_500)])
+    }
+
     private func compare(
         _ expenses: [DatedAmount],
         _ subscriptions: [RecurringSubscription] = [],
