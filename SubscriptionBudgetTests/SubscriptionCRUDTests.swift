@@ -25,6 +25,28 @@ final class SubscriptionCRUDTests: XCTestCase {
         XCTAssertEqual(try saved.charge().money, Money(minorUnits: 10_900, currency: .krw))
     }
 
+    func testSubscriptionsAreFoundByNameWhateverTheCaseAndSpaces() throws {
+        let container = try AppStore.openInMemory()
+        let store = SubscriptionStore(context: container.mainContext)
+        for (name, isActive) in [("Music", true), ("music ", false), ("Music Plus", true)] {
+            container.mainContext.insert(
+                RecurringSubscription(
+                    name: name,
+                    money: Money(minorUnits: 100, currency: .krw),
+                    billingCycle: .monthly,
+                    startedAt: today,
+                    nextRenewalAt: today,
+                    isActive: isActive
+                )
+            )
+        }
+
+        XCTAssertEqual(try store.subscriptions(named: " MUSIC").count, 2)
+        XCTAssertEqual(try store.subscriptions(named: "music plus").map(\.isActive), [true])
+        XCTAssertTrue(try store.subscriptions(named: "Mus").isEmpty)
+        XCTAssertTrue(try store.subscriptions(named: "  ").isEmpty)
+    }
+
     func testEditReplacesEveryField() throws {
         let container = try AppStore.openInMemory()
         let store = SubscriptionStore(context: container.mainContext)

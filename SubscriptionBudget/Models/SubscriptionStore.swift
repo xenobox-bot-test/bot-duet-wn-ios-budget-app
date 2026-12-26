@@ -28,6 +28,14 @@ struct SubscriptionStore {
         return subscription
     }
 
+    func subscriptions(named name: String) throws -> [RecurringSubscription] {
+        let name = FrequentExpense.Key.comparable(name)
+        guard !name.isEmpty else { return [] }
+        return try context.fetch(FetchDescriptor<RecurringSubscription>()).filter {
+            FrequentExpense.Key.comparable($0.name) == name
+        }
+    }
+
     func plan(
         for file: SubscriptionImport,
         calendar: Calendar = .current
