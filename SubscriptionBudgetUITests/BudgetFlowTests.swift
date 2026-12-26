@@ -112,6 +112,10 @@ final class BudgetFlowTests: XCTestCase {
         let category = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "분류")).firstMatch
         category.tap()
         app.buttons["식비"].tap()
+        app.buttons["어제"].tap()
+        let yesterday = Date.now.addingTimeInterval(-86_400).formatted(
+            .dateTime.month().day().locale(Locale(identifier: "ko_KR"))
+        )
         for amount in ["4500", "3200"] {
             enter("Coffee", into: "내용")
             XCTAssertTrue(shown(category).contains("식비"), shown(category))
@@ -131,7 +135,7 @@ final class BudgetFlowTests: XCTestCase {
         }
         app.navigationBars.buttons["취소"].tap()
         XCTAssertTrue(text(containing: "₩7,700").appears(within: 10))
-        XCTAssertTrue(text(containing: "Coffee, 식비").exists)
+        XCTAssertTrue(text(containing: "Coffee, 식비, \(yesterday)").exists)
     }
 
     func testFrequentExpenseIsRecordedAgainInTwoTaps() {
