@@ -10,12 +10,7 @@ struct PaymentHistoryView: View {
     var body: some View {
         List {
             Section {
-                AdaptiveRow {
-                    Text("모두 \(paid.count)번")
-                } trailing: {
-                    Text(paid.totals.formattedList(locale: locale))
-                }
-                .accessibilityElement(children: .combine)
+                LabeledContent("모두 \(paid.count)번", value: paid.totals.formattedList(locale: locale))
             } header: {
                 Text(name)
                     .foregroundStyle(Color.supporting)
@@ -51,19 +46,14 @@ struct PaymentHistoryView: View {
     }
 
     private func row(_ entry: PaymentHistory.Entry) -> some View {
-        AdaptiveRow {
-            VStack(alignment: .leading) {
-                Text(entry.payment.date.formatted(style.month().day()))
-                if let change = entry.change {
-                    Text(sentence(for: change))
-                        .font(.caption)
-                        .foregroundStyle(Color.supporting)
-                }
-            }
-        } trailing: {
+        LabeledContent {
             Text(entry.payment.money.formatted(locale: locale))
+        } label: {
+            Text(entry.payment.date.formatted(style.month().day()))
+            if let change = entry.change {
+                Text(sentence(for: change))
+            }
         }
-        .accessibilityElement(children: .combine)
     }
 
     private func sentence(for change: Money) -> String {

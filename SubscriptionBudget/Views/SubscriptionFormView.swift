@@ -60,7 +60,6 @@ struct SubscriptionFormView: View {
                                 Text(paid.totals.formattedList(locale: locale))
                                     .foregroundStyle(Color.supporting)
                             }
-                            .accessibilityElement(children: .combine)
                         }
                     }
                 }
