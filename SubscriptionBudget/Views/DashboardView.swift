@@ -85,6 +85,11 @@ struct DashboardView: View {
         )
     }
 
+    private var spentToday: DaySpending? {
+        guard calendar.isDate(month, equalTo: today, toGranularity: .month) else { return nil }
+        return try? DaySpending(expenses: expenses, on: today, calendar: calendar)
+    }
+
     private var comparison: MonthComparison? {
         try? MonthComparison(
             expenses: expenses,
@@ -122,6 +127,9 @@ struct DashboardView: View {
                 MonthComparisonRow(comparison: comparison)
             }
             LabeledContent("지출", value: text(summary.expenseTotals))
+            if let spentToday {
+                LabeledContent("오늘 쓴 돈 \(spentToday.count)건", value: text(spentToday.totals))
+            }
             LabeledContent("구독 결제", value: text(summary.subscriptionTotals))
             if let message = message(for: summary) {
                 ShareLink(item: message) {

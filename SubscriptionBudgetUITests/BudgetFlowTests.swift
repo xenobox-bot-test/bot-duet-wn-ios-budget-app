@@ -41,6 +41,7 @@ final class BudgetFlowTests: XCTestCase {
 
         app.tabBars.buttons["요약"].tap()
         XCTAssertTrue(text(containing: "19,900").appears(within: 10))
+        XCTAssertTrue(text(containing: "오늘 쓴 돈 1건").exists)
         setBudget(category: "기타", amount: "15000")
         XCTAssertTrue(text(containing: "예산을 넘었어요: 기타 ₩4,900").appears(within: 10))
         capture("dashboard")
