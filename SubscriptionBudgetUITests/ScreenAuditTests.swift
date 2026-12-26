@@ -183,9 +183,10 @@ final class ScreenAuditTests: XCTestCase {
     }
 
     private func bringIntoView(_ element: XCUIElement) {
-        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
         let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
-        for (start, end) in [(lower, upper), (upper, lower)] {
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        for (start, end) in [(lower, top), (upper, lower)] {
             var previous: [String]?
             for _ in 0..<14 {
                 if element.exists, element.isHittable { return }
