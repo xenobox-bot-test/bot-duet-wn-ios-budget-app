@@ -190,8 +190,24 @@ final class ScreenAuditTests: XCTestCase {
         app.navigationBars.buttons["선택"].tap()
         choose(row)
         try check("chosen expenses", titled: "지출")
+        chooseTheLast("₩1,200,000")
         app.navigationBars.buttons["완료"].tap()
         XCTAssertTrue(app.navigationBars.buttons["선택"].appears(within: 10))
+        bringIntoView(row)
+    }
+
+    private func chooseTheLast(_ amount: String) {
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", amount)).firstMatch
+        let bar = app.descendants(matching: .any)["selection-bar"].firstMatch
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        for _ in 0..<14 where !(row.exists && row.frame.maxY <= bar.frame.minY) {
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.1)
+        }
+        XCTAssertLessThanOrEqual(row.frame.maxY, bar.frame.minY, "\(row.frame) \(barFrames)")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["2건 골랐어요"].appears(within: 10), "\(row.frame) \(barFrames)")
+        XCTAssertTrue(row.isSelected)
     }
 
     private func choose(_ row: XCUIElement) {

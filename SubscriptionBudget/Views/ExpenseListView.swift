@@ -145,7 +145,7 @@ struct ExpenseListView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected(expense) ? .isSelected : [])
-        .listRowBackground(isSelected(expense) ? Color.chosen : nil)
+        .listRowBackground(isSelected(expense) ? chosenBackground : nil)
         .swipeActions(edge: .leading, allowsFullSwipe: false) {
             if selection == nil {
                 Button("다시 기록", systemImage: "plus.square.on.square") {
@@ -160,6 +160,12 @@ struct ExpenseListView: View {
                     delete([expense])
                 }
             }
+        }
+    }
+
+    private var chosenBackground: some View {
+        Color.chosen.overlay(alignment: .leading) {
+            Color.chosenEdge.frame(width: 8)
         }
     }
 
