@@ -123,6 +123,11 @@ struct DashboardView: View {
             }
             LabeledContent("지출", value: text(summary.expenseTotals))
             LabeledContent("구독 결제", value: text(summary.subscriptionTotals))
+            if let message = message(for: summary) {
+                ShareLink(item: message) {
+                    Label("이 달 요약 보내기", systemImage: "square.and.arrow.up")
+                }
+            }
         }
         if let trend, !trend.currencies.isEmpty {
             Section("최근 6개월") {
@@ -143,6 +148,10 @@ struct DashboardView: View {
                 }
             }
         }
+    }
+
+    private func message(for summary: MonthlySummary) -> String? {
+        SummaryMessage(summary: summary, month: month, calendar: calendar, locale: locale).text
     }
 
     private func totalBudget(_ budget: BudgetStatus) -> some View {

@@ -138,6 +138,7 @@ final class BudgetFlowTests: XCTestCase {
         app.launch()
         setBudget(category: "전체", amount: "1500000")
         XCTAssertTrue(text(containing: "한도에 가까워요: 전체 ₩87,100, 식비 ₩15,000 남음").appears(within: 10))
+        XCTAssertTrue(app.buttons["이 달 요약 보내기"].appears(within: 10))
         capture("total budget")
         app.navigationBars.buttons["지출 추가"].tap()
         enter("90000", into: "금액")
