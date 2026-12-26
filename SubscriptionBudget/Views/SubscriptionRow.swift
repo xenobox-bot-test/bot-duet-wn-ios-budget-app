@@ -1,19 +1,27 @@
 import SwiftUI
 
 struct SubscriptionRow: View {
+    @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     let subscription: RecurringSubscription
     let renewalDate: Date
+    let today: Date
     var showsYearlyCost = false
 
     var body: some View {
         SubscriptionRowContent(
             name: subscription.name,
             date: renewalDate,
+            distance: distance,
             amount: (try? subscription.charge().money.formatted(locale: locale)) ?? "금액 확인 필요",
             status: subscription.isActive ? cycle + yearlyCost : "중지됨"
         )
         .contentShape(Rectangle())
+    }
+
+    private var distance: DayDistance? {
+        guard subscription.isActive else { return nil }
+        return DayDistance(from: today, to: renewalDate, calendar: calendar)
     }
 
     private var yearlyCost: String {
@@ -27,9 +35,12 @@ struct SubscriptionRow: View {
 }
 
 struct SubscriptionRowContent: View {
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let name: String
     let date: Date
+    var distance: DayDistance?
     let amount: String
     let status: String
 
@@ -37,7 +48,7 @@ struct SubscriptionRowContent: View {
         AdaptiveRow {
             VStack(alignment: .leading) {
                 Text(name)
-                Text(date, format: .dateTime.year().month().day())
+                Text(dateText)
                     .font(.caption)
                     .foregroundStyle(Color.supporting)
             }
@@ -49,5 +60,13 @@ struct SubscriptionRowContent: View {
                     .foregroundStyle(Color.supporting)
             }
         }
+    }
+
+    private var dateText: String {
+        let day = date.formatted(
+            Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+                .year().month().day()
+        )
+        return distance.map { "\($0.displayText), \(day)" } ?? day
     }
 }

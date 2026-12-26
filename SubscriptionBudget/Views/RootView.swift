@@ -14,7 +14,7 @@ struct RootView: View {
             DashboardView(today: today)
                 .tabItem { Label("요약", systemImage: "chart.pie") }
                 .badge(exceededCount)
-            HomeView()
+            HomeView(today: today)
                 .tabItem { Label("구독", systemImage: "repeat") }
             ExpenseListView()
                 .tabItem { Label("지출", systemImage: "creditcard") }

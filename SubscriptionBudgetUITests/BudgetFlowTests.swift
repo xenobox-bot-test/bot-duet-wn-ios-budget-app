@@ -186,6 +186,8 @@ final class BudgetFlowTests: XCTestCase {
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", $0)).firstMatch.frame.minY
         }
         XCTAssertEqual(rows, rows.sorted())
+        XCTAssertTrue(text(containing: "Music, 오늘, ").exists)
+        XCTAssertFalse(text(containing: "Video, 오늘, ").exists)
         capture("subscriptions by cost")
     }
 

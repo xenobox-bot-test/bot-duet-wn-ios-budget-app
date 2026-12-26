@@ -54,6 +54,8 @@ struct HomeView: View {
     @State private var preview: ImportPreview<SubscriptionRecord>?
     @State private var errorMessage: String?
 
+    let today: Date
+
     var body: some View {
         NavigationStack {
             List {
@@ -77,6 +79,7 @@ struct HomeView: View {
                             SubscriptionRow(
                                 subscription: renewal.subscription,
                                 renewalDate: renewal.date,
+                                today: today,
                                 showsYearlyCost: order == .yearlyCost
                             )
                         }
@@ -209,7 +212,7 @@ struct HomeView: View {
     private func renewal(of subscription: RecurringSubscription) -> Renewal {
         Renewal(
             subscription: subscription,
-            date: subscription.upcomingRenewal(onOrAfter: .now, calendar: calendar)
+            date: subscription.upcomingRenewal(onOrAfter: today, calendar: calendar)
         )
     }
 

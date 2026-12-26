@@ -36,11 +36,7 @@ struct UpcomingPaymentsSection: View {
     }
 
     private func distance(to payment: PlannedPayment) -> String {
-        switch upcoming.daysUntil(payment, calendar: calendar) {
-        case 0: "오늘"
-        case 1: "내일"
-        case let days: "\(days)일 뒤"
-        }
+        DayDistance(days: upcoming.daysUntil(payment, calendar: calendar)).displayText
     }
 
     private func day(_ date: Date) -> String {
