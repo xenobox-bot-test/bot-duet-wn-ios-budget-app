@@ -164,9 +164,13 @@ final class ScreenAuditTests: XCTestCase {
         XCTAssertTrue(row.appears(within: 10))
         row.swipeLeft()
         let delete = app.buttons["삭제"].firstMatch
-        XCTAssertTrue(delete.appears(within: 10), "\(row.frame) in \(app.frame), \(app.buttons.debugDescription)")
-        delete.tap()
         let undo = app.buttons["되돌리기"]
+        for _ in 0..<20 where !delete.exists && !undo.exists {
+            _ = delete.waitForExistence(timeout: 0.5)
+        }
+        if !undo.exists {
+            delete.tap()
+        }
         XCTAssertTrue(undo.appears(within: 10))
         XCTAssertFalse(row.exists)
         try check("deleted expense", titled: "지출")

@@ -146,14 +146,18 @@ struct ExpenseListView: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(selection?.contains(expense.id) == true ? .isSelected : [])
         .swipeActions(edge: .leading, allowsFullSwipe: false) {
-            Button("다시 기록", systemImage: "plus.square.on.square") {
-                recordAgain(expense)
+            if selection == nil {
+                Button("다시 기록", systemImage: "plus.square.on.square") {
+                    recordAgain(expense)
+                }
+                .tint(.blue)
             }
-            .tint(.blue)
         }
         .swipeActions(edge: .trailing) {
-            Button("삭제", systemImage: "trash", role: .destructive) {
-                delete([expense])
+            if selection == nil {
+                Button("삭제", systemImage: "trash", role: .destructive) {
+                    delete([expense])
+                }
             }
         }
     }
