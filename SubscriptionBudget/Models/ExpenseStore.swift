@@ -80,6 +80,13 @@ struct ExpenseStore {
         try context.saveOrRollback()
     }
 
+    func move(_ expenses: [Expense], to category: SpendingCategory) throws {
+        for expense in expenses {
+            expense.categoryCode = category.rawValue
+        }
+        try context.saveOrRollback()
+    }
+
     @discardableResult
     func delete(_ expenses: [Expense]) throws -> [DeletedExpense] {
         let deleted = expenses.map(DeletedExpense.init)

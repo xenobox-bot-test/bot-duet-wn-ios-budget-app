@@ -117,6 +117,10 @@ final class ScreenAuditTests: XCTestCase {
 
         app.tabBars.buttons["지출"].tap()
         try check("expenses", titled: "지출")
+        app.navigationBars.buttons["선택"].tap()
+        open("택시")
+        try check("chosen expenses", titled: "지출")
+        app.navigationBars.buttons["완료"].tap()
         app.navigationBars.buttons["추가"].tap()
         XCTAssertTrue(element(containing: "점심, 식비, ₩85,000").appears(within: 10))
         try check("new expense form", titled: "지출 추가")
@@ -158,9 +162,21 @@ final class ScreenAuditTests: XCTestCase {
     private func deleteAndRestore(_ name: String) throws {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
         XCTAssertTrue(row.appears(within: 10))
+        let tabBar = app.tabBars.firstMatch.frame
+        print("swiping \(name) \(row.frame) above \(tabBar)")
+        if row.frame.midY > tabBar.minY - 40 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            let end = start.withOffset(CGVector(dx: 0, dy: tabBar.minY - 80 - row.frame.midY))
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        let frame = row.frame
         row.swipeLeft()
         let delete = app.buttons["삭제"].firstMatch
-        XCTAssertTrue(delete.appears(within: 10))
+        if !delete.appears(within: 5) {
+            let bars = app.navigationBars.allElementsBoundByIndex.map(\.identifier)
+            let buttons = app.buttons.allElementsBoundByIndex.map { "\($0.label) \($0.frame)" }
+            return XCTFail("\(name) \(frame) in \(app.frame), bars \(bars), buttons \(buttons)")
+        }
         delete.tap()
         let undo = app.buttons["되돌리기"]
         XCTAssertTrue(undo.appears(within: 10))
