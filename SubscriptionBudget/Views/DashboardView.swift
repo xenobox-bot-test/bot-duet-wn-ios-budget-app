@@ -8,6 +8,7 @@ struct DashboardView: View {
     @Query private var subscriptions: [RecurringSubscription]
     @Query private var budgets: [CategoryBudget]
     @State private var month = Date.now
+    @State private var isAddingExpense = false
 
     let today: Date
 
@@ -31,6 +32,12 @@ struct DashboardView: View {
             }
             .toolbar {
                 NavigationLink("예산") { BudgetSettingsView() }
+                Button("지출 추가", systemImage: "plus") {
+                    isAddingExpense = true
+                }
+            }
+            .sheet(isPresented: $isAddingExpense) {
+                ExpenseFormView(draft: ExpenseDraft(today: .now))
             }
         }
     }
