@@ -62,8 +62,7 @@ final class BudgetFlowTests: XCTestCase {
     func testFrequentExpenseIsRecordedAgainInTwoTaps() {
         app.launchEnvironment["UITEST_SAMPLE_RECORDS"] = "1"
         app.launch()
-        app.tabBars.buttons["지출"].tap()
-        app.navigationBars.buttons["추가"].tap()
+        app.navigationBars.buttons["지출 추가"].tap()
         let lunch = app.buttons
             .matching(NSPredicate(format: "label BEGINSWITH %@", "점심, 식비, ₩85,000"))
             .firstMatch
@@ -72,7 +71,6 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "식비 예산을 ₩70,000 넘어요").appears(within: 10))
         XCTAssertFalse(app.staticTexts["자주 쓰는 지출"].exists)
         app.navigationBars.buttons["저장"].tap()
-        app.tabBars.buttons["요약"].tap()
         XCTAssertTrue(text(containing: "식비 ₩70,000").appears(within: 10))
     }
 
