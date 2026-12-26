@@ -9,6 +9,7 @@ struct ExpenseFormView: View {
     @State private var draft: ExpenseDraft
     @State private var frequentExpenses: [FrequentExpense] = []
     @State private var forecasts: [BudgetScope: BudgetStatus] = [:]
+    @State private var isAlreadyRecorded = false
     @State private var errorMessage: String?
 
     private let expense: Expense?
@@ -37,6 +38,13 @@ struct ExpenseFormView: View {
                         WarningRow(text: message, isUrgent: forecast.level == .exceeded)
                     }
                 }
+                if isAlreadyRecorded {
+                    WarningRow(
+                        text: "같은 날 같은 지출을 이미 기록했어요. 또 쓴 것이면 그대로 저장하세요",
+                        isUrgent: false,
+                        systemImage: "doc.on.doc"
+                    )
+                }
                 Picker("통화", selection: $draft.currency) {
                     ForEach(Currency.allCases, id: \.self) { Text($0.rawValue) }
                 }
@@ -51,7 +59,10 @@ struct ExpenseFormView: View {
                 }
             }
             .onAppear(perform: loadFrequentExpenses)
-            .onChange(of: draft, initial: true) { updateForecast() }
+            .onChange(of: draft, initial: true) {
+                updateForecast()
+                isAlreadyRecorded = findsSameExpense()
+            }
             .navigationTitle(expense == nil ? "지출 추가" : "지출 편집")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -109,6 +120,12 @@ struct ExpenseFormView: View {
                 calendar: calendar
             )
         }
+    }
+
+    private func findsSameExpense() -> Bool {
+        guard expense == nil, let values = try? draft.validated(locale: locale) else { return false }
+        let store = ExpenseStore(context: modelContext)
+        return (try? store.isRecorded(values, calendar: calendar)) ?? false
     }
 
     private var scopes: [BudgetScope] {
