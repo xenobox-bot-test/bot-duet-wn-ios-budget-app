@@ -117,6 +117,10 @@ final class ScreenAuditTests: XCTestCase {
 
         app.tabBars.buttons["지출"].tap()
         try check("expenses", titled: "지출")
+        app.navigationBars.buttons["선택"].tap()
+        open("택시")
+        try check("chosen expenses", titled: "지출")
+        app.navigationBars.buttons["완료"].tap()
         app.navigationBars.buttons["추가"].tap()
         XCTAssertTrue(element(containing: "점심, 식비, ₩85,000").appears(within: 10))
         try check("new expense form", titled: "지출 추가")

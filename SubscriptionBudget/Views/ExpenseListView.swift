@@ -13,6 +13,7 @@ struct ExpenseListView: View {
     @State private var preview: ImportPreview<ValidExpense>?
     @State private var errorMessage: String?
     @State private var deleted: [DeletedExpense] = []
+    @State private var selection: Set<UUID>?
 
     var body: some View {
         NavigationStack {
@@ -22,25 +23,7 @@ struct ExpenseListView: View {
                 }
                 ForEach(groups) { group in
                     Section {
-                        ForEach(group.expenses) { expense in
-                            Button {
-                                edit(expense)
-                            } label: {
-                                ExpenseRow(expense: expense, showsYear: order == .largest)
-                            }
-                            .buttonStyle(.plain)
-                            .swipeActions(edge: .leading, allowsFullSwipe: false) {
-                                Button("다시 기록", systemImage: "plus.square.on.square") {
-                                    recordAgain(expense)
-                                }
-                                .tint(.blue)
-                            }
-                            .swipeActions(edge: .trailing) {
-                                Button("삭제", systemImage: "trash", role: .destructive) {
-                                    delete(expense)
-                                }
-                            }
-                        }
+                        ForEach(group.expenses, content: row)
                     } header: {
                         header(group)
                     }
@@ -54,38 +37,26 @@ struct ExpenseListView: View {
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if let first = deleted.first {
+                if selection != nil {
+                    SelectionBar(count: selectedExpenses.count, changeCategory: moveSelected) {
+                        delete(selectedExpenses)
+                    }
+                } else if let first = deleted.first {
                     UndoBar(message: deletionMessage(first), undo: restore) { deleted = [] }
                         .id(first.id)
                 }
             }
-            .onDisappear { deleted = [] }
+            .onDisappear {
+                deleted = []
+                selection = nil
+            }
             .navigationTitle("지출")
             .searchable(
                 text: $filter.query,
                 placement: .navigationBarDrawer(displayMode: .always),
                 prompt: "내용이나 메모"
             )
-            .toolbar {
-                FilterMenu(filter: $filter, showsPeriod: true) {
-                    Picker("순서", selection: $order) {
-                        ForEach(ExpenseOrder.allCases, id: \.self) { Text($0.displayName) }
-                    }
-                }
-                Menu("CSV 파일", systemImage: "doc.text") {
-                    if let file = exportFile {
-                        ShareLink(item: file, preview: SharePreview(file.name)) {
-                            Label("CSV 내보내기", systemImage: "square.and.arrow.up")
-                        }
-                    }
-                    Button("CSV 가져오기", systemImage: "square.and.arrow.down") {
-                        isChoosingFile = true
-                    }
-                }
-                Button("추가", systemImage: "plus") {
-                    editor = ExpenseEditor(draft: ExpenseDraft(today: .now))
-                }
-            }
+            .toolbar { toolbarItems }
             .expenseSheet($editor)
             .csvImporter(.expenses, isPresented: $isChoosingFile, errorMessage: $errorMessage) { url in
                 let file = try await ImportSource.read(url) { [calendar] in
@@ -107,6 +78,98 @@ struct ExpenseListView: View {
                 Button("확인", role: .cancel) {}
             }
         }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarItems: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            if selection != nil {
+                Button("완료") { selection = nil }
+            } else if !expenses.isEmpty {
+                Button("선택") {
+                    deleted = []
+                    selection = []
+                }
+            }
+        }
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            if selection != nil {
+                Button(selectsEverything ? "모두 해제" : "모두 선택") {
+                    selection = selectsEverything ? [] : Set(visibleExpenses.map(\.id))
+                }
+            } else {
+                listActions
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var listActions: some View {
+        FilterMenu(filter: $filter, showsPeriod: true) {
+            Picker("순서", selection: $order) {
+                ForEach(ExpenseOrder.allCases, id: \.self) { Text($0.displayName) }
+            }
+        }
+        Menu("CSV 파일", systemImage: "doc.text") {
+            if let file = exportFile {
+                ShareLink(item: file, preview: SharePreview(file.name)) {
+                    Label("CSV 내보내기", systemImage: "square.and.arrow.up")
+                }
+            }
+            Button("CSV 가져오기", systemImage: "square.and.arrow.down") {
+                isChoosingFile = true
+            }
+        }
+        Button("추가", systemImage: "plus") {
+            editor = ExpenseEditor(draft: ExpenseDraft(today: .now))
+        }
+    }
+
+    private func row(_ expense: Expense) -> some View {
+        Button {
+            if selection == nil {
+                edit(expense)
+            } else {
+                selection?.formSymmetricDifference([expense.id])
+            }
+        } label: {
+            HStack {
+                if let selection {
+                    Image(systemName: selection.contains(expense.id) ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(selection.contains(expense.id) ? Color.accentColor : Color.supporting)
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        .accessibilityHidden(true)
+                }
+                ExpenseRow(expense: expense, showsYear: order == .largest)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selection?.contains(expense.id) == true ? .isSelected : [])
+        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+            if selection == nil {
+                Button("다시 기록", systemImage: "plus.square.on.square") {
+                    recordAgain(expense)
+                }
+                .tint(.blue)
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            if selection == nil {
+                Button("삭제", systemImage: "trash", role: .destructive) {
+                    delete([expense])
+                }
+            }
+        }
+    }
+
+    private var selectedExpenses: [Expense] {
+        guard let selection, !selection.isEmpty else { return [] }
+        return visibleExpenses.filter { selection.contains($0.id) }
+    }
+
+    private var selectsEverything: Bool {
+        let count = selectedExpenses.count
+        return count > 0 && count == visibleExpenses.count
     }
 
     private var groups: [ExpenseGroup] {
@@ -182,9 +245,19 @@ struct ExpenseListView: View {
         }
     }
 
-    private func delete(_ expense: Expense) {
+    private func moveSelected(to category: SpendingCategory) {
         do {
-            deleted = try ExpenseStore(context: modelContext).delete([expense])
+            try ExpenseStore(context: modelContext).move(selectedExpenses, to: category)
+            selection = nil
+        } catch {
+            errorMessage = "분류를 바꾸지 못했어요"
+        }
+    }
+
+    private func delete(_ expenses: [Expense]) {
+        do {
+            deleted = try ExpenseStore(context: modelContext).delete(expenses)
+            selection = nil
         } catch {
             errorMessage = "삭제하지 못했어요"
         }
