@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct SubscriptionBudgetApp: App {
+    @UIApplicationDelegateAdaptor private var delegate: AppDelegate
     private let store = AppStore.shared
     private let reminderCenter = AppReminderCenter.make()
     @State private var lock = AppLock.make()

@@ -133,6 +133,30 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(taxis.element(boundBy: 1).appears(within: 10))
     }
 
+    func testHomeScreenQuickActionOpensTheExpenseForm() {
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["지출"].appears(within: 20))
+        XCUIDevice.shared.press(.home)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let icon = springboard.icons["구독 가계부"].firstMatch
+        XCTAssertTrue(icon.appears(within: 20))
+        for _ in 0..<3 where !icon.isHittable {
+            springboard.swipeLeft()
+        }
+        icon.press(forDuration: 1.5)
+        let action = springboard.buttons.matching(NSPredicate(format: "label CONTAINS %@", "지출 추가")).firstMatch
+        XCTAssertTrue(action.appears(within: 10))
+        action.tap()
+        XCTAssertTrue(app.navigationBars["지출 추가"].appears(within: 20))
+        capture("expense from the home screen")
+        enter("Coffee", into: "내용")
+        enter("4500", into: "금액")
+        app.navigationBars.buttons["저장"].tap()
+        XCTAssertTrue(app.navigationBars["지출 추가"].disappears(within: 10))
+        app.tabBars.buttons["지출"].tap()
+        XCTAssertTrue(text(containing: "₩4,500").appears(within: 10))
+    }
+
     func testTotalBudgetWarnsInTheSummaryAndTheForm() {
         app.launchEnvironment["UITEST_SAMPLE_RECORDS"] = "1"
         app.launch()

@@ -7,6 +7,7 @@ struct RootView: View {
     @Query private var subscriptions: [RecurringSubscription]
     @Query private var budgets: [CategoryBudget]
     @State private var today = Date.now
+    @State private var editor: ExpenseEditor?
 
     var body: some View {
         TabView {
@@ -23,6 +24,12 @@ struct RootView: View {
         .onReceive(
             NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)
         ) { _ in today = .now }
+        .expenseSheet($editor)
+        .onChange(of: QuickActions.shared.requested, initial: true) {
+            if QuickActions.shared.takeRequest() == .addExpense {
+                editor = ExpenseEditor(draft: ExpenseDraft(today: .now))
+            }
+        }
     }
 
     private var exceededCount: Int {
