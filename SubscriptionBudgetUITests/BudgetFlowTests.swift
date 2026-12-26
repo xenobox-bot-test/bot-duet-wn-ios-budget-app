@@ -100,7 +100,7 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["잠금 해제"].exists)
     }
 
-    func testInvalidExpenseIsNotSaved() {
+    func testInvalidExpenseIsNotSavedAndValidOnesFollowEachOther() {
         app.launch()
         app.tabBars.buttons["지출"].tap()
         app.navigationBars.buttons["추가"].tap()
@@ -108,31 +108,30 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["내용을 입력해 주세요"].appears(within: 10))
         app.navigationBars.buttons["취소"].tap()
         XCTAssertTrue(app.staticTexts["기록한 지출이 없어요"].appears(within: 10))
-    }
-
-    func testExpensesAreSavedOneAfterAnother() {
-        app.launch()
-        app.tabBars.buttons["지출"].tap()
         app.navigationBars.buttons["추가"].tap()
-        for (title, amount) in [("Coffee", "4500"), ("Bread", "3200")] {
-            enter(title, into: "내용")
+        let category = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "분류")).firstMatch
+        category.tap()
+        app.buttons["식비"].tap()
+        for amount in ["4500", "3200"] {
+            enter("Coffee", into: "내용")
+            XCTAssertTrue(shown(category).contains("식비"), shown(category))
             enter(amount, into: "금액")
             let another = app.buttons["저장하고 하나 더 적기"]
             for _ in 0..<4 where !(another.exists && another.isHittable) {
                 app.swipeUp()
             }
             another.tap()
-            XCTAssertTrue(text(containing: "'\(title)' 지출을 저장했어요").appears(within: 10))
-            capture("saved \(title)")
+            XCTAssertTrue(text(containing: "'Coffee' 지출을 저장했어요").appears(within: 10))
+            capture("saved \(amount)")
             let field = app.textFields["내용"]
             for _ in 0..<4 where !(field.exists && field.isHittable) {
                 app.swipeDown()
             }
+            XCTAssertTrue(shown(category).contains("기타"), shown(category))
         }
         app.navigationBars.buttons["취소"].tap()
         XCTAssertTrue(text(containing: "₩7,700").appears(within: 10))
-        XCTAssertTrue(text(containing: "Coffee").exists)
-        XCTAssertTrue(text(containing: "Bread").exists)
+        XCTAssertTrue(text(containing: "Coffee, 식비").exists)
     }
 
     func testFrequentExpenseIsRecordedAgainInTwoTaps() {
@@ -182,10 +181,39 @@ final class BudgetFlowTests: XCTestCase {
         capture("expense over total budget")
     }
 
-    func testListsCanBeOrderedByAmount() {
+    func testExpensesAreChangedTogetherAndListsAreOrdered() {
         app.launchEnvironment["UITEST_SAMPLE_RECORDS"] = "1"
         app.launch()
         app.tabBars.buttons["지출"].tap()
+        let taxi = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "택시")).firstMatch
+        let clinic = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "병원")).firstMatch
+        XCTAssertTrue(taxi.appears(within: 10))
+        app.navigationBars.buttons["선택"].tap()
+        XCTAssertFalse(app.buttons["고른 지출 삭제"].isEnabled)
+        taxi.tap()
+        clinic.tap()
+        XCTAssertTrue(app.staticTexts["2건 골랐어요"].appears(within: 10))
+        XCTAssertTrue(taxi.isSelected)
+        capture("chosen expenses")
+        app.buttons["분류 바꾸기"].tap()
+        app.buttons["여가"].tap()
+        XCTAssertTrue(app.staticTexts["2건 골랐어요"].disappears(within: 10))
+        XCTAssertTrue(taxi.label.contains("여가"), taxi.label)
+        XCTAssertTrue(clinic.label.contains("여가"), clinic.label)
+
+        app.navigationBars.buttons["선택"].tap()
+        taxi.tap()
+        clinic.tap()
+        app.buttons["고른 지출 삭제"].tap()
+        XCTAssertTrue(app.staticTexts["지출 2건을 지웠어요"].appears(within: 10))
+        XCTAssertFalse(taxi.exists)
+        app.buttons["되돌리기"].tap()
+        XCTAssertTrue(taxi.appears(within: 10))
+        XCTAssertTrue(clinic.exists)
+        orderLists()
+    }
+
+    private func orderLists() {
         let menu = app.navigationBars.buttons["필터"]
         XCTAssertTrue(menu.appears(within: 10))
         menu.tap()
@@ -226,37 +254,6 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "Music, 오늘, ").exists)
         XCTAssertFalse(text(containing: "Video, 오늘, ").exists)
         capture("subscriptions by cost")
-    }
-
-    func testSeveralExpensesAreMovedAndDeletedTogether() {
-        app.launchEnvironment["UITEST_SAMPLE_RECORDS"] = "1"
-        app.launch()
-        app.tabBars.buttons["지출"].tap()
-        let taxi = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "택시")).firstMatch
-        let clinic = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "병원")).firstMatch
-        XCTAssertTrue(taxi.appears(within: 10))
-        app.navigationBars.buttons["선택"].tap()
-        XCTAssertFalse(app.buttons["고른 지출 삭제"].isEnabled)
-        taxi.tap()
-        clinic.tap()
-        XCTAssertTrue(app.staticTexts["2건 골랐어요"].appears(within: 10))
-        XCTAssertTrue(taxi.isSelected)
-        capture("chosen expenses")
-        app.buttons["분류 바꾸기"].tap()
-        app.buttons["여가"].tap()
-        XCTAssertTrue(app.staticTexts["2건 골랐어요"].disappears(within: 10))
-        XCTAssertTrue(taxi.label.contains("여가"), taxi.label)
-        XCTAssertTrue(clinic.label.contains("여가"), clinic.label)
-
-        app.navigationBars.buttons["선택"].tap()
-        taxi.tap()
-        clinic.tap()
-        app.buttons["고른 지출 삭제"].tap()
-        XCTAssertTrue(app.staticTexts["지출 2건을 지웠어요"].appears(within: 10))
-        XCTAssertFalse(taxi.exists)
-        app.buttons["되돌리기"].tap()
-        XCTAssertTrue(taxi.appears(within: 10))
-        XCTAssertTrue(clinic.exists)
     }
 
     func testCategoryOpensItsRecordsAndFollowsAnEdit() {
@@ -532,6 +529,10 @@ final class BudgetFlowTests: XCTestCase {
         change()
         app.navigationBars.buttons["저장"].tap()
         XCTAssertTrue(row.appears(within: 10))
+    }
+
+    private func shown(_ element: XCUIElement) -> String {
+        "\(element.label) \(element.value as? String ?? "")"
     }
 
     private func replaceAmount(with value: String) {
