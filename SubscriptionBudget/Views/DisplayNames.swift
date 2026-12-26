@@ -62,6 +62,13 @@ extension ExpenseDraftError {
     }
 }
 
+extension SpendingShare {
+    var displayText: String {
+        let whole = currency.map(\.rawValue) ?? "전체"
+        return percent == 0 ? "\(whole)의 1% 미만" : "\(whole)의 \(percent)%"
+    }
+}
+
 extension ActivityFilter {
     var displayName: String {
         switch self {

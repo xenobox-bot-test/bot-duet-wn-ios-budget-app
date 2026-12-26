@@ -20,6 +20,11 @@ struct CategorySummaryRow: View {
             } trailing: {
                 AmountsText(amounts: summary.totals)
             }
+            if !summary.shares.isEmpty {
+                Text(summary.shares.map(\.displayText).joined(separator: ", "))
+                    .font(.caption)
+                    .foregroundStyle(Color.supporting)
+            }
             if let budget = summary.budget {
                 BudgetProgress(budget: budget)
             }
