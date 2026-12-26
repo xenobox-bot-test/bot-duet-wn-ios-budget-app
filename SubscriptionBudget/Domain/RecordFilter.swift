@@ -19,6 +19,10 @@ struct RecordFilter: Equatable, Sendable {
     var category: SpendingCategory?
     var activity = ActivityFilter.all
 
+    var isNarrowing: Bool {
+        !terms.isEmpty || category != nil || activity != .all
+    }
+
     func matches(expense: Expense) -> Bool {
         !expenses(in: [expense]).isEmpty
     }

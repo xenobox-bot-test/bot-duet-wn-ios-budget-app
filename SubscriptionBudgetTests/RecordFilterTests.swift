@@ -12,6 +12,14 @@ final class RecordFilterTests: XCTestCase {
         XCTAssertTrue(RecordFilter(query: "  \n").matches(expense: expense("점심")))
     }
 
+    func testOnlyARealConditionNarrows() {
+        XCTAssertFalse(RecordFilter().isNarrowing)
+        XCTAssertFalse(RecordFilter(query: " \n").isNarrowing)
+        XCTAssertTrue(RecordFilter(query: "점심").isNarrowing)
+        XCTAssertTrue(RecordFilter(category: .food).isNarrowing)
+        XCTAssertTrue(RecordFilter(activity: .paused).isNarrowing)
+    }
+
     func testQueryIgnoresCaseAndSearchesTitleAndNote() {
         let record = expense("Coffee Beans", note: "회사 간식")
         XCTAssertTrue(RecordFilter(query: "coffee").matches(expense: record))

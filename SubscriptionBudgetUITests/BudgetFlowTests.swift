@@ -58,6 +58,14 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "예산을 넘었어요: 기타").appears(within: 20))
         app.tabBars.buttons["구독"].tap()
         XCTAssertTrue(text(containing: "Music").appears(within: 10))
+
+        app.tabBars.buttons["지출"].tap()
+        XCTAssertTrue(text(containing: "Lunch").appears(within: 10))
+        XCTAssertFalse(text(containing: "찾은 지출").exists)
+        app.searchFields.firstMatch.tap()
+        app.searchFields.firstMatch.typeText("lun")
+        XCTAssertTrue(text(containing: "찾은 지출 1건, ₩9,000").appears(within: 10))
+        capture("search total")
     }
 
     func testInvalidExpenseIsNotSaved() {

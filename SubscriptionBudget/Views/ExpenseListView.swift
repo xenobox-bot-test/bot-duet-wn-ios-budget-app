@@ -16,6 +16,9 @@ struct ExpenseListView: View {
     var body: some View {
         NavigationStack {
             List {
+                if filter.isNarrowing {
+                    foundTotal(visibleExpenses)
+                }
                 ForEach(sections) { section in
                     Section {
                         ForEach(section.elements) { expense in
@@ -116,15 +119,30 @@ struct ExpenseListView: View {
         AdaptiveRow {
             Text(section.month, format: .dateTime.year().month())
         } trailing: {
-            Text(total(section))
+            Text(total(section.elements))
         }
         .foregroundStyle(Color.supporting)
     }
 
-    private func total(_ section: MonthSection<Expense>) -> String {
+    @ViewBuilder
+    private func foundTotal(_ expenses: [Expense]) -> some View {
+        if !expenses.isEmpty {
+            Section {
+                AdaptiveRow {
+                    Text("찾은 지출 \(expenses.count)건")
+                } trailing: {
+                    Text(total(expenses))
+                }
+                .font(.headline)
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    private func total(_ expenses: [Expense]) -> String {
         do {
             return try SpendingCalculator
-                .totalsByCurrency(of: section.elements.map { try $0.money() })
+                .totalsByCurrency(of: expenses.map { try $0.money() })
                 .map { $0.formatted(locale: locale) }
                 .joined(separator: " + ")
         } catch {
