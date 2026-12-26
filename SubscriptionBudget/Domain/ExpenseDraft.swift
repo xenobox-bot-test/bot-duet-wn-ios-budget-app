@@ -52,6 +52,14 @@ struct ExpenseDraft: Equatable {
         return copy
     }
 
+    func daysAgo(from today: Date, calendar: Calendar) -> Int {
+        -DayDistance(from: today, to: spentAt, calendar: calendar).days
+    }
+
+    mutating func move(toDaysAgo days: Int, from today: Date, calendar: Calendar) {
+        spentAt = calendar.date(byAdding: .day, value: -days, to: today) ?? today
+    }
+
     var next: ExpenseDraft {
         var draft = ExpenseDraft(today: spentAt)
         draft.currency = currency

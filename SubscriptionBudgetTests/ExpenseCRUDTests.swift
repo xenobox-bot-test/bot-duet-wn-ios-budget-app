@@ -127,6 +127,28 @@ final class ExpenseCRUDTests: XCTestCase {
         XCTAssertEqual(try fetch(container).count, 2)
     }
 
+    func testDraftMovesToARecentDay() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        func moment(_ month: Int, _ day: Int, _ hour: Int) throws -> Date {
+            try XCTUnwrap(
+                calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))
+            )
+        }
+        let today = try moment(3, 9, 1)
+        var draft = ExpenseDraft(today: today)
+        XCTAssertEqual(draft.daysAgo(from: today, calendar: calendar), 0)
+
+        draft.move(toDaysAgo: 2, from: today, calendar: calendar)
+        XCTAssertEqual(draft.spentAt, try moment(3, 7, 1))
+        XCTAssertEqual(draft.daysAgo(from: today, calendar: calendar), 2)
+
+        draft.spentAt = try moment(3, 10, 0)
+        XCTAssertEqual(draft.daysAgo(from: today, calendar: calendar), -1)
+        draft.spentAt = try moment(3, 8, 23)
+        XCTAssertEqual(draft.daysAgo(from: today, calendar: calendar), 1)
+    }
+
     func testNextDraftKeepsOnlyTheDayAndTheCurrency() {
         var draft = ExpenseDraft(today: Date(timeIntervalSince1970: 1_000))
         draft.title = "Coffee"

@@ -14,6 +14,8 @@ struct ExpenseFormView: View {
     @State private var savedTitle: String?
     @State private var errorMessage: String?
 
+    private static let recentDays = ["오늘", "어제", "그저께"]
+
     private let expense: Expense?
 
     init(draft: ExpenseDraft, expense: Expense? = nil) {
@@ -54,6 +56,14 @@ struct ExpenseFormView: View {
                 }
                 Picker("분류", selection: chosenCategory) {
                     ForEach(SpendingCategory.allCases, id: \.self) { Text($0.displayName) }
+                }
+                if expense == nil {
+                    Picker("지출한 날", selection: daysAgo) {
+                        ForEach(0..<Self.recentDays.count, id: \.self) {
+                            Text(Self.recentDays[$0]).tag(Int?.some($0))
+                        }
+                    }
+                    .pickerStyle(.segmented)
                 }
                 DatePicker("날짜", selection: $draft.spentAt, displayedComponents: .date)
                 TextField("메모", text: $draft.note, axis: .vertical)
@@ -120,6 +130,17 @@ struct ExpenseFormView: View {
         } set: {
             draft.category = $0
             hasChosenCategory = true
+        }
+    }
+
+    private var daysAgo: Binding<Int?> {
+        Binding {
+            let days = draft.daysAgo(from: .now, calendar: calendar)
+            return Self.recentDays.indices.contains(days) ? days : nil
+        } set: {
+            if let days = $0 {
+                draft.move(toDaysAgo: days, from: .now, calendar: calendar)
+            }
         }
     }
 
