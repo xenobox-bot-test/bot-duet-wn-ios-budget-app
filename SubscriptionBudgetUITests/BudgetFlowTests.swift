@@ -139,6 +139,12 @@ final class BudgetFlowTests: XCTestCase {
         setBudget(category: "전체", amount: "1500000")
         XCTAssertTrue(text(containing: "한도에 가까워요: 전체 ₩87,100, 식비 ₩15,000 남음").appears(within: 10))
         capture("total budget")
+        let share = app.buttons["이 달 요약 보내기"]
+        for _ in 0..<4 where !share.exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(share.exists)
+        capture("send the summary")
         app.navigationBars.buttons["지출 추가"].tap()
         enter("90000", into: "금액")
         XCTAssertEqual(app.textFields["금액"].value as? String, "90000")
