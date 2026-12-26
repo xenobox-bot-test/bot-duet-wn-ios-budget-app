@@ -105,6 +105,43 @@ final class SubscriptionCRUDTests: XCTestCase {
         XCTAssertNil(planned.payment(inMonthOf: laterMonth, calendar: calendar))
     }
 
+    func testResumingSkipsOnlyThePausedMonths() throws {
+        let container = try AppStore.openInMemory()
+        let store = SubscriptionStore(context: container.mainContext)
+        let subscription = try store.add(validValues(), at: today, calendar: calendar)
+        let months = try (0...3).map {
+            try XCTUnwrap(calendar.date(byAdding: .month, value: $0, to: today))
+        }
+
+        try store.pause(subscription, at: months[0], calendar: calendar)
+        try store.resume(subscription, at: months[2], calendar: calendar)
+        try store.resume(subscription, at: months[3], calendar: calendar)
+
+        let saved = try XCTUnwrap(fetch(container).first)
+        XCTAssertTrue(saved.isActive)
+        XCTAssertNil(saved.pausedAt)
+        XCTAssertEqual(saved.pauses, [PausePeriod(pausedAt: months[0], resumedAt: months[2])])
+        let planned = try saved.planned(in: calendar)
+        XCTAssertEqual(
+            months.map { planned.payment(inMonthOf: $0, calendar: calendar) != nil },
+            [true, false, true, true]
+        )
+    }
+
+    func testPausingAndResumingOnTheSameDaySkipsNothing() throws {
+        let container = try AppStore.openInMemory()
+        let store = SubscriptionStore(context: container.mainContext)
+        let subscription = try store.add(validValues(), at: today, calendar: calendar)
+        let nextMonth = try XCTUnwrap(calendar.date(byAdding: .month, value: 1, to: today))
+
+        try store.pause(subscription, at: today, calendar: calendar)
+        try store.resume(subscription, at: today.addingTimeInterval(60), calendar: calendar)
+
+        let planned = try subscription.planned(in: calendar)
+        XCTAssertNotNil(planned.payment(inMonthOf: today, calendar: calendar))
+        XCTAssertNotNil(planned.payment(inMonthOf: nextMonth, calendar: calendar))
+    }
+
     func testDeleteRemovesOnlySelectedSubscription() throws {
         let container = try AppStore.openInMemory()
         let store = SubscriptionStore(context: container.mainContext)

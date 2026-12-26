@@ -94,8 +94,25 @@ struct SubscriptionStore {
         at date: Date = .now,
         calendar: Calendar = .current
     ) throws {
+        try setActive(false, for: subscription, at: date, calendar: calendar)
+    }
+
+    func resume(
+        _ subscription: RecurringSubscription,
+        at date: Date = .now,
+        calendar: Calendar = .current
+    ) throws {
+        try setActive(true, for: subscription, at: date, calendar: calendar)
+    }
+
+    private func setActive(
+        _ active: Bool,
+        for subscription: RecurringSubscription,
+        at date: Date,
+        calendar: Calendar
+    ) throws {
         subscription.moveDates(to: calendar)
-        subscription.setActive(false, at: date)
+        subscription.setActive(active, at: date)
         try context.saveOrRollback()
     }
 
