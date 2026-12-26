@@ -63,6 +63,15 @@ extension ActivityFilter {
     }
 }
 
+extension SubscriptionOrder {
+    var displayName: String {
+        switch self {
+        case .nextPayment: "결제일 순"
+        case .yearlyCost: "비용 큰 순"
+        }
+    }
+}
+
 extension ExpenseOrder {
     var displayName: String {
         switch self {

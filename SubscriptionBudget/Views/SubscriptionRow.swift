@@ -4,15 +4,21 @@ struct SubscriptionRow: View {
     @Environment(\.locale) private var locale
     let subscription: RecurringSubscription
     let renewalDate: Date
+    var showsYearlyCost = false
 
     var body: some View {
         SubscriptionRowContent(
             name: subscription.name,
             date: renewalDate,
             amount: (try? subscription.charge().money.formatted(locale: locale)) ?? "금액 확인 필요",
-            status: subscription.isActive ? cycle : "중지됨"
+            status: subscription.isActive ? cycle + yearlyCost : "중지됨"
         )
         .contentShape(Rectangle())
+    }
+
+    private var yearlyCost: String {
+        guard showsYearlyCost, let cost = try? subscription.charge().yearlyCost() else { return "" }
+        return ", 1년 \(cost.formatted(locale: locale))"
     }
 
     private var cycle: String {

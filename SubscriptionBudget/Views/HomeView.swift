@@ -46,6 +46,7 @@ struct HomeView: View {
     @Environment(\.locale) private var locale
     @Query private var subscriptions: [RecurringSubscription]
     @State private var filter = RecordFilter()
+    @State private var order = SubscriptionOrder.nextPayment
     @State private var editor: Editor?
     @State private var deletion: Deletion?
     @State private var deleted: DeletedSubscription?
@@ -75,7 +76,8 @@ struct HomeView: View {
                         } label: {
                             SubscriptionRow(
                                 subscription: renewal.subscription,
-                                renewalDate: renewal.date
+                                renewalDate: renewal.date,
+                                showsYearlyCost: order == .yearlyCost
                             )
                         }
                         .buttonStyle(.plain)
@@ -106,7 +108,11 @@ struct HomeView: View {
                 prompt: "구독 이름"
             )
             .toolbar {
-                FilterMenu(filter: $filter, showsActivity: true)
+                FilterMenu(filter: $filter, showsActivity: true) {
+                    Picker("순서", selection: $order) {
+                        ForEach(SubscriptionOrder.allCases, id: \.self) { Text($0.displayName) }
+                    }
+                }
                 Menu("CSV 파일", systemImage: "doc.text") {
                     if let file = exportFile {
                         ShareLink(item: file, preview: SharePreview(file.name)) {
@@ -177,14 +183,21 @@ struct HomeView: View {
     }
 
     private var sortedRenewals: [Renewal] {
-        filter.subscriptions(in: subscriptions)
-            .map {
-                Renewal(
-                    subscription: $0,
-                    date: $0.upcomingRenewal(onOrAfter: .now, calendar: calendar)
-                )
-            }
-            .sorted { ($0.date, $0.subscription.name) < ($1.date, $1.subscription.name) }
+        let visible = filter.subscriptions(in: subscriptions)
+        switch order {
+        case .nextPayment:
+            return visible.map(renewal)
+                .sorted { ($0.date, $0.subscription.name) < ($1.date, $1.subscription.name) }
+        case .yearlyCost:
+            return RecurringSubscription.mostExpensiveFirst(visible).map(renewal)
+        }
+    }
+
+    private func renewal(of subscription: RecurringSubscription) -> Renewal {
+        Renewal(
+            subscription: subscription,
+            date: subscription.upcomingRenewal(onOrAfter: .now, calendar: calendar)
+        )
     }
 
     @ViewBuilder

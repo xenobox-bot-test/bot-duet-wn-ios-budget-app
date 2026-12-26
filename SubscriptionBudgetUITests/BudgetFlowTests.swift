@@ -122,7 +122,7 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "식비 ₩70,000").appears(within: 10))
     }
 
-    func testExpensesCanBeOrderedByAmount() {
+    func testListsCanBeOrderedByAmount() {
         app.launchEnvironment["UITEST_SAMPLE_RECORDS"] = "1"
         app.launch()
         app.tabBars.buttons["지출"].tap()
@@ -137,6 +137,16 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertEqual(amounts, amounts.sorted())
         XCTAssertEqual(Set(amounts).count, amounts.count)
         capture("expenses by amount")
+
+        app.tabBars.buttons["구독"].tap()
+        app.navigationBars.buttons["필터"].tap()
+        app.buttons["비용 큰 순"].tap()
+        XCTAssertTrue(text(containing: "1년 ₩14,808,000").appears(within: 10))
+        let rows = ["클라우드", "Music", "Video"].map {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", $0)).firstMatch.frame.minY
+        }
+        XCTAssertEqual(rows, rows.sorted())
+        capture("subscriptions by cost")
     }
 
     func testCategoryOpensItsRecordsAndFollowsAnEdit() {

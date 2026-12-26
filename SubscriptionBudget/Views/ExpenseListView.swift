@@ -57,7 +57,11 @@ struct ExpenseListView: View {
                 prompt: "내용이나 메모"
             )
             .toolbar {
-                FilterMenu(filter: $filter, order: $order)
+                FilterMenu(filter: $filter) {
+                    Picker("순서", selection: $order) {
+                        ForEach(ExpenseOrder.allCases, id: \.self) { Text($0.displayName) }
+                    }
+                }
                 Menu("CSV 파일", systemImage: "doc.text") {
                     if let file = exportFile {
                         ShareLink(item: file, preview: SharePreview(file.name)) {

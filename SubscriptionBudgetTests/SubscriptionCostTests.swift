@@ -24,6 +24,38 @@ final class SubscriptionCostTests: XCTestCase {
         )
     }
 
+    func testMostExpensiveSubscriptionComesFirst() throws {
+        let start = try date(2026, 1, 1)
+        let rows: [(String, Money, BillingCycle, Bool)] = [
+            ("paused", won(900_000), .monthly, false),
+            ("cheap", won(5_000), .monthly, true),
+            ("yearly", won(99_000), .yearly, true),
+            ("dollars", Money(minorUnits: 99_900, currency: .usd), .monthly, true),
+            ("music", won(10_900), .monthly, true),
+            ("cinema", won(10_900), .monthly, true)
+        ]
+        var subscriptions = rows.map { name, money, cycle, isActive in
+            RecurringSubscription(
+                name: name,
+                money: money,
+                billingCycle: cycle,
+                startedAt: start,
+                nextRenewalAt: start,
+                isActive: isActive
+            )
+        }
+        let unknown = RecurringSubscription(
+            name: "unknown", money: won(1), billingCycle: .monthly, startedAt: start, nextRenewalAt: start
+        )
+        unknown.currencyCode = "XXX"
+        subscriptions.insert(unknown, at: 0)
+
+        XCTAssertEqual(
+            RecurringSubscription.mostExpensiveFirst(subscriptions).map(\.name),
+            ["cinema", "music", "yearly", "cheap", "dollars", "unknown", "paused"]
+        )
+    }
+
     func testPaidSoFarCountsPaymentsUpToToday() throws {
         let subscription = try subscription(start: date(2026, 9, 25))
         XCTAssertEqual(try paid(subscription, on: date(2026, 12, 24)), [3, 30_000])
