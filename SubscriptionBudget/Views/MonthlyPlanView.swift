@@ -16,6 +16,8 @@ struct MonthlyPlanView: View {
     @State private var layout = Layout.list
     @State private var editor: ExpenseEditor?
 
+    let today: Date
+
     var body: some View {
         NavigationStack {
             List {
@@ -59,6 +61,9 @@ struct MonthlyPlanView: View {
                     Text(Money.zero(.krw).formatted(locale: locale))
                 }
                 ForEach(totals, id: \.currency) { Text($0.formatted(locale: locale)) }
+                if !plan.payments.isEmpty {
+                    remaining(in: plan)
+                }
             } else {
                 Text("합계를 계산할 수 없어요")
                     .foregroundStyle(Color.warning)
@@ -83,6 +88,21 @@ struct MonthlyPlanView: View {
             }
         } else {
             paymentSection(plan.payments)
+        }
+    }
+
+    @ViewBuilder
+    private func remaining(in plan: MonthlyPlan) -> some View {
+        if let payments = plan.remainingPayments(from: today, calendar: calendar) {
+            if payments.isEmpty {
+                Text("이번 달 결제는 모두 지났어요")
+                    .foregroundStyle(Color.supporting)
+            } else if let totals = try? SpendingCalculator.totalsByCurrency(of: payments.map(\.money)) {
+                LabeledContent(
+                    "오늘부터 낼 돈 \(payments.count)건",
+                    value: totals.formattedList(locale: locale)
+                )
+            }
         }
     }
 

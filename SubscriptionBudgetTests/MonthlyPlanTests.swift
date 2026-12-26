@@ -50,6 +50,23 @@ final class MonthlyPlanTests: XCTestCase {
         XCTAssertEqual(schedule.paymentDate(inMonthOf: day, calendar: calendar), day)
     }
 
+    func testRemainingPaymentsStartWithTodayAndOnlyInThisMonth() throws {
+        let subscriptions = try [("A", 5), ("B", 20), ("C", 28)].map {
+            try subscription($0.0, Money(minorUnits: 100, currency: .krw), day: $0.1)
+        }
+        let plan = MonthlyPlan(
+            subscriptions: subscriptions, monthOf: try date(2026, 12, 1), calendar: calendar
+        )
+        let evening = try date(2026, 12, 20).addingTimeInterval(80_000)
+
+        XCTAssertEqual(
+            plan.remainingPayments(from: evening, calendar: calendar)?.map(\.name), ["B", "C"]
+        )
+        XCTAssertEqual(plan.remainingPayments(from: try date(2026, 12, 29), calendar: calendar), [])
+        XCTAssertNil(plan.remainingPayments(from: try date(2027, 1, 1), calendar: calendar))
+        XCTAssertNil(plan.remainingPayments(from: try date(2026, 11, 30), calendar: calendar))
+    }
+
     func testPlanSortsPaymentsAndSeparatesCurrencies() throws {
         let plan = MonthlyPlan(
             subscriptions: [

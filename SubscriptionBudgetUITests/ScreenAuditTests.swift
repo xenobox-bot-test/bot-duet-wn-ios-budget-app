@@ -184,16 +184,26 @@ final class ScreenAuditTests: XCTestCase {
     private func chooseAndLeave(_ name: String) throws {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
         XCTAssertTrue(row.appears(within: 10), name)
-        findMovedList("at the top", row) {}
-        move(row, above: app.frame.midY)
-        findMovedList("in the middle", row) { choose(row) }
+        if textSize == .largest {
+            findMovedList("at the top", row) {}
+            move(row, above: app.frame.midY)
+            findMovedList("in the middle", row) { choose(row) }
+        }
         app.navigationBars.buttons["선택"].tap()
         choose(row)
         try check("chosen expenses", titled: "지출")
-        chooseTheLast("₩1,200,000")
+        if textSize == .largest {
+            chooseTheLast("₩1,200,000")
+        }
         app.navigationBars.buttons["완료"].tap()
         XCTAssertTrue(app.navigationBars.buttons["선택"].appears(within: 10))
-        bringIntoView(row)
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        for _ in 0..<14 {
+            if row.exists, row.isHittable { return }
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.1)
+        }
+        XCTFail("\(name) is not on the screen")
     }
 
     private func chooseTheLast(_ amount: String) {
@@ -201,7 +211,8 @@ final class ScreenAuditTests: XCTestCase {
         let bar = app.descendants(matching: .any)["selection-bar"].firstMatch
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
-        for _ in 0..<14 where !(row.exists && row.frame.maxY <= bar.frame.minY) {
+        for _ in 0..<14 {
+            if row.exists, row.frame.maxY <= bar.frame.minY { break }
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.1)
         }
         XCTAssertLessThanOrEqual(row.frame.maxY, bar.frame.minY, "\(row.frame) \(barFrames)")

@@ -18,7 +18,7 @@ struct RootView: View {
                 .tabItem { Label("구독", systemImage: "repeat") }
             ExpenseListView()
                 .tabItem { Label("지출", systemImage: "creditcard") }
-            MonthlyPlanView()
+            MonthlyPlanView(today: today)
                 .tabItem { Label("월별", systemImage: "calendar") }
         }
         .onReceive(
