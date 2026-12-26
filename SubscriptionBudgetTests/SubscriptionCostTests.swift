@@ -54,6 +54,41 @@ final class SubscriptionCostTests: XCTestCase {
         XCTAssertEqual(try self.paid(yearly, on: date(2027, 2, 27)), [3, 30_000])
     }
 
+    func testHistoryGroupsPaymentsByYearAndShowsPriceChanges() throws {
+        let subscription = try subscription(start: date(2025, 11, 30))
+        try change(subscription, to: won(12_000), on: date(2026, 1, 5))
+        try change(subscription, to: won(9_000), on: date(2026, 3, 5))
+        try change(subscription, to: Money(minorUnits: 799, currency: .usd), on: date(2026, 4, 5))
+        let paid = try PaidSoFar(
+            subscription.planned(in: calendar), today: date(2026, 5, 1), calendar: calendar
+        )
+
+        let history = try PaymentHistory(newestFirst: paid.payments, calendar: calendar)
+
+        XCTAssertEqual(history.years.map(\.start), [try date(2026, 1, 1), try date(2025, 1, 1)])
+        XCTAssertEqual(history.years.map(\.totals), [
+            [won(33_000), Money(minorUnits: 799, currency: .usd)],
+            [won(20_000)]
+        ])
+        XCTAssertEqual(history.years[0].entries.map(\.payment.date), [
+            try date(2026, 4, 30), try date(2026, 3, 30), try date(2026, 2, 28), try date(2026, 1, 30)
+        ])
+        XCTAssertEqual(history.years[0].entries.map(\.change), [nil, won(-3_000), nil, won(2_000)])
+        XCTAssertEqual(history.years[1].entries.map(\.change), [nil, nil])
+        XCTAssertTrue(try PaymentHistory(newestFirst: [], calendar: calendar).years.isEmpty)
+    }
+
+    private func change(_ subscription: RecurringSubscription, to money: Money, on day: Date) throws {
+        subscription.setTerms(
+            money: money,
+            billingCycle: .monthly,
+            nextRenewalAt: subscription.nextRenewalAt,
+            at: day,
+            calendar: calendar,
+            rewritingHistory: false
+        )
+    }
+
     private func paid(_ subscription: RecurringSubscription, on today: Date) throws -> [Int] {
         let paid = try PaidSoFar(subscription.planned(in: calendar), today: today, calendar: calendar)
         return [paid.count] + paid.totals.map(\.minorUnits)

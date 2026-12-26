@@ -44,9 +44,24 @@ struct SubscriptionFormView: View {
                 } header: {
                     Text("결제")
                 } footer: {
-                    if let costs {
-                        Text(costs)
+                    if let yearlyCost {
+                        Text("1년 비용: \(yearlyCost.formatted(locale: locale))")
                             .foregroundStyle(Color.supporting)
+                    }
+                }
+                if let subscription, let paid, paid.count > 0 {
+                    Section {
+                        NavigationLink {
+                            PaymentHistoryView(name: subscription.name, paid: paid)
+                        } label: {
+                            AdaptiveRow {
+                                Text("지난 결제 \(paid.count)번")
+                            } trailing: {
+                                Text(paid.totals.formattedList(locale: locale))
+                                    .foregroundStyle(Color.supporting)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
                     }
                 }
                 Section {
@@ -95,18 +110,13 @@ struct SubscriptionFormView: View {
         }
     }
 
-    private var costs: String? {
-        var lines: [String] = []
-        if draft.isActive,
+    private var yearlyCost: Money? {
+        guard
+            draft.isActive,
             let money = AmountParser.parse(draft.amountText, currency: draft.currency, locale: locale),
-            money.minorUnits > 0,
-            let yearly = try? RecurringCharge(money: money, cycle: draft.billingCycle).yearlyCost() {
-            lines.append("1년 비용: \(yearly.formatted(locale: locale))")
-        }
-        if let paid, paid.count > 0 {
-            lines.append("지금까지 낸 돈: \(paid.totals.formattedList(locale: locale)) (\(paid.count)번)")
-        }
-        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+            money.minorUnits > 0
+        else { return nil }
+        return try? RecurringCharge(money: money, cycle: draft.billingCycle).yearlyCost()
     }
 
     private func loadPaidSoFar() {

@@ -17,22 +17,23 @@ extension SpendingCalculator {
 struct PaidSoFar: Equatable, Sendable {
     static let longestHistory = 1_200
 
-    let count: Int
+    let payments: [PlannedPayment]
     let totals: [Money]
+
+    var count: Int { payments.count }
 
     init(_ subscription: PlannedSubscription, today: Date, calendar: Calendar) throws {
         let distance = MonthIndex.of(today, calendar: calendar)
             - MonthIndex.of(subscription.schedule.startedAt, calendar: calendar)
         let thisMonth = calendar.dateInterval(of: .month, for: today)?.start ?? today
-        let amounts = (0...max(0, min(distance, Self.longestHistory))).compactMap { months -> Money? in
+        payments = (0...max(0, min(distance, Self.longestHistory))).compactMap { months -> PlannedPayment? in
             guard
                 let month = calendar.date(byAdding: .month, value: -months, to: thisMonth),
                 let payment = subscription.payment(inMonthOf: month, calendar: calendar),
                 payment.date <= today
             else { return nil }
-            return payment.money
+            return payment
         }
-        count = amounts.count
-        totals = try SpendingCalculator.totalsByCurrency(of: amounts)
+        totals = try SpendingCalculator.totalsByCurrency(of: payments.map(\.money))
     }
 }
