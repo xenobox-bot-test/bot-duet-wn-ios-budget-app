@@ -191,12 +191,17 @@ final class ScreenAuditTests: XCTestCase {
         let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
         for (start, end) in [(lower, top), (upper, lower)] {
             var previous: [String]?
-            for _ in 0..<14 {
+            for _ in 0..<30 {
                 if element.exists, element.isHittable { return }
                 let current = try? allTexts().map(\.description)
                 if let current, current == previous { break }
                 previous = current
-                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.1)
+                start.press(
+                    forDuration: 0.05,
+                    thenDragTo: end,
+                    withVelocity: XCUIGestureVelocity(2_000),
+                    thenHoldForDuration: 0.2
+                )
             }
         }
         let visible = (try? allTexts().map(\.description).joined(separator: "; ")) ?? ""
