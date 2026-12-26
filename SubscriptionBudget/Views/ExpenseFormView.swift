@@ -33,6 +33,7 @@ struct ExpenseFormView: View {
                 TextField("내용", text: $draft.title)
                 TextField("금액", text: $draft.amountText)
                     .keyboardType(draft.currency.fractionDigits == 0 ? .numberPad : .decimalPad)
+                AmountStepsRow(text: $draft.amountText, currency: draft.currency)
                 ForEach(scopes, id: \.self) { scope in
                     if let forecast = forecasts[scope], let message = message(for: forecast, scope) {
                         WarningRow(text: message, isUrgent: forecast.level == .exceeded)
