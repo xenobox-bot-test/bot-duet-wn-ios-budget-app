@@ -12,6 +12,15 @@ struct ExpenseStore {
         return expense
     }
 
+    func usualCategory(for title: String) throws -> SpendingCategory? {
+        var latest = FetchDescriptor<Expense>(
+            predicate: #Predicate { $0.title == title },
+            sortBy: [SortDescriptor(\.spentAt, order: .reverse)]
+        )
+        latest.fetchLimit = 1
+        return try context.fetch(latest).first?.category
+    }
+
     func plan(for file: ExpenseImport, calendar: Calendar = .current) throws -> ExpenseImportPlan {
         let recorded = try context.fetch(FetchDescriptor<Expense>()).map {
             RecordedEntry(id: $0.id, values: try? $0.values(in: calendar))
