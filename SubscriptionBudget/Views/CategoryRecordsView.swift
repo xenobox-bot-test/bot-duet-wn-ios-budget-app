@@ -2,19 +2,12 @@ import SwiftData
 import SwiftUI
 
 struct CategoryRecordsView: View {
-    private struct Editor: Identifiable {
-        let draft: ExpenseDraft
-        let expense: Expense
-
-        var id: UUID { expense.id }
-    }
-
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Query private var expenses: [Expense]
     @Query private var subscriptions: [RecurringSubscription]
     @Query private var budgets: [CategoryBudget]
-    @State private var editor: Editor?
+    @State private var editor: ExpenseEditor?
     @State private var errorMessage: String?
 
     let category: SpendingCategory
@@ -33,9 +26,7 @@ struct CategoryRecordsView: View {
         }
         .navigationTitle(category.displayName)
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $editor) {
-            ExpenseFormView(draft: $0.draft, expense: $0.expense)
-        }
+        .expenseSheet($editor)
         .alert(
             errorMessage ?? "",
             isPresented: Binding(
@@ -140,7 +131,7 @@ struct CategoryRecordsView: View {
 
     private func edit(_ expense: Expense) {
         do {
-            editor = Editor(
+            editor = ExpenseEditor(
                 draft: try ExpenseDraft(expense: expense, calendar: calendar, locale: locale),
                 expense: expense
             )

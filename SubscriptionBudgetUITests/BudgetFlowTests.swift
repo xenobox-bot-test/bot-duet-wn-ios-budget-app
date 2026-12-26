@@ -23,7 +23,18 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(paymentDay.appears(within: 10))
         capture("calendar")
 
-        addRecord(tab: "지출", nameField: "내용", name: "Lunch", amount: "9000")
+        paymentDay.tap()
+        let addOnDay = app.buttons["이 날에 지출 추가"]
+        for _ in 0..<4 where !(addOnDay.exists && addOnDay.isHittable) {
+            app.swipeUp()
+        }
+        addOnDay.tap()
+        enter("Lunch", into: "내용")
+        enter("9000", into: "금액")
+        app.navigationBars.buttons["저장"].tap()
+        XCTAssertTrue(text(containing: "지출 1건, ₩9,000").appears(within: 10))
+        capture("day in calendar")
+        app.tabBars.buttons["지출"].tap()
         XCTAssertTrue(text(containing: "Lunch").appears(within: 10))
         capture("expenses")
 
