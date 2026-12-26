@@ -164,7 +164,7 @@ final class ScreenAuditTests: XCTestCase {
         XCTAssertTrue(row.appears(within: 10))
         row.swipeLeft()
         let delete = app.buttons["삭제"].firstMatch
-        XCTAssertTrue(delete.appears(within: 10))
+        XCTAssertTrue(delete.appears(within: 10), "\(row.frame) in \(app.frame), \(app.buttons.debugDescription)")
         delete.tap()
         let undo = app.buttons["되돌리기"]
         XCTAssertTrue(undo.appears(within: 10))
