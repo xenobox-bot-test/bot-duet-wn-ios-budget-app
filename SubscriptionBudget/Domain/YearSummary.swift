@@ -13,11 +13,17 @@ struct YearSummary: Equatable, Sendable {
         var id: Date { start }
     }
 
+    struct Average: Equatable, Sendable {
+        let monthCount: Int
+        let totals: [Money]
+    }
+
     let totals: [Money]
     let expenseTotals: [Money]
     let subscriptionTotals: [Money]
     let months: [Month]
     let categories: [CategorySummary]
+    let average: Average?
 
     init(
         expenses: [DatedItem],
@@ -45,13 +51,31 @@ struct YearSummary: Equatable, Sendable {
         expenseTotals = summary.expenseTotals
         subscriptionTotals = summary.subscriptionTotals
         categories = summary.categories
-        months = try starts.map { start in
+        let months = try starts.map { start in
             let items = amounts[MonthIndex.of(start, calendar: calendar)] ?? []
             return Month(
                 start: start,
                 totals: try SpendingCalculator.totalsByCurrency(of: items.map(\.item.money))
             )
         }
+        self.months = months
+        average = try Self.average(
+            of: months.filter { month in
+                calendar.dateInterval(of: .month, for: month.start).map { $0.end <= end } ?? false
+            }
+        )
+    }
+
+    private static func average(of finished: [Month]) throws -> Average? {
+        let recorded = finished.drop { $0.totals.isEmpty }
+        guard recorded.count > 1 else { return nil }
+        let totals = try SpendingCalculator.totalsByCurrency(of: recorded.flatMap(\.totals))
+        return Average(
+            monthCount: recorded.count,
+            totals: totals.map {
+                Money(minorUnits: $0.minorUnits / recorded.count, currency: $0.currency)
+            }
+        )
     }
 
     func share(of month: Month) -> Double? {

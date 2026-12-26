@@ -295,6 +295,7 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "₩130,800").appears(within: 10))
         XCTAssertFalse(text(containing: "오늘까지 쓴 돈만").exists)
         XCTAssertTrue(app.buttons["1년 요약 보내기"].exists)
+        XCTAssertTrue(text(containing: "한 달 평균 (12달)").exists)
         capture("year summary")
         app.buttons.matching(identifier: "year-month").firstMatch.tap()
         XCTAssertTrue(app.navigationBars["월간 요약"].appears(within: 10))

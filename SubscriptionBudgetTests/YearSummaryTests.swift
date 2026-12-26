@@ -34,6 +34,25 @@ final class YearSummaryTests: XCTestCase {
         XCTAssertEqual(summary.months.map { summary.share(of: $0) }, [1, 10.0 / 11, 2.0 / 11])
     }
 
+    func testAverageCountsFinishedMonthsSinceTheFirstRecord() throws {
+        let expenses = [
+            try expense(4_000, on: date(2026, 3, 5)),
+            try expense(2_000, on: date(2026, 5, 31)),
+            try expense(90_000, on: date(2026, 6, 1))
+        ]
+        func average(today: Date) throws -> YearSummary.Average? {
+            try YearSummary(
+                expenses: expenses, subscriptions: [], yearOf: today, today: today, calendar: calendar
+            ).average
+        }
+        let june = try average(today: date(2026, 6, 10))
+        XCTAssertEqual(june, YearSummary.Average(monthCount: 3, totals: [won(2_000)]))
+        let lastDay = try average(today: date(2026, 6, 30))
+        XCTAssertEqual(lastDay, YearSummary.Average(monthCount: 4, totals: [won(24_000)]))
+        XCTAssertNil(try average(today: date(2026, 4, 20)))
+        XCTAssertNil(try average(today: date(2026, 2, 20)))
+    }
+
     func testPastYearMatchesItsMonths() throws {
         let expenses = try (0..<60).map { try expense(100 + $0, on: date(2024, 1, 1 + $0 * 6)) }
         let subscription = try subscription()
