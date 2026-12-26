@@ -74,7 +74,7 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertEqual(reminders.map(\.fireAt), reminders.map(\.fireAt).sorted())
     }
 
-    func testTextNamesTheSubscriptionAndTheDay() throws {
+    func testTextNamesTheSubscriptionTheDayAndTheAmount() throws {
         let now = try date(2026, 12, 1)
         let texts = try ReminderTiming.allCases.map { timing in
             let source = try source(timing, start: (2026, 11, 28))
@@ -84,11 +84,17 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertEqual(
             texts.map(\.body),
             [
-                "오늘(12월 28일) 결제돼요.",
-                "내일(12월 28일) 결제돼요.",
-                "3일 뒤(12월 28일) 결제돼요.",
-                "7일 뒤(12월 28일) 결제돼요."
+                "오늘(12월 28일) ₩10,900 결제돼요.",
+                "내일(12월 28일) ₩10,900 결제돼요.",
+                "3일 뒤(12월 28일) ₩10,900 결제돼요.",
+                "7일 뒤(12월 28일) ₩10,900 결제돼요."
             ]
+        )
+        var discreet = planner
+        discreet.showsAmounts = false
+        let sameDay = try source(.sameDay, start: (2026, 11, 28))
+        XCTAssertEqual(
+            discreet.reminders(for: [sameDay], after: now).first?.body, "오늘(12월 28일) 결제돼요."
         )
     }
 
@@ -131,10 +137,10 @@ final class ReminderPlannerTests: XCTestCase {
         )
     }
 
-    func testReminderFollowsAChangedPaymentDay() throws {
+    func testReminderFollowsAChangedPaymentDayAndPrice() throws {
         let subscription = try subscription(reminder: .oneDayBefore)
         subscription.setTerms(
-            money: Money(minorUnits: 10_900, currency: .krw),
+            money: Money(minorUnits: 12_900, currency: .krw),
             billingCycle: .monthly,
             nextRenewalAt: try date(2027, 1, 20),
             at: try date(2026, 12, 25),
@@ -142,10 +148,9 @@ final class ReminderPlannerTests: XCTestCase {
             rewritingHistory: false
         )
         let source = try XCTUnwrap(subscription.reminderSource(in: calendar))
-        XCTAssertEqual(
-            planner.reminders(for: [source], after: try date(2026, 12, 25)).first?.fireAt,
-            try date(2027, 1, 19, hour: 9)
-        )
+        let reminder = try XCTUnwrap(planner.reminders(for: [source], after: try date(2026, 12, 25)).first)
+        XCTAssertEqual(reminder.fireAt, try date(2027, 1, 19, hour: 9))
+        XCTAssertEqual(reminder.body, "내일(1월 20일) ₩12,900 결제돼요.")
     }
 
     private func subscription(reminder: ReminderTiming?) throws -> RecurringSubscription {
@@ -169,6 +174,7 @@ final class ReminderPlannerTests: XCTestCase {
         return ReminderSource(
             id: UUID(),
             name: "Music",
+            money: Money(minorUnits: 10_900, currency: .krw),
             timing: timing,
             schedule: RenewalSchedule(cycle: cycle, startedAt: start, nextRenewalAt: start)
         )

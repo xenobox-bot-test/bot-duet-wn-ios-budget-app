@@ -14,7 +14,7 @@ struct SettingsView: View {
                         .foregroundStyle(Color.warning)
                 }
             } footer: {
-                Text("앱을 열거나 다시 돌아올 때 Face ID, Touch ID 또는 기기 암호로 확인해요.")
+                Text("앱을 열거나 다시 돌아올 때 Face ID, Touch ID 또는 기기 암호로 확인해요. 켜 두면 결제 알림에 금액을 보여 주지 않아요.")
                     .foregroundStyle(Color.supporting)
             }
             Section {

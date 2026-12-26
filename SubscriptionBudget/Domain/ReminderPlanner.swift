@@ -10,6 +10,7 @@ enum ReminderTiming: Int, CaseIterable, Hashable, Sendable {
 struct ReminderSource: Equatable, Sendable {
     let id: UUID
     let name: String
+    let money: Money
     let timing: ReminderTiming
     let schedule: RenewalSchedule
 }
@@ -29,6 +30,7 @@ struct ReminderPlanner {
 
     let calendar: Calendar
     var locale = Locale.current
+    var showsAmounts = true
 
     func reminders(
         for sources: [ReminderSource],
@@ -69,15 +71,16 @@ struct ReminderPlanner {
             .month()
             .day()
         let date = payment.formatted(style)
-        let body = switch source.timing {
-        case .sameDay: "오늘(\(date)) 결제돼요."
-        case .oneDayBefore: "내일(\(date)) 결제돼요."
-        case .threeDaysBefore, .oneWeekBefore: "\(source.timing.rawValue)일 뒤(\(date)) 결제돼요."
+        let when = switch source.timing {
+        case .sameDay: "오늘(\(date))"
+        case .oneDayBefore: "내일(\(date))"
+        case .threeDaysBefore, .oneWeekBefore: "\(source.timing.rawValue)일 뒤(\(date))"
         }
+        let amount = showsAmounts ? " \(source.money.formatted(locale: locale))" : ""
         return PaymentReminder(
             identifier: "\(PaymentReminder.identifierPrefix)\(source.id.uuidString)-\(dayCode(payment))",
             title: source.name,
-            body: body,
+            body: "\(when)\(amount) 결제돼요.",
             fireAt: fireAt
         )
     }
