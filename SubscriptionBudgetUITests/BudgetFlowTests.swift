@@ -130,7 +130,9 @@ final class BudgetFlowTests: XCTestCase {
         capture("total budget")
         app.navigationBars.buttons["지출 추가"].tap()
         enter("90000", into: "금액")
+        XCTAssertEqual(app.textFields["금액"].value as? String, "90000")
         XCTAssertTrue(text(containing: "전체 예산을 ₩2,900 넘어요").appears(within: 10))
+        XCTAssertTrue(app.staticTexts["자주 쓰는 지출"].exists)
         capture("expense over total budget")
     }
 

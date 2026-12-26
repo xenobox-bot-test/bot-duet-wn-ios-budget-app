@@ -21,7 +21,7 @@ struct ExpenseFormView: View {
     var body: some View {
         NavigationStack {
             Form {
-                if draft.isUntouched, !frequentExpenses.isEmpty {
+                if !frequentExpenses.isEmpty {
                     Section {
                         ForEach(frequentExpenses, content: frequentRow)
                     } header: {
@@ -32,16 +32,16 @@ struct ExpenseFormView: View {
                 TextField("내용", text: $draft.title)
                 TextField("금액", text: $draft.amountText)
                     .keyboardType(draft.currency.fractionDigits == 0 ? .numberPad : .decimalPad)
+                ForEach(scopes, id: \.self) { scope in
+                    if let forecast = forecasts[scope], let message = message(for: forecast, scope) {
+                        WarningRow(text: message, isUrgent: forecast.level == .exceeded)
+                    }
+                }
                 Picker("통화", selection: $draft.currency) {
                     ForEach(Currency.allCases, id: \.self) { Text($0.rawValue) }
                 }
                 Picker("분류", selection: $draft.category) {
                     ForEach(SpendingCategory.allCases, id: \.self) { Text($0.displayName) }
-                }
-                ForEach(scopes, id: \.self) { scope in
-                    if let forecast = forecasts[scope], let message = message(for: forecast, scope) {
-                        WarningRow(text: message, isUrgent: forecast.level == .exceeded)
-                    }
                 }
                 DatePicker("날짜", selection: $draft.spentAt, displayedComponents: .date)
                 TextField("메모", text: $draft.note, axis: .vertical)
@@ -68,6 +68,7 @@ struct ExpenseFormView: View {
     private func frequentRow(_ frequent: FrequentExpense) -> some View {
         Button {
             draft.fill(from: frequent, locale: locale)
+            frequentExpenses = []
         } label: {
             AdaptiveRow {
                 VStack(alignment: .leading) {
@@ -86,7 +87,7 @@ struct ExpenseFormView: View {
     }
 
     private func loadFrequentExpenses() {
-        guard expense == nil else { return }
+        guard expense == nil, draft.isUntouched else { return }
         frequentExpenses = (try? ExpenseStore(context: modelContext).frequentExpenses(calendar: calendar)) ?? []
     }
 
