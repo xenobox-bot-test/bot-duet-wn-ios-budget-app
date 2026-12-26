@@ -29,8 +29,18 @@ struct ExpenseListView: View {
                                 ExpenseRow(expense: expense, showsYear: order == .largest)
                             }
                             .buttonStyle(.plain)
+                            .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                                Button("다시 기록", systemImage: "plus.square.on.square") {
+                                    recordAgain(expense)
+                                }
+                                .tint(.blue)
+                            }
+                            .swipeActions(edge: .trailing) {
+                                Button("삭제", systemImage: "trash", role: .destructive) {
+                                    delete(expense)
+                                }
+                            }
                         }
-                        .onDelete { delete(at: $0, in: group) }
                     } header: {
                         header(group)
                     }
@@ -163,9 +173,18 @@ struct ExpenseListView: View {
         }
     }
 
-    private func delete(at offsets: IndexSet, in group: ExpenseGroup) {
+    private func recordAgain(_ expense: Expense) {
         do {
-            deleted = try ExpenseStore(context: modelContext).delete(offsets.map { group.expenses[$0] })
+            let draft = try ExpenseDraft(expense: expense, calendar: calendar, locale: locale)
+            editor = ExpenseEditor(draft: draft.repeated(on: .now))
+        } catch {
+            errorMessage = "이 지출을 다시 기록할 수 없어요"
+        }
+    }
+
+    private func delete(_ expense: Expense) {
+        do {
+            deleted = try ExpenseStore(context: modelContext).delete([expense])
         } catch {
             errorMessage = "삭제하지 못했어요"
         }

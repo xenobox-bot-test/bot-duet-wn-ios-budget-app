@@ -56,6 +56,26 @@ final class ExpenseCRUDTests: XCTestCase {
         XCTAssertEqual(try fetch(container).map(\.id), [keptIdentifier])
     }
 
+    func testRepeatedExpenseIsANewRecordOnThatDay() throws {
+        let container = try AppStore.openInMemory()
+        let store = ExpenseStore(context: container.mainContext)
+        var draft = validDraft()
+        draft.note = "gift"
+        draft.category = .health
+        let expense = try store.add(draft.validated(locale: locale))
+        let day = expense.spentAt.addingTimeInterval(864_000)
+
+        let copy = try ExpenseDraft(expense: expense, calendar: .current, locale: locale).repeated(on: day)
+        let repeated = try store.add(copy.validated(locale: locale))
+
+        XCTAssertNotEqual(repeated.id, expense.id)
+        XCTAssertEqual(repeated.spentAt, day)
+        XCTAssertEqual(try repeated.money(), try expense.money())
+        XCTAssertEqual([repeated.title, repeated.note], [expense.title, "gift"])
+        XCTAssertEqual(repeated.category, .health)
+        XCTAssertEqual(try fetch(container).count, 2)
+    }
+
     func testDeletedExpenseComesBackUnchanged() throws {
         let container = try AppStore.openInMemory()
         let store = ExpenseStore(context: container.mainContext)

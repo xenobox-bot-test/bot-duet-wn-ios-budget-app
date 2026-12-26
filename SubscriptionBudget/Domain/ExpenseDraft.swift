@@ -46,6 +46,12 @@ struct ExpenseDraft: Equatable {
         category = frequent.latest.category
     }
 
+    func repeated(on day: Date) -> ExpenseDraft {
+        var copy = self
+        copy.spentAt = day
+        return copy
+    }
+
     func validated(locale: Locale = .current) throws -> ValidExpense {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedTitle.isEmpty else { throw ExpenseDraftError.emptyTitle }

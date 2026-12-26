@@ -120,6 +120,17 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["자주 쓰는 지출"].exists)
         app.navigationBars.buttons["저장"].tap()
         XCTAssertTrue(text(containing: "식비 ₩70,000").appears(within: 10))
+
+        app.tabBars.buttons["지출"].tap()
+        let taxis = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "택시"))
+        XCTAssertTrue(taxis.firstMatch.appears(within: 10))
+        taxis.firstMatch.swipeRight()
+        app.buttons["다시 기록"].tap()
+        XCTAssertTrue(app.navigationBars["지출 추가"].appears(within: 10))
+        XCTAssertEqual(app.textFields["금액"].value as? String, "54000")
+        capture("expense recorded again")
+        app.navigationBars.buttons["저장"].tap()
+        XCTAssertTrue(taxis.element(boundBy: 1).appears(within: 10))
     }
 
     func testTotalBudgetWarnsInTheSummaryAndTheForm() {
