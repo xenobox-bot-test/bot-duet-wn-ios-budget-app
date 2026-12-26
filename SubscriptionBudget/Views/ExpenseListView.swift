@@ -2,24 +2,12 @@ import SwiftData
 import SwiftUI
 
 struct ExpenseListView: View {
-    private enum Editor: Identifiable {
-        case add(ExpenseDraft)
-        case edit(ExpenseDraft, Expense)
-
-        var id: UUID? {
-            switch self {
-            case .add: nil
-            case .edit(_, let expense): expense.id
-            }
-        }
-    }
-
     @Environment(\.modelContext) private var modelContext
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Query private var expenses: [Expense]
     @State private var filter = RecordFilter()
-    @State private var editor: Editor?
+    @State private var editor: ExpenseEditor?
     @State private var isChoosingFile = false
     @State private var preview: ImportPreview<ValidExpense>?
     @State private var errorMessage: String?
@@ -77,17 +65,10 @@ struct ExpenseListView: View {
                     }
                 }
                 Button("추가", systemImage: "plus") {
-                    editor = .add(ExpenseDraft(today: .now))
+                    editor = ExpenseEditor(draft: ExpenseDraft(today: .now))
                 }
             }
-            .sheet(item: $editor) { editor in
-                switch editor {
-                case .add(let draft):
-                    ExpenseFormView(draft: draft)
-                case .edit(let draft, let expense):
-                    ExpenseFormView(draft: draft, expense: expense)
-                }
-            }
+            .expenseSheet($editor)
             .csvImporter(.expenses, isPresented: $isChoosingFile, errorMessage: $errorMessage) { url in
                 let file = try await ImportSource.read(url) { [calendar] in
                     try ExpenseImport($0, calendar: calendar)
@@ -154,7 +135,7 @@ struct ExpenseListView: View {
     private func edit(_ expense: Expense) {
         do {
             let draft = try ExpenseDraft(expense: expense, calendar: calendar, locale: locale)
-            editor = .edit(draft, expense)
+            editor = ExpenseEditor(draft: draft, expense: expense)
         } catch {
             errorMessage = "이 지출을 열 수 없어요"
         }

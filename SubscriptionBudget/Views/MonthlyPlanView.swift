@@ -14,6 +14,7 @@ struct MonthlyPlanView: View {
     @State private var month = Date.now
     @State private var selectedDay: Date?
     @State private var layout = Layout.list
+    @State private var editor: ExpenseEditor?
 
     var body: some View {
         NavigationStack {
@@ -36,6 +37,7 @@ struct MonthlyPlanView: View {
             }
             .navigationTitle("월별 고정 지출")
             .onChange(of: month) { selectedDay = nil }
+            .expenseSheet($editor)
         }
     }
 
@@ -74,7 +76,10 @@ struct MonthlyPlanView: View {
             }
             paymentSection(visiblePayments(in: plan))
             if let selectedDay {
-                expenseSection(expensesByDay[calendar.component(.day, from: selectedDay)] ?? [])
+                expenseSection(
+                    expensesByDay[calendar.component(.day, from: selectedDay)] ?? [],
+                    on: selectedDay
+                )
             }
         } else {
             paymentSection(plan.payments)
@@ -92,15 +97,29 @@ struct MonthlyPlanView: View {
         (try? SpendingCalculator.totalsByCurrency(of: expenses.map { try $0.money() })) ?? []
     }
 
-    private func expenseSection(_ expenses: [Expense]) -> some View {
+    private func edit(_ expense: Expense) {
+        guard let draft = try? ExpenseDraft(expense: expense, calendar: calendar, locale: locale) else {
+            return
+        }
+        editor = ExpenseEditor(draft: draft, expense: expense)
+    }
+
+    private func expenseSection(_ expenses: [Expense], on day: Date) -> some View {
         Section {
             if expenses.isEmpty {
                 Text("이 날에는 지출이 없어요")
                     .foregroundStyle(Color.supporting)
             }
-            ForEach(expenses) {
-                ExpenseRow(expense: $0)
-                    .accessibilityElement(children: .combine)
+            ForEach(expenses) { expense in
+                Button {
+                    edit(expense)
+                } label: {
+                    ExpenseRow(expense: expense)
+                }
+                .buttonStyle(.plain)
+            }
+            Button("이 날에 지출 추가", systemImage: "plus") {
+                editor = ExpenseEditor(draft: ExpenseDraft(today: day))
             }
         } header: {
             Text(
