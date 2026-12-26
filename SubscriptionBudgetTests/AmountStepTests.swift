@@ -20,6 +20,11 @@ final class AmountStepTests: XCTestCase {
         }
     }
 
+    func testLargeTextOffersOneSmallAndOneLargeStep() {
+        XCTAssertEqual(AmountStep.mainSteps(in: .krw).map(\.minorUnits), [1_000, 10_000])
+        XCTAssertEqual(AmountStep.mainSteps(in: .usd).map(\.minorUnits), [100, 1_000])
+    }
+
     func testEveryStepCanBeReadBack() {
         for currency in Currency.allCases {
             for step in AmountStep.steps(in: currency) {

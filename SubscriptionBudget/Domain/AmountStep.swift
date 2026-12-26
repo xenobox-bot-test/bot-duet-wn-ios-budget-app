@@ -9,6 +9,10 @@ enum AmountStep {
         return amounts.map { Money(minorUnits: $0, currency: currency) }
     }
 
+    static func mainSteps(in currency: Currency) -> [Money] {
+        steps(in: currency).enumerated().filter { $0.offset.isMultiple(of: 2) }.map { $0.element }
+    }
+
     static func adding(_ step: Money, to text: String, locale: Locale = .current) -> String? {
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return AmountParser.editableText(for: step, locale: locale)
