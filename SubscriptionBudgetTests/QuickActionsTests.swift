@@ -1,4 +1,5 @@
 import UIKit
+import UserNotifications
 import XCTest
 @testable import SubscriptionBudget
 
@@ -41,6 +42,17 @@ final class QuickActionsTests: XCTestCase {
         XCTAssertEqual(answers, [true, false])
         XCTAssertNil(QuickActions.shared.requested)
         root.dismiss(animated: false)
+    }
+
+    func testOnlyTheDailyReminderOpensTheForm() {
+        XCTAssertTrue(UNUserNotificationCenter.current().delegate is AppDelegate)
+        let actions = QuickActions()
+        XCTAssertFalse(actions.request(openedNotification: "\(PaymentReminder.identifierPrefix)a-24"))
+        XCTAssertNil(actions.requested)
+        XCTAssertFalse(actions.request(openedNotification: DailyReminder.identifier, whilePresenting: true))
+        XCTAssertNil(actions.requested)
+        XCTAssertTrue(actions.request(openedNotification: DailyReminder.identifier))
+        XCTAssertEqual(actions.takeRequest(), .addExpense)
     }
 
     func testUnknownItemIsIgnored() {

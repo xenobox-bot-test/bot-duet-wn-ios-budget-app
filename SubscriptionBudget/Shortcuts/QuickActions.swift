@@ -1,5 +1,6 @@
 import Observation
 import UIKit
+import UserNotifications
 
 @MainActor
 @Observable
@@ -25,7 +26,16 @@ final class QuickActions {
 
     @discardableResult
     func request(_ item: UIApplicationShortcutItem, whilePresenting isPresenting: Bool = false) -> Bool {
-        guard !isPresenting, let action = Action(rawValue: item.type) else { return false }
+        request(Action(rawValue: item.type), whilePresenting: isPresenting)
+    }
+
+    @discardableResult
+    func request(openedNotification identifier: String, whilePresenting isPresenting: Bool = false) -> Bool {
+        request(identifier == DailyReminder.identifier ? .addExpense : nil, whilePresenting: isPresenting)
+    }
+
+    private func request(_ action: Action?, whilePresenting isPresenting: Bool) -> Bool {
+        guard !isPresenting, let action else { return false }
         requested = action
         return true
     }
@@ -42,6 +52,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         application.shortcutItems = QuickActions.items
+        UNUserNotificationCenter.current().delegate = self
         return true
     }
 
@@ -59,15 +70,44 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
+extension AppDelegate: UNUserNotificationCenterDelegate {
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .list, .sound])
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let isPresenting = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .contains(where: \.isPresenting)
+        QuickActions.shared.request(
+            openedNotification: response.notification.request.identifier, whilePresenting: isPresenting
+        )
+        completionHandler()
+    }
+}
+
+private extension UIWindowScene {
+    var isPresenting: Bool {
+        windows.contains { $0.rootViewController?.presentedViewController != nil }
+    }
+}
+
 final class SceneDelegate: NSObject, UIWindowSceneDelegate {
     func windowScene(
         _ windowScene: UIWindowScene,
         performActionFor shortcutItem: UIApplicationShortcutItem,
         completionHandler: @escaping (Bool) -> Void
     ) {
-        let isPresenting = windowScene.windows.contains {
-            $0.rootViewController?.presentedViewController != nil
-        }
-        completionHandler(QuickActions.shared.request(shortcutItem, whilePresenting: isPresenting))
+        completionHandler(
+            QuickActions.shared.request(shortcutItem, whilePresenting: windowScene.isPresenting)
+        )
     }
 }
