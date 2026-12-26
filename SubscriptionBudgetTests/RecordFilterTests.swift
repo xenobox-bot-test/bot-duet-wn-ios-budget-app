@@ -41,6 +41,39 @@ final class RecordFilterTests: XCTestCase {
         XCTAssertFalse(RecordFilter(query: "beans 집").matches(expense: record))
     }
 
+    func testQueryFindsAmounts() {
+        let won = Money(minorUnits: 14_500, currency: .krw)
+        for query in ["14500", "14,500", "₩14,500", "14,500원", "145", "１４５００", "점심 14500"] {
+            XCTAssertTrue(
+                RecordFilter(query: query).matches(expense: expense("점심", money: won)), query
+            )
+        }
+        for query in ["14", "4500", "145000", "14.5", "저녁 14500", "원"] {
+            XCTAssertFalse(
+                RecordFilter(query: query).matches(expense: expense("점심", money: won)), query
+            )
+        }
+    }
+
+    func testQueryFindsAmountsWithCents() {
+        let cents = expense("Book", money: Money(minorUnits: 1_205, currency: .usd))
+        XCTAssertTrue(RecordFilter(query: "12.05").matches(expense: cents))
+        XCTAssertTrue(RecordFilter(query: "$12.0").matches(expense: cents))
+        XCTAssertFalse(RecordFilter(query: "12").matches(expense: cents))
+        XCTAssertFalse(RecordFilter(query: "1205").matches(expense: cents))
+        let whole = expense("Book", money: Money(minorUnits: 500, currency: .usd))
+        XCTAssertTrue(RecordFilter(query: "5").matches(expense: whole))
+        let small = expense("Fee", money: Money(minorUnits: 5, currency: .usd))
+        XCTAssertTrue(RecordFilter(query: "0.05").matches(expense: small))
+    }
+
+    func testQueryFindsSubscriptionAmounts() {
+        let record = subscription("Music", isActive: true)
+        record.amountMinorUnits = 10_900
+        XCTAssertTrue(RecordFilter(query: "10900").matches(subscription: record))
+        XCTAssertFalse(RecordFilter(query: "9900").matches(subscription: record))
+    }
+
     func testCategoryAndQueryCombine() {
         let record = expense("점심", category: .food)
         XCTAssertTrue(RecordFilter(query: "점", category: .food).matches(expense: record))
@@ -106,9 +139,10 @@ final class RecordFilterTests: XCTestCase {
         _ title: String,
         category: SpendingCategory = .other,
         note: String = "",
+        money: Money = .zero(.krw),
         at date: Date = .now
     ) -> Expense {
-        Expense(title: title, money: .zero(.krw), spentAt: date, category: category, note: note)
+        Expense(title: title, money: money, spentAt: date, category: category, note: note)
     }
 
     private func subscription(_ name: String, isActive: Bool) -> RecurringSubscription {
