@@ -84,6 +84,8 @@ final class ScreenAuditTests: XCTestCase {
         try check("budgets", titled: "카테고리 예산")
         open("식비")
         try check("budget form", titled: "식비 예산")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "₩600,000")).firstMatch.tap()
+        XCTAssertEqual(app.textFields["월 한도"].value as? String, "600000")
         app.navigationBars.buttons["취소"].tap()
 
         app.tabBars.buttons["구독"].tap()
@@ -173,20 +175,18 @@ final class ScreenAuditTests: XCTestCase {
     private func bringIntoView(_ element: XCUIElement) {
         let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
         let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
-        for (start, end, limit) in [(lower, upper, "100%"), (upper, lower, "0%")] {
+        for (start, end) in [(lower, upper), (upper, lower)] {
+            var previous: [String]?
             for _ in 0..<14 {
                 if element.exists, element.isHittable { return }
-                if scrollPosition == limit { break }
+                let current = try? allTexts().map(\.description)
+                if let current, current == previous { break }
+                previous = current
                 start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.1)
             }
         }
         let visible = (try? allTexts().map(\.description).joined(separator: "; ")) ?? ""
         XCTFail("\(element) is not on the screen: \(visible)")
-    }
-
-    private var scrollPosition: String? {
-        let bar = app.otherElements.matching(NSPredicate(format: "label CONTAINS %@", "세로 스크롤")).firstMatch
-        return bar.exists ? bar.value as? String : nil
     }
 
     private func moveCutLineOffTheTop() {

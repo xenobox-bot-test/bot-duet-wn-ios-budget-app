@@ -70,6 +70,39 @@ struct BudgetStore {
         )
     }
 
+    func averageSpending(
+        for category: SpendingCategory,
+        before date: Date = .now,
+        calendar: Calendar = .current
+    ) throws -> [AverageSpending] {
+        guard let thisMonth = calendar.dateInterval(of: .month, for: date)?.start else { return [] }
+        let months = (1...AverageSpending.longestSpan).compactMap {
+            calendar.date(byAdding: .month, value: -$0, to: thisMonth)
+        }
+        let start = (months.last ?? thisMonth).addingTimeInterval(-26 * 60 * 60)
+        let expenses = try context.fetch(
+            FetchDescriptor<Expense>(predicate: #Predicate { $0.spentAt >= start })
+        )
+        let subscriptions = try context.fetch(FetchDescriptor<RecurringSubscription>())
+        let totals = try months.map { month in
+            try MonthlySummary(
+                expenses: expenses,
+                subscriptions: subscriptions,
+                budgets: [],
+                monthOf: month,
+                calendar: calendar
+            ).categories.first { $0.category == category }?.totals ?? []
+        }
+        return try Currency.allCases.compactMap { currency in
+            try AverageSpending(
+                newestMonthFirst: totals.map { month in
+                    month.first { $0.currency == currency } ?? .zero(currency)
+                },
+                currency: currency
+            )
+        }
+    }
+
     private func inserted(_ budget: CategoryBudget) -> CategoryBudget {
         context.insert(budget)
         return budget
