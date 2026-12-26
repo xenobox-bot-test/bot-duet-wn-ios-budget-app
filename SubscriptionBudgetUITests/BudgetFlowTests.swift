@@ -68,6 +68,35 @@ final class BudgetFlowTests: XCTestCase {
         capture("search total")
     }
 
+    func testLockHidesRecordsUntilTheOwnerIsChecked() {
+        app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "3"
+        app.launch()
+        app.navigationBars.buttons["설정"].tap()
+        let toggle = app.switches["앱 잠금"]
+        XCTAssertTrue(toggle.appears(within: 10))
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        let isOn = expectation(for: NSPredicate(format: "value == %@", "1"), evaluatedWith: toggle)
+        wait(for: [isOn], timeout: 10)
+        XCTAssertFalse(app.buttons["잠금 해제"].exists)
+        capture("settings")
+
+        app.terminate()
+        app.launchEnvironment["UITEST_OWNER_CHECK_FAILS"] = "1"
+        app.launch()
+        XCTAssertTrue(app.buttons["잠금 해제"].appears(within: 20))
+        XCTAssertFalse(text(containing: "10,900").exists)
+        XCTAssertFalse(app.tabBars.buttons["지출"].exists)
+        app.buttons["잠금 해제"].tap()
+        XCTAssertTrue(app.staticTexts["가계부가 잠겨 있어요"].exists)
+        capture("locked")
+
+        app.terminate()
+        app.launchEnvironment["UITEST_OWNER_CHECK_FAILS"] = nil
+        app.launch()
+        XCTAssertTrue(text(containing: "10,900").appears(within: 20))
+        XCTAssertFalse(app.buttons["잠금 해제"].exists)
+    }
+
     func testInvalidExpenseIsNotSaved() {
         app.launch()
         app.tabBars.buttons["지출"].tap()

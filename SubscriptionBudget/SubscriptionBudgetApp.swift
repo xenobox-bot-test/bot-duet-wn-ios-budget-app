@@ -5,6 +5,7 @@ import SwiftUI
 struct SubscriptionBudgetApp: App {
     private let store = Result { try AppStore.open() }
     private let reminderCenter = AppReminderCenter.make()
+    @State private var lock = AppLock.make()
 
     init() {
         #if DEBUG
@@ -18,6 +19,7 @@ struct SubscriptionBudgetApp: App {
             case .success(let container):
                 RootView()
                     .modifier(PaymentReminderSync())
+                    .modifier(AppLockGate(lock: lock))
                     #if DEBUG
                     .preferredColorScheme(UITestSeed.colorScheme)
                     #endif
