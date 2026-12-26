@@ -105,6 +105,7 @@ extension ExpenseOrder {
     var displayName: String {
         switch self {
         case .newest: "최근 순"
+        case .daily: "날짜별 합계"
         case .largest: "금액 큰 순"
         }
     }

@@ -187,6 +187,28 @@ final class ExpenseCRUDTests: XCTestCase {
         )
     }
 
+    func testDailyOrderGroupsEachDayWithTheNewestFirst() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
+        func moment(_ day: Int, _ hour: Int) throws -> Date {
+            try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour)))
+        }
+        let expenses = try [("a", 24, 23), ("b", 25, 0), ("c", 25, 9), ("d", 25, 0), ("e", 1, 12)].map {
+            try Expense(
+                title: $0.0,
+                money: Money(minorUnits: 1, currency: .krw),
+                spentAt: moment($0.1, $0.2),
+                timeZone: calendar.timeZone
+            )
+        }
+
+        let groups = ExpenseGroup.groups(of: expenses, by: .daily, calendar: calendar)
+
+        let days = try [25, 24, 1].map { try moment($0, 0) }
+        XCTAssertEqual(groups.map(\.kind), days.map(ExpenseGroup.Kind.day))
+        XCTAssertEqual(groups.map { $0.expenses.map(\.title) }, [["c", "b", "d"], ["a"], ["e"]])
+    }
+
     func testMonthSectionsAreNewestFirst() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
