@@ -62,9 +62,25 @@ struct BudgetStatus: Equatable, Sendable {
     }
 }
 
+struct SpendingShare: Equatable, Sendable {
+    let currency: Currency?
+    let percent: Int
+
+    init?(of part: Money, in totals: [Money]) {
+        guard
+            let total = totals.first(where: { $0.currency == part.currency }),
+            total.minorUnits > 0, part.minorUnits > 0
+        else { return nil }
+        let rounded = Int((Double(part.minorUnits) / Double(total.minorUnits) * 100).rounded())
+        currency = totals.count > 1 ? part.currency : nil
+        percent = part.minorUnits < total.minorUnits ? min(rounded, 99) : 100
+    }
+}
+
 struct CategorySummary: Equatable, Identifiable, Sendable {
     let category: SpendingCategory
     let totals: [Money]
+    let shares: [SpendingShare]
     let budget: BudgetStatus?
 
     var id: SpendingCategory { category }
@@ -94,6 +110,7 @@ struct MonthlySummary: Equatable, Sendable {
             return CategorySummary(
                 category: category,
                 totals: categoryTotals,
+                shares: categoryTotals.compactMap { SpendingShare(of: $0, in: totals) },
                 budget: limit.map { BudgetStatus(limit: $0, totals: categoryTotals) }
             )
         }

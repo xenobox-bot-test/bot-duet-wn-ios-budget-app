@@ -54,7 +54,7 @@ struct ExpenseListView: View {
             .searchable(
                 text: $filter.query,
                 placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "내용이나 메모"
+                prompt: "내용, 메모, 금액"
             )
             .toolbar { toolbarItems }
             .expenseSheet($editor)

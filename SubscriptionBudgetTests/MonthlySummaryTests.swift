@@ -44,6 +44,43 @@ final class MonthlySummaryTests: XCTestCase {
         XCTAssertEqual(summary.totals, [won(3_000), dollars])
     }
 
+    func testSharesAddUpWithinOneCurrency() throws {
+        let summary = try MonthlySummary(
+            expenses: [item(.food, 6_650), item(.transport, 3_340)],
+            subscriptions: [item(.entertainment, 10)],
+            limits: [limit(.housing, 50_000)]
+        )
+        XCTAssertEqual(
+            summary.categories.map { $0.shares.map(\.displayText) },
+            [["전체의 67%"], [], ["전체의 33%"], ["전체의 1% 미만"]]
+        )
+    }
+
+    func testAlmostEverythingIsNotCalledEverything() throws {
+        let summary = try MonthlySummary(
+            expenses: [item(.food, 9_990), item(.transport, 10)], subscriptions: [], limits: []
+        )
+        XCTAssertEqual(summary.categories.first?.shares.map(\.percent), [99])
+        let single = try MonthlySummary(expenses: [item(.food, 10)], subscriptions: [], limits: [])
+        XCTAssertEqual(single.categories.first?.shares.map(\.displayText), ["전체의 100%"])
+    }
+
+    func testSharesNameTheirCurrencyWhenThereAreMore() throws {
+        let dollars = Money(minorUnits: 2_000, currency: .usd)
+        let summary = try MonthlySummary(
+            expenses: [
+                item(.food, 3_000), item(.transport, 1_000),
+                SpendingItem(category: .food, money: dollars)
+            ],
+            subscriptions: [],
+            limits: []
+        )
+        XCTAssertEqual(
+            summary.categories.map { $0.shares.map(\.displayText) },
+            [["KRW의 75%", "USD의 100%"], ["KRW의 25%"]]
+        )
+    }
+
     func testEmptyMonthHasNoCategories() throws {
         let summary = try MonthlySummary(expenses: [], subscriptions: [], limits: [])
         XCTAssertTrue(summary.totals.isEmpty)
