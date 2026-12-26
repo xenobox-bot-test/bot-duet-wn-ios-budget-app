@@ -57,6 +57,9 @@ struct YearSummaryView: View {
                 .font(.headline)
             row("지출", summary.expenseTotals)
             row("구독 결제", summary.subscriptionTotals)
+            if let average = summary.average {
+                row("한 달 평균 (\(average.monthCount)달)", average.totals)
+            }
             if let message = message(for: summary) {
                 ShareLink(item: message) {
                     Label("1년 요약 보내기", systemImage: "square.and.arrow.up")
@@ -67,7 +70,11 @@ struct YearSummaryView: View {
                 .foregroundStyle(Color.supporting)
         } footer: {
             if calendar.isDate(year, equalTo: today, toGranularity: .year) {
-                Text("오늘까지 쓴 돈만 더했어요.")
+                Text(
+                    summary.average == nil
+                        ? "오늘까지 쓴 돈만 더했어요."
+                        : "오늘까지 쓴 돈만 더했어요. 한 달 평균에서는 이번 달을 뺐어요."
+                )
                     .foregroundStyle(Color.supporting)
             }
         }
