@@ -196,12 +196,7 @@ final class ScreenAuditTests: XCTestCase {
                 let current = try? allTexts().map(\.description)
                 if let current, current == previous { break }
                 previous = current
-                start.press(
-                    forDuration: 0.05,
-                    thenDragTo: end,
-                    withVelocity: XCUIGestureVelocity(2_000),
-                    thenHoldForDuration: 0.2
-                )
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.5)
             }
         }
         let visible = (try? allTexts().map(\.description).joined(separator: "; ")) ?? ""
