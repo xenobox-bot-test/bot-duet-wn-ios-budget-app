@@ -14,8 +14,9 @@ struct SettingsView: View {
                         .foregroundStyle(Color.warning)
                 }
             } footer: {
-                Text("앱을 열거나 다시 돌아올 때 Face ID, Touch ID 또는 기기 암호로 확인해요.")
+                Text("앱을 열 때 얼굴, 지문 또는 기기 암호로 확인하고, 결제 알림에서는 금액을 숨겨요.")
                     .foregroundStyle(Color.supporting)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Section {
                 Text("단축어 앱이나 Siri에서 ‘지출 기록’을 쓰면 앱을 열지 않고 지출을 남길 수 있어요.")

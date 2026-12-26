@@ -70,10 +70,12 @@ final class RecurringSubscription {
     }
 
     func reminderSource(in calendar: Calendar) -> ReminderSource? {
-        guard isActive, let reminder, let schedule = try? planned(in: calendar).schedule else {
+        guard isActive, let reminder, let planned = try? planned(in: calendar) else {
             return nil
         }
-        return ReminderSource(id: id, name: name, timing: reminder, schedule: schedule)
+        return ReminderSource(
+            id: id, name: name, money: planned.money, timing: reminder, schedule: planned.schedule
+        )
     }
 
     func startDate(in calendar: Calendar) -> Date {
