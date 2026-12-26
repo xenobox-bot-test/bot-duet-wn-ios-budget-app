@@ -42,7 +42,7 @@ struct RecordFilter: Equatable, Sendable {
         return expenses.filter {
             (range?.contains($0.spentAt) ?? true)
                 && includes($0.category)
-                && Self.contains(terms, in: [$0.title, $0.note])
+                && Self.contains(terms, in: [$0.title, $0.note], money: try? $0.money())
         }
     }
 
@@ -51,25 +51,40 @@ struct RecordFilter: Equatable, Sendable {
         return subscriptions.filter {
             activity.includes(isActive: $0.isActive)
                 && includes($0.category)
-                && Self.contains(terms, in: [$0.name])
+                && Self.contains(terms, in: [$0.name], money: try? $0.charge().money)
         }
     }
 
-    private var terms: [String] {
-        query.split(whereSeparator: \.isWhitespace).map(String.init)
+    private struct Term {
+        let text: String
+        let amount: AmountQuery?
+    }
+
+    private var terms: [Term] {
+        query.split(whereSeparator: \.isWhitespace).map {
+            Term(text: String($0), amount: AmountQuery(String($0)))
+        }
     }
 
     private func includes(_ candidate: SpendingCategory) -> Bool {
         category == nil || category == candidate
     }
 
-    private static func contains(_ terms: [String], in texts: [String]) -> Bool {
+    private static func contains(
+        _ terms: [Term],
+        in texts: [String],
+        money: @autoclosure () -> Money?
+    ) -> Bool {
         guard !terms.isEmpty else { return true }
         let options: String.CompareOptions = [
             .caseInsensitive, .diacriticInsensitive, .widthInsensitive
         ]
         return terms.allSatisfy { term in
-            texts.contains { $0.range(of: term, options: options, locale: .current) != nil }
+            if texts.contains(where: { $0.range(of: term.text, options: options, locale: .current) != nil }) {
+                return true
+            }
+            guard let amount = term.amount, let recorded = money() else { return false }
+            return amount.matches(recorded)
         }
     }
 }
