@@ -99,10 +99,21 @@ struct SubscriptionStore {
         try context.saveOrRollback()
     }
 
-    func delete(_ subscriptions: [RecurringSubscription]) throws {
-        for subscription in subscriptions {
-            context.delete(subscription)
-        }
+    @discardableResult
+    func delete(_ subscription: RecurringSubscription) throws -> DeletedSubscription {
+        let deleted = DeletedSubscription(subscription)
+        context.delete(subscription)
+        try context.saveOrRollback()
+        return deleted
+    }
+
+    func restore(_ deleted: DeletedSubscription) throws {
+        let id = deleted.id
+        let recorded = try context.fetchCount(
+            FetchDescriptor<RecurringSubscription>(predicate: #Predicate { $0.id == id })
+        )
+        guard recorded == 0 else { return }
+        context.insert(deleted.subscription())
         try context.saveOrRollback()
     }
 }

@@ -112,9 +112,61 @@ final class SubscriptionCRUDTests: XCTestCase {
         let kept = try store.add(validValues())
         let keptIdentifier = kept.id
 
-        try store.delete([removed])
+        try store.delete(removed)
 
         XCTAssertEqual(try fetch(container).map(\.id), [keptIdentifier])
+    }
+
+    func testDeletedSubscriptionComesBackWithItsHistory() throws {
+        let container = try AppStore.openInMemory()
+        let store = SubscriptionStore(context: container.mainContext)
+        let subscription = try store.add(validValues(), at: today, calendar: calendar)
+        let month = MonthIndex.of(today, calendar: calendar)
+        subscription.setActive(false, at: today.addingTimeInterval(86_400))
+        subscription.setActive(true, at: today.addingTimeInterval(864_000))
+        subscription.setActive(false, at: today.addingTimeInterval(1_728_000))
+        subscription.pastTerms = [
+            PastTerms(
+                amountMinorUnits: 9_900,
+                currencyCode: "USD",
+                billingCycleCode: "yearly",
+                nextRenewalAt: today,
+                endsBeforeMonth: month
+            )
+        ]
+        subscription.pastCategories = [PastCategory(categoryCode: "health", endsBeforeMonth: month)]
+        subscription.currencyCode = "XXX"
+        subscription.billingCycleCode = "weekly"
+        subscription.categoryCode = "productivity"
+        subscription.timeZoneIdentifier = "America/Los_Angeles"
+        subscription.reminderDaysBefore = 3
+        try container.mainContext.save()
+        let before = DeletedSubscription(subscription)
+        XCTAssertEqual(before.pauses.count, 1)
+
+        let deleted = try store.delete(subscription)
+        XCTAssertEqual(deleted, before)
+        XCTAssertTrue(try fetch(container).isEmpty)
+
+        try store.restore(deleted)
+        XCTAssertEqual(try fetch(container).map(DeletedSubscription.init), [before])
+    }
+
+    func testRestoringKeepsASubscriptionThatIsAlreadyBack() throws {
+        let container = try AppStore.openInMemory()
+        let store = SubscriptionStore(context: container.mainContext)
+        let deleted = try store.delete(store.add(validValues()))
+        try store.restore(deleted)
+        let restored = try XCTUnwrap(
+            container.mainContext.fetch(FetchDescriptor<RecurringSubscription>()).first
+        )
+        restored.name = "클라우드"
+
+        try store.restore(deleted)
+
+        XCTAssertEqual(try container.mainContext.fetch(
+            FetchDescriptor<RecurringSubscription>()
+        ).map(\.name), ["클라우드"])
     }
 
     private func validDraft() -> SubscriptionDraft {

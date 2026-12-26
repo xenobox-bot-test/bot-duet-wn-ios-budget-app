@@ -36,7 +36,7 @@ struct HomeView: View {
             } else if subscription.hasPayments {
                 message = "지난 결제도 모든 달의 합계에서 사라져요. 이미 중지한 구독이라 그대로 두면 지난 결제가 남아요."
             } else {
-                message = "삭제하면 되돌릴 수 없어요."
+                message = "합계에 들어간 결제가 없어서 모든 달의 합계는 그대로예요."
             }
         }
     }
@@ -48,6 +48,7 @@ struct HomeView: View {
     @State private var filter = RecordFilter()
     @State private var editor: Editor?
     @State private var deletion: Deletion?
+    @State private var deleted: DeletedSubscription?
     @State private var isChoosingFile = false
     @State private var preview: ImportPreview<SubscriptionRecord>?
     @State private var errorMessage: String?
@@ -87,6 +88,17 @@ struct HomeView: View {
                     }
                 }
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let deleted {
+                    UndoBar(message: "'\(deleted.name)' 구독을 지웠어요") {
+                        restore(deleted)
+                    } close: {
+                        self.deleted = nil
+                    }
+                    .id(deleted.id)
+                }
+            }
+            .onDisappear { deleted = nil }
             .navigationTitle("구독 가계부")
             .searchable(
                 text: $filter.query,
@@ -229,9 +241,18 @@ struct HomeView: View {
 
     private func delete(_ subscription: RecurringSubscription) {
         do {
-            try SubscriptionStore(context: modelContext).delete([subscription])
+            deleted = try SubscriptionStore(context: modelContext).delete(subscription)
         } catch {
             errorMessage = "삭제하지 못했어요"
+        }
+    }
+
+    private func restore(_ subscription: DeletedSubscription) {
+        do {
+            try SubscriptionStore(context: modelContext).restore(subscription)
+            deleted = nil
+        } catch {
+            errorMessage = "되돌리지 못했어요"
         }
     }
 }
