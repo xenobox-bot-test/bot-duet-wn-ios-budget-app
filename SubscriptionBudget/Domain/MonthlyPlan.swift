@@ -56,6 +56,12 @@ struct MonthlyPlan: Equatable, Sendable {
         payments.filter { calendar.isDate($0.date, inSameDayAs: day) }
     }
 
+    func remainingPayments(from today: Date, calendar: Calendar) -> [PlannedPayment]? {
+        guard calendar.isDate(month, equalTo: today, toGranularity: .month) else { return nil }
+        let start = calendar.startOfDay(for: today)
+        return payments.filter { $0.date >= start }
+    }
+
     func totalsByCurrency() throws -> [Money] {
         try SpendingCalculator.totalsByCurrency(of: payments.map(\.money))
     }
