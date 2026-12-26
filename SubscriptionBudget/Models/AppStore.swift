@@ -2,6 +2,8 @@ import Foundation
 import SwiftData
 
 enum AppStore {
+    static let shared = Result { try open() }
+
     static func open() throws -> ModelContainer {
         #if DEBUG
         if let name = ProcessInfo.processInfo.environment["UITEST_STORE"] {

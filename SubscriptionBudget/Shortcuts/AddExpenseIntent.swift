@@ -1,0 +1,82 @@
+import AppIntents
+import Foundation
+import SwiftData
+
+struct AddExpenseIntent: AppIntent {
+    static let title: LocalizedStringResource = "지출 기록"
+    static let description: IntentDescription? = IntentDescription("앱을 열지 않고 지출을 기록해요.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @Parameter(title: "내용")
+    var name: String
+
+    @Parameter(title: "금액")
+    var amount: Double
+
+    @Parameter(title: "통화", default: .krw)
+    var currency: Currency
+
+    @Parameter(title: "분류")
+    var category: SpendingCategory?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("\(\.$name)에 쓴 \(\.$amount) 기록") {
+            \.$currency
+            \.$category
+        }
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let values = try record(in: AppStore.shared.get().mainContext)
+        return .result(dialog: "\(values.title) \(values.money.formatted()) 기록했어요")
+    }
+
+    @MainActor
+    func record(
+        in context: ModelContext,
+        at date: Date = .now,
+        calendar: Calendar = .current
+    ) throws -> ValidExpense {
+        let store = ExpenseStore(context: context)
+        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { throw ExpenseDraftError.emptyTitle }
+        guard let money = Money(spoken: amount, currency: currency) else {
+            throw ExpenseDraftError.invalidAmount
+        }
+        let values = ValidExpense(
+            title: title,
+            money: money,
+            spentAt: date,
+            category: try category ?? store.usualCategory(for: title) ?? .other,
+            note: ""
+        )
+        try store.add(values, calendar: calendar)
+        return values
+    }
+}
+
+extension Money {
+    init?(spoken amount: Double, currency: Currency) {
+        guard
+            amount.isFinite,
+            amount > 0,
+            amount <= Double(AmountParser.largestMinorUnits),
+            let money = try? Money(amount: Decimal(amount), currency: currency),
+            (1...AmountParser.largestMinorUnits).contains(money.minorUnits),
+            abs(NSDecimalNumber(decimal: money.amount).doubleValue - amount) < 0.000_1
+        else { return nil }
+        self = money
+    }
+}
+
+struct BudgetShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: AddExpenseIntent(),
+            phrases: ["\(.applicationName)에 지출 기록", "\(.applicationName) 지출 추가"],
+            shortTitle: "지출 기록",
+            systemImageName: "plus.circle"
+        )
+    }
+}
