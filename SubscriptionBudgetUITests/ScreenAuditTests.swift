@@ -82,8 +82,10 @@ final class ScreenAuditTests: XCTestCase {
         openCategory(withLimit: "한도 ₩100,000")
         try check("category records", titled: "식비")
         app.navigationBars["식비"].buttons.firstMatch.tap()
-        scroll(to: element(containing: "한도 ₩100,000"))
-        try check("summary categories", titled: "월간 요약")
+        bringIntoView(element(containing: "감기약과 진료비"))
+        dragTowardsTheEnd()
+        moveCutLineOffTheTop()
+        try check("summary end", titled: "월간 요약")
 
         app.navigationBars.buttons["설정"].tap()
         try check("settings", titled: "설정")
@@ -278,6 +280,15 @@ final class ScreenAuditTests: XCTestCase {
         }
         let visible = (try? allTexts().map(\.description).joined(separator: "; ")) ?? ""
         XCTFail("\(element) is not on the screen: \(visible)")
+    }
+
+    private func dragTowardsTheEnd() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(
+            forDuration: 0.05,
+            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)),
+            withVelocity: .fast,
+            thenHoldForDuration: 0.1
+        )
     }
 
     private func moveCutLineOffTheTop() {
