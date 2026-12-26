@@ -21,6 +21,20 @@ struct ExpenseStore {
         return try context.fetch(latest).first?.category
     }
 
+    func isRecorded(_ values: ValidExpense, calendar: Calendar = .current) throws -> Bool {
+        let amount = values.money.minorUnits
+        let currency = values.money.currency.rawValue
+        let title = FrequentExpense.Key.comparable(values.title)
+        return try context.fetch(
+            FetchDescriptor<Expense>(
+                predicate: #Predicate { $0.amountMinorUnits == amount && $0.currencyCode == currency }
+            )
+        ).contains {
+            FrequentExpense.Key.comparable($0.title) == title
+                && calendar.isDate($0.spentDate(in: calendar), inSameDayAs: values.spentAt)
+        }
+    }
+
     func plan(for file: ExpenseImport, calendar: Calendar = .current) throws -> ExpenseImportPlan {
         let recorded = try context.fetch(FetchDescriptor<Expense>()).map {
             RecordedEntry(id: $0.id, values: try? $0.values(in: calendar))

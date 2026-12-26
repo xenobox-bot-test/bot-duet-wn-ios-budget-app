@@ -44,6 +44,42 @@ final class ExpenseCRUDTests: XCTestCase {
         )
     }
 
+    func testSameExpenseOnTheSameDayIsFound() throws {
+        let container = try AppStore.openInMemory()
+        let store = ExpenseStore(context: container.mainContext)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
+        func values(
+            _ title: String = "Coffee",
+            _ money: Money = Money(minorUnits: 4_500, currency: .krw),
+            hours: Double = 0
+        ) -> ValidExpense {
+            ValidExpense(
+                title: title,
+                money: money,
+                spentAt: today.addingTimeInterval(hours * 3_600),
+                category: .food,
+                note: ""
+            )
+        }
+        XCTAssertFalse(try store.isRecorded(values(), calendar: calendar))
+        try store.add(values(), calendar: calendar)
+
+        XCTAssertTrue(try store.isRecorded(values(" coffee ", hours: 7), calendar: calendar))
+        XCTAssertFalse(try store.isRecorded(values(hours: 8), calendar: calendar))
+        XCTAssertFalse(try store.isRecorded(values("Tea"), calendar: calendar))
+        XCTAssertFalse(
+            try store.isRecorded(
+                values("Coffee", Money(minorUnits: 4_600, currency: .krw)), calendar: calendar
+            )
+        )
+        XCTAssertFalse(
+            try store.isRecorded(
+                values("Coffee", Money(minorUnits: 4_500, currency: .usd)), calendar: calendar
+            )
+        )
+    }
+
     func testDeleteRemovesOnlySelectedExpense() throws {
         let container = try AppStore.openInMemory()
         let store = ExpenseStore(context: container.mainContext)

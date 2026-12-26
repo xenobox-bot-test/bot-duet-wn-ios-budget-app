@@ -6,10 +6,14 @@ struct FrequentExpense: Equatable, Identifiable, Sendable {
         let category: SpendingCategory
 
         init(_ values: ValidExpense) {
-            title = values.title
+            title = Self.comparable(values.title)
+            category = values.category
+        }
+
+        static func comparable(_ title: String) -> String {
+            title
                 .trimmingCharacters(in: .whitespacesAndNewlines)
                 .folding(options: [.caseInsensitive, .widthInsensitive], locale: nil)
-            category = values.category
         }
     }
 

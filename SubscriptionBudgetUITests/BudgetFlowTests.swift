@@ -128,6 +128,7 @@ final class BudgetFlowTests: XCTestCase {
         app.buttons["다시 기록"].tap()
         XCTAssertTrue(app.navigationBars["지출 추가"].appears(within: 10))
         XCTAssertEqual(app.textFields["금액"].value as? String, "54000")
+        XCTAssertTrue(text(containing: "같은 지출을 이미 기록했어요").appears(within: 10))
         capture("expense recorded again")
         app.navigationBars.buttons["저장"].tap()
         XCTAssertTrue(taxis.element(boundBy: 1).appears(within: 10))
