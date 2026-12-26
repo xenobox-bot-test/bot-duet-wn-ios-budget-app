@@ -162,15 +162,23 @@ final class ScreenAuditTests: XCTestCase {
     private func deleteAndRestore(_ name: String) throws {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
         XCTAssertTrue(row.appears(within: 10))
+        let tabBar = app.tabBars.firstMatch.frame
+        print("swiping \(name) \(row.frame) above \(tabBar)")
+        if row.frame.midY > tabBar.minY - 40 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            let end = start.withOffset(CGVector(dx: 0, dy: tabBar.minY - 80 - row.frame.midY))
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        let frame = row.frame
         row.swipeLeft()
         let delete = app.buttons["삭제"].firstMatch
+        if !delete.appears(within: 5) {
+            let bars = app.navigationBars.allElementsBoundByIndex.map(\.identifier)
+            let buttons = app.buttons.allElementsBoundByIndex.map { "\($0.label) \($0.frame)" }
+            return XCTFail("\(name) \(frame) in \(app.frame), bars \(bars), buttons \(buttons)")
+        }
+        delete.tap()
         let undo = app.buttons["되돌리기"]
-        for _ in 0..<20 where !delete.exists && !undo.exists {
-            _ = delete.waitForExistence(timeout: 0.5)
-        }
-        if !undo.exists {
-            delete.tap()
-        }
         XCTAssertTrue(undo.appears(within: 10))
         XCTAssertFalse(row.exists)
         try check("deleted expense", titled: "지출")
