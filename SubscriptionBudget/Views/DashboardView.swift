@@ -31,9 +31,18 @@ struct DashboardView: View {
                 CategoryRecordsView(category: $0, month: month, today: today)
             }
             .toolbar {
-                NavigationLink("예산") { BudgetSettingsView() }
-                Button("지출 추가", systemImage: "plus") {
-                    editor = ExpenseEditor(draft: ExpenseDraft(today: .now))
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        SettingsView()
+                    } label: {
+                        Label("설정", systemImage: "gearshape")
+                    }
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    NavigationLink("예산") { BudgetSettingsView() }
+                    Button("지출 추가", systemImage: "plus") {
+                        editor = ExpenseEditor(draft: ExpenseDraft(today: .now))
+                    }
                 }
             }
             .expenseSheet($editor)
