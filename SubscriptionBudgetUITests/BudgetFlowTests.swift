@@ -122,6 +122,18 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "식비 ₩70,000").appears(within: 10))
     }
 
+    func testTotalBudgetWarnsInTheSummaryAndTheForm() {
+        app.launchEnvironment["UITEST_SAMPLE_RECORDS"] = "1"
+        app.launch()
+        setBudget(category: "전체", amount: "1500000")
+        XCTAssertTrue(text(containing: "한도에 가까워요: 전체 ₩87,100, 식비 ₩15,000 남음").appears(within: 10))
+        capture("total budget")
+        app.navigationBars.buttons["지출 추가"].tap()
+        enter("90000", into: "금액")
+        XCTAssertTrue(text(containing: "전체 예산을 ₩2,900 넘어요").appears(within: 10))
+        capture("expense over total budget")
+    }
+
     func testListsCanBeOrderedByAmount() {
         app.launchEnvironment["UITEST_SAMPLE_RECORDS"] = "1"
         app.launch()
@@ -452,7 +464,7 @@ final class BudgetFlowTests: XCTestCase {
         let deletion = String(repeating: XCUIKeyboardKey.delete.rawValue, count: length)
         enter(deletion + amount, into: "월 한도")
         app.navigationBars.buttons["저장"].tap()
-        let back = app.navigationBars["카테고리 예산"].buttons.firstMatch
+        let back = app.navigationBars["월 예산"].buttons.firstMatch
         XCTAssertTrue(back.appears(within: 10))
         back.tap()
     }

@@ -11,12 +11,12 @@ struct BudgetFormView: View {
     @State private var errorMessage: String?
     @State private var averages: [AverageSpending] = []
 
-    private let category: SpendingCategory
+    private let scope: BudgetScope
     private let hasLimit: Bool
     private let locale: Locale
 
-    init(category: SpendingCategory, limit: Money?, locale: Locale) {
-        self.category = category
+    init(scope: BudgetScope, limit: Money?, locale: Locale) {
+        self.scope = scope
         self.locale = locale
         hasLimit = limit != nil
         _amountText = State(
@@ -47,7 +47,7 @@ struct BudgetFormView: View {
                     Button("한도 없애기", role: .destructive) {
                         perform {
                             try $0.removeLimit(
-                                for: category,
+                                for: scope,
                                 rewritingHistory: rewritesHistory,
                                 calendar: calendar
                             )
@@ -60,7 +60,7 @@ struct BudgetFormView: View {
                 }
             }
             .onAppear(perform: loadAverages)
-            .navigationTitle("\(category.displayName) 예산")
+            .navigationTitle("\(scope.displayName) 예산")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -90,7 +90,7 @@ struct BudgetFormView: View {
 
     private func loadAverages() {
         let store = BudgetStore(context: modelContext)
-        averages = (try? store.averageSpending(for: category, calendar: calendar)) ?? []
+        averages = (try? store.averageSpending(for: scope, calendar: calendar)) ?? []
     }
 
     private func save() {
@@ -104,7 +104,7 @@ struct BudgetFormView: View {
         perform {
             try $0.setLimit(
                 limit,
-                for: category,
+                for: scope,
                 rewritingHistory: rewritesHistory,
                 calendar: calendar
             )

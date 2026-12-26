@@ -65,6 +65,48 @@ final class BudgetForecastTests: XCTestCase {
         XCTAssertEqual(try forecast(2_000, on: date(2026, 12, 20))?.level, .within)
     }
 
+    func testTotalBudgetCountsEveryCategoryAndSubscription() throws {
+        try store.setLimit(won(20_000), for: .total, at: date(2026, 1, 1), calendar: calendar)
+        try spend(6_000, on: date(2026, 12, 3))
+        let edited = try spend(5_000, on: date(2026, 12, 4), in: .transport)
+        container.mainContext.insert(
+            RecurringSubscription(
+                name: "Music",
+                money: won(4_000),
+                billingCycle: .monthly,
+                startedAt: try date(2026, 10, 5),
+                nextRenewalAt: try date(2026, 12, 5),
+                timeZone: calendar.timeZone
+            )
+        )
+        try container.mainContext.save()
+
+        let added = try store.forecast(
+            saving: won(6_000), for: .total, on: date(2026, 12, 25), calendar: calendar
+        )
+        XCTAssertEqual(added?.spent, won(21_000))
+        XCTAssertEqual(added?.level, .exceeded)
+        let changed = try store.forecast(
+            saving: won(1_000), for: .total, on: date(2026, 12, 25), replacing: edited, calendar: calendar
+        )
+        XCTAssertEqual(changed?.spent, won(11_000))
+        XCTAssertNil(try forecast(6_000))
+
+        let summary = try MonthlySummary(
+            expenses: container.mainContext.fetch(FetchDescriptor<Expense>()),
+            subscriptions: container.mainContext.fetch(FetchDescriptor<RecurringSubscription>()),
+            budgets: container.mainContext.fetch(FetchDescriptor<CategoryBudget>()),
+            monthOf: date(2026, 12, 25),
+            calendar: calendar
+        )
+        XCTAssertEqual(summary.totalBudget?.spent, won(15_000))
+        XCTAssertTrue(summary.categories.allSatisfy { $0.budget == nil })
+        XCTAssertEqual(
+            try store.averageSpending(for: .total, before: date(2027, 1, 5), calendar: calendar).map(\.money),
+            [won((15_000 + 4_000 + 4_000) / 3)]
+        )
+    }
+
     func testMissingLimitAndOtherCurrencyHaveNoForecast() throws {
         XCTAssertNil(try forecast(5_000))
         try setLimit(1_000)
