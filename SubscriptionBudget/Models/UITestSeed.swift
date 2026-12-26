@@ -72,7 +72,8 @@ enum UITestSeed {
                 title: "병원",
                 money: Money(minorUnits: 12_000, currency: .krw),
                 spentAt: .now,
-                category: .health
+                category: .health,
+                note: "감기약과 진료비"
             )
         )
         let limits: [(SpendingCategory, Int)] = [(.food, 100_000), (.transport, 50_000), (.health, 50_000)]
