@@ -7,6 +7,7 @@ struct ExpenseListView: View {
     @Environment(\.locale) private var locale
     @Query private var expenses: [Expense]
     @State private var filter = RecordFilter()
+    @State private var order = ExpenseOrder.newest
     @State private var editor: ExpenseEditor?
     @State private var isChoosingFile = false
     @State private var preview: ImportPreview<ValidExpense>?
@@ -19,19 +20,19 @@ struct ExpenseListView: View {
                 if filter.isNarrowing {
                     foundTotal(visibleExpenses)
                 }
-                ForEach(sections) { section in
+                ForEach(groups) { group in
                     Section {
-                        ForEach(section.elements) { expense in
+                        ForEach(group.expenses) { expense in
                             Button {
                                 edit(expense)
                             } label: {
-                                ExpenseRow(expense: expense)
+                                ExpenseRow(expense: expense, showsYear: order == .largest)
                             }
                             .buttonStyle(.plain)
                         }
-                        .onDelete { delete(at: $0, in: section) }
+                        .onDelete { delete(at: $0, in: group) }
                     } header: {
-                        header(section)
+                        header(group)
                     }
                 }
             }
@@ -56,7 +57,7 @@ struct ExpenseListView: View {
                 prompt: "내용이나 메모"
             )
             .toolbar {
-                FilterMenu(filter: $filter)
+                FilterMenu(filter: $filter, order: $order)
                 Menu("CSV 파일", systemImage: "doc.text") {
                     if let file = exportFile {
                         ShareLink(item: file, preview: SharePreview(file.name)) {
@@ -94,12 +95,8 @@ struct ExpenseListView: View {
         }
     }
 
-    private var sections: [MonthSection<Expense>] {
-        MonthSection.group(
-            visibleExpenses,
-            by: { $0.spentDate(in: calendar) },
-            calendar: calendar
-        )
+    private var groups: [ExpenseGroup] {
+        ExpenseGroup.groups(of: visibleExpenses, by: order, calendar: calendar)
     }
 
     private var visibleExpenses: [Expense] {
@@ -115,11 +112,14 @@ struct ExpenseListView: View {
         return CSVFile(name: "expenses.csv") { exporter.expenses(rows) }
     }
 
-    private func header(_ section: MonthSection<Expense>) -> some View {
+    private func header(_ group: ExpenseGroup) -> some View {
         AdaptiveRow {
-            Text(section.month, format: .dateTime.year().month())
+            switch group.kind {
+            case .month(let month): Text(month, format: .dateTime.year().month())
+            case .currency(let code): Text("\(code) 금액 큰 순")
+            }
         } trailing: {
-            Text(total(section.elements))
+            Text(total(group.expenses))
         }
         .foregroundStyle(Color.supporting)
     }
@@ -159,9 +159,9 @@ struct ExpenseListView: View {
         }
     }
 
-    private func delete(at offsets: IndexSet, in section: MonthSection<Expense>) {
+    private func delete(at offsets: IndexSet, in group: ExpenseGroup) {
         do {
-            deleted = try ExpenseStore(context: modelContext).delete(offsets.map { section.elements[$0] })
+            deleted = try ExpenseStore(context: modelContext).delete(offsets.map { group.expenses[$0] })
         } catch {
             errorMessage = "삭제하지 못했어요"
         }

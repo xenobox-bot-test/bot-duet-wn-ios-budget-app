@@ -93,6 +93,23 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "식비 ₩70,000").appears(within: 10))
     }
 
+    func testExpensesCanBeOrderedByAmount() {
+        app.launchEnvironment["UITEST_SAMPLE_RECORDS"] = "1"
+        app.launch()
+        app.tabBars.buttons["지출"].tap()
+        let menu = app.navigationBars.buttons["필터"]
+        XCTAssertTrue(menu.appears(within: 10))
+        menu.tap()
+        app.buttons["금액 큰 순"].tap()
+        XCTAssertTrue(text(containing: "KRW 금액 큰 순").appears(within: 10))
+        let amounts = ["₩1,200,000", "₩900,000", "₩600,000", "₩300,000", "₩85,000"].map {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", $0)).firstMatch.frame.minY
+        }
+        XCTAssertEqual(amounts, amounts.sorted())
+        XCTAssertEqual(Set(amounts).count, amounts.count)
+        capture("expenses by amount")
+    }
+
     func testCategoryOpensItsRecordsAndFollowsAnEdit() {
         app.launchEnvironment["UITEST_SAMPLE_RECORDS"] = "1"
         app.launch()
