@@ -63,6 +63,15 @@ extension ActivityFilter {
     }
 }
 
+extension ExpenseOrder {
+    var displayName: String {
+        switch self {
+        case .newest: "최근 순"
+        case .largest: "금액 큰 순"
+        }
+    }
+}
+
 extension ImportProblem {
     var message: String {
         switch self {

@@ -2,10 +2,16 @@ import SwiftUI
 
 struct FilterMenu: View {
     @Binding var filter: RecordFilter
+    var order: Binding<ExpenseOrder>?
     var showsActivity = false
 
     var body: some View {
         Menu {
+            if let order {
+                Picker("순서", selection: order) {
+                    ForEach(ExpenseOrder.allCases, id: \.self) { Text($0.displayName) }
+                }
+            }
             Picker("분류", selection: $filter.category) {
                 Text("모든 분류").tag(SpendingCategory?.none)
                 ForEach(SpendingCategory.allCases, id: \.self) { category in

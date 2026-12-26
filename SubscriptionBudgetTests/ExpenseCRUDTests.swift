@@ -91,6 +91,31 @@ final class ExpenseCRUDTests: XCTestCase {
         XCTAssertEqual(try fetch(container).map(\.title), ["Edited"])
     }
 
+    func testLargestOrderKeepsCurrenciesApart() throws {
+        let records: [(String, Int, String, Double)] = [
+            ("a", 500, "KRW", 0), ("b", 9_000, "KRW", 1), ("c", 500, "KRW", 2),
+            ("d", 99_999, "USD", 3), ("e", 1, "XXX", 4), ("g", 500, "KRW", 2)
+        ]
+        let expenses = records.map { title, amount, code, day in
+            let expense = Expense(
+                title: title,
+                money: Money(minorUnits: amount, currency: .krw),
+                spentAt: Date(timeIntervalSince1970: day * 86_400)
+            )
+            expense.currencyCode = code
+            return expense
+        }
+
+        let groups = ExpenseGroup.groups(of: expenses, by: .largest, calendar: .current)
+
+        XCTAssertEqual(groups.map(\.kind), [.currency("KRW"), .currency("USD"), .currency("XXX")])
+        XCTAssertEqual(groups.map { $0.expenses.map(\.title) }, [["b", "c", "g", "a"], ["d"], ["e"]])
+        XCTAssertEqual(
+            ExpenseGroup.groups(of: expenses, by: .newest, calendar: .current).flatMap(\.expenses).count,
+            expenses.count
+        )
+    }
+
     func testMonthSectionsAreNewestFirst() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
