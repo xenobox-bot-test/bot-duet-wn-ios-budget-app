@@ -87,5 +87,7 @@ jobs:
         if: ${{ !cancelled() && hashFiles('Screenshots/**') != '' }}
         with:
           name: screenshots
-          path: Screenshots
+          path: |
+            Screenshots
+            !Screenshots/**/*.mp4
           retention-days: 7

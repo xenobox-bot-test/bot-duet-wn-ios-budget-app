@@ -204,12 +204,18 @@ struct ExpenseListView: View {
         AdaptiveRow {
             switch group.kind {
             case .month(let month): Text(month, format: .dateTime.year().month())
+            case .day(let day): Text(day, format: dayStyle(day))
             case .currency(let code): Text("\(code) 금액 큰 순")
             }
         } trailing: {
             Text(total(group.expenses))
         }
         .foregroundStyle(Color.supporting)
+    }
+
+    private func dayStyle(_ day: Date) -> Date.FormatStyle {
+        let style = Date.FormatStyle.dateTime.month().day().weekday(.wide)
+        return calendar.isDate(day, equalTo: .now, toGranularity: .year) ? style : style.year()
     }
 
     @ViewBuilder

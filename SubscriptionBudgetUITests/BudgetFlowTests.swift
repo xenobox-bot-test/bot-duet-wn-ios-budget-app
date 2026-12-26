@@ -171,6 +171,15 @@ final class BudgetFlowTests: XCTestCase {
         capture("expenses by amount")
 
         menu.tap()
+        app.buttons["날짜별 합계"].tap()
+        let today = Date.now.formatted(
+            .dateTime.month().day().weekday(.wide).locale(Locale(identifier: "ko_KR"))
+        )
+        XCTAssertTrue(text(containing: today).appears(within: 10), today)
+        XCTAssertTrue(text(containing: "₩151,000 + US$1,234.50").exists)
+        capture("expenses by day")
+
+        menu.tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "기간")).firstMatch.tap()
         app.buttons["지난달"].tap()
         XCTAssertTrue(text(containing: "찾은 지출 1건").appears(within: 10))
