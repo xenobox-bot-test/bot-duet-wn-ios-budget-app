@@ -95,6 +95,11 @@ final class ScreenAuditTests: XCTestCase {
         if textSize == .standard {
             findMissingSubscriptionFields()
         }
+        let history = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "지난 결제 4번")).firstMatch
+        bringIntoView(history)
+        history.tap()
+        try check("payment history", titled: "지난 결제")
+        app.navigationBars["지난 결제"].buttons.firstMatch.tap()
         app.navigationBars.buttons["취소"].tap()
         app.navigationBars.buttons["CSV 파일"].tap()
         app.buttons["CSV 가져오기"].tap()
@@ -356,7 +361,7 @@ final class ScreenAuditTests: XCTestCase {
     }
 
     private func findMissingSubscriptionFields() {
-        for label in ["통화", "분류", "주기", "시작일", "다음 결제일", "사용 중", "1년 비용: ₩130,800", "지금까지 낸 돈: ₩43,600 (4번)"]
+        for label in ["통화", "분류", "주기", "시작일", "다음 결제일", "사용 중", "1년 비용: ₩130,800", "지난 결제 4번"]
         where !element(containing: label).exists {
             findings.append("subscription form: '\(label)' has no element")
         }

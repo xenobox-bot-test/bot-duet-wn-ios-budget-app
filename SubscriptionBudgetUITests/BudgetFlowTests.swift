@@ -281,6 +281,12 @@ final class BudgetFlowTests: XCTestCase {
         capture("previous month")
 
         editSubscription {
+            text(containing: "지난 결제 4번").tap()
+            XCTAssertTrue(text(containing: "₩1,100 올랐어요").appears(within: 10))
+            XCTAssertTrue(text(containing: "₩44,700").exists)
+            capture("payment history")
+            app.navigationBars["지난 결제"].buttons.firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["구독 편집"].appears(within: 10))
             turnOnHistoryRewriting()
             capture("rewrite history")
         }
