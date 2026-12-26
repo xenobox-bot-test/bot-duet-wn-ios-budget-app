@@ -67,7 +67,7 @@ struct ExpenseListView: View {
                 prompt: "내용이나 메모"
             )
             .toolbar {
-                FilterMenu(filter: $filter) {
+                FilterMenu(filter: $filter, showsPeriod: true) {
                     Picker("순서", selection: $order) {
                         ForEach(ExpenseOrder.allCases, id: \.self) { Text($0.displayName) }
                     }
@@ -114,7 +114,7 @@ struct ExpenseListView: View {
     }
 
     private var visibleExpenses: [Expense] {
-        filter.expenses(in: expenses)
+        filter.expenses(in: expenses, today: .now, calendar: calendar)
     }
 
     private var exportFile: CSVFile? {

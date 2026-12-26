@@ -18,23 +18,31 @@ struct RecordFilter: Equatable, Sendable {
     var query = ""
     var category: SpendingCategory?
     var activity = ActivityFilter.all
+    var period = RecordPeriod.all
 
     var isNarrowing: Bool {
-        !terms.isEmpty || category != nil || activity != .all
+        !terms.isEmpty || category != nil || activity != .all || period != .all
     }
 
-    func matches(expense: Expense) -> Bool {
-        !expenses(in: [expense]).isEmpty
+    func matches(expense: Expense, today: Date = .now, calendar: Calendar = .current) -> Bool {
+        !expenses(in: [expense], today: today, calendar: calendar).isEmpty
     }
 
     func matches(subscription: RecurringSubscription) -> Bool {
         !subscriptions(in: [subscription]).isEmpty
     }
 
-    func expenses(in expenses: [Expense]) -> [Expense] {
+    func expenses(
+        in expenses: [Expense],
+        today: Date = .now,
+        calendar: Calendar = .current
+    ) -> [Expense] {
         let terms = terms
+        let range = period.range(today: today, calendar: calendar)
         return expenses.filter {
-            includes($0.category) && Self.contains(terms, in: [$0.title, $0.note])
+            (range?.contains($0.spentAt) ?? true)
+                && includes($0.category)
+                && Self.contains(terms, in: [$0.title, $0.note])
         }
     }
 

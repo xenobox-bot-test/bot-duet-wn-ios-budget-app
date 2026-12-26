@@ -163,6 +163,14 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertEqual(Set(amounts).count, amounts.count)
         capture("expenses by amount")
 
+        menu.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "기간")).firstMatch.tap()
+        app.buttons["지난달"].tap()
+        XCTAssertTrue(text(containing: "찾은 지출 1건").appears(within: 10))
+        XCTAssertTrue(text(containing: "₩300,000").exists)
+        XCTAssertFalse(text(containing: "₩600,000").exists)
+        capture("expenses of last month")
+
         app.tabBars.buttons["구독"].tap()
         app.navigationBars.buttons["필터"].tap()
         app.buttons["비용 큰 순"].tap()
