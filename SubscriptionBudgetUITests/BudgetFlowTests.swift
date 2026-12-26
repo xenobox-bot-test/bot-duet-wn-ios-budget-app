@@ -116,6 +116,26 @@ final class BudgetFlowTests: XCTestCase {
         capture("category records")
     }
 
+    func testYearSummaryOpensAMonth() {
+        app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "24"
+        app.launch()
+        let year = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "년 요약")).firstMatch
+        for _ in 0..<4 where !(year.exists && year.isHittable) {
+            app.swipeUp()
+        }
+        year.tap()
+        app.buttons["이전 해"].tap()
+        XCTAssertTrue(text(containing: "₩130,800").appears(within: 10))
+        XCTAssertFalse(text(containing: "오늘까지 쓴 돈만").exists)
+        capture("year summary")
+        app.buttons.matching(identifier: "year-month").firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["월간 요약"].appears(within: 10))
+        for _ in 0..<4 where !app.buttons["이전 달"].exists {
+            app.swipeDown()
+        }
+        XCTAssertTrue(text(containing: "년 1월").appears(within: 10))
+    }
+
     func testSubscriptionCanBeEditedSearchedAndDeleted() {
         app.launch()
         addRecord(tab: "구독", nameField: "이름", name: "Music", amount: "10900")

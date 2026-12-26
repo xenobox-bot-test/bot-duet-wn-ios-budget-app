@@ -20,7 +20,7 @@ struct MonthlyPlanView: View {
         NavigationStack {
             List {
                 Section {
-                    MonthPicker(month: $month)
+                    PeriodPicker(date: $month)
                     Picker("보기", selection: $layout) {
                         Text("리스트").tag(Layout.list)
                         Text("캘린더").tag(Layout.calendar)

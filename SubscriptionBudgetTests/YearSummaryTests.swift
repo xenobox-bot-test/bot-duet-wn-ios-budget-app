@@ -1,0 +1,112 @@
+import XCTest
+@testable import SubscriptionBudget
+
+@MainActor
+final class YearSummaryTests: XCTestCase {
+    private var calendar: Calendar!
+
+    override func setUpWithError() throws {
+        calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
+    }
+
+    func testCurrentYearStopsAtToday() throws {
+        let summary = try summary(
+            expenses: [
+                expense(9_999, on: date(2025, 12, 31)),
+                expense(1_000, on: date(2026, 1, 1)),
+                expense(2_000, .health, on: date(2026, 3, 10).addingTimeInterval(86_399)),
+                expense(9_999, on: date(2026, 3, 11))
+            ],
+            year: date(2026, 8, 1),
+            today: date(2026, 3, 10)
+        )
+
+        XCTAssertEqual(summary.expenseTotals, [won(3_000)])
+        XCTAssertEqual(summary.subscriptionTotals, [won(20_000)])
+        XCTAssertEqual(summary.totals, [won(23_000)])
+        XCTAssertEqual(summary.months.map(\.start), try (1...3).map { try date(2026, $0, 1) })
+        XCTAssertEqual(summary.months.map(\.totals), [[won(11_000)], [won(10_000)], [won(2_000)]])
+        XCTAssertEqual(
+            Dictionary(uniqueKeysWithValues: summary.categories.map { ($0.category, $0.totals) }),
+            [.food: [won(1_000)], .health: [won(2_000)], .other: [won(20_000)]]
+        )
+        XCTAssertEqual(summary.months.map { summary.share(of: $0) }, [1, 10.0 / 11, 2.0 / 11])
+    }
+
+    func testPastYearMatchesItsMonths() throws {
+        let expenses = try (0..<60).map { try expense(100 + $0, on: date(2024, 1, 1 + $0 * 6)) }
+        let subscription = try subscription()
+        let summary = try YearSummary(
+            expenses: expenses,
+            subscriptions: [subscription],
+            yearOf: date(2024, 5, 1),
+            today: date(2026, 3, 10),
+            calendar: calendar
+        )
+
+        XCTAssertEqual(summary.months.count, 12)
+        for month in summary.months {
+            let monthly = try MonthlySummary(
+                expenses: expenses,
+                subscriptions: [subscription],
+                budgets: [],
+                monthOf: month.start,
+                calendar: calendar
+            )
+            XCTAssertEqual(month.totals, monthly.totals)
+        }
+        XCTAssertEqual(
+            summary.totals,
+            try SpendingCalculator.totalsByCurrency(of: summary.months.flatMap(\.totals))
+        )
+    }
+
+    func testYearsWithoutRecordsAreEmpty() throws {
+        let future = try summary(expenses: [], year: date(2027, 1, 1), today: date(2026, 3, 10))
+        XCTAssertTrue(future.months.isEmpty)
+        XCTAssertTrue(future.totals.isEmpty)
+        let past = try summary(expenses: [], year: date(2020, 1, 1), today: date(2026, 3, 10))
+        XCTAssertEqual(past.months.count, 12)
+        XCTAssertTrue(past.totals.isEmpty)
+        XCTAssertNil(past.share(of: past.months[0]))
+    }
+
+    private func summary(expenses: [Expense], year: Date, today: Date) throws -> YearSummary {
+        try YearSummary(
+            expenses: expenses,
+            subscriptions: [subscription()],
+            yearOf: year,
+            today: today,
+            calendar: calendar
+        )
+    }
+
+    private func expense(
+        _ amount: Int,
+        _ category: SpendingCategory = .food,
+        on day: Date
+    ) -> Expense {
+        Expense(title: "x", money: won(amount), spentAt: day, category: category, timeZone: calendar.timeZone)
+    }
+
+    private func subscription() throws -> RecurringSubscription {
+        let start = try date(2024, 2, 25)
+        return RecurringSubscription(
+            name: "Music",
+            money: won(10_000),
+            billingCycle: .monthly,
+            startedAt: start,
+            nextRenewalAt: start,
+            timeZone: calendar.timeZone
+        )
+    }
+
+    private func won(_ amount: Int) -> Money {
+        Money(minorUnits: amount, currency: .krw)
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
+        try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: day)))
+    }
+}

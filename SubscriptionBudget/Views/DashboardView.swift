@@ -16,7 +16,7 @@ struct DashboardView: View {
         NavigationStack {
             List {
                 Section {
-                    MonthPicker(month: $month)
+                    PeriodPicker(date: $month)
                 }
                 switch summary {
                 case .success(let summary):
@@ -38,6 +38,12 @@ struct DashboardView: View {
             }
             .expenseSheet($editor)
         }
+    }
+
+    private var yearName: String {
+        month.formatted(
+            Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone).year()
+        )
     }
 
     private var summary: Result<MonthlySummary, Error> {
@@ -109,6 +115,9 @@ struct DashboardView: View {
         if let trend, !trend.currencies.isEmpty {
             Section("최근 6개월") {
                 SpendingTrendView(trend: trend)
+                NavigationLink("\(yearName) 요약") {
+                    YearSummaryView(month: $month, today: today)
+                }
             }
         }
         Section("카테고리") {

@@ -1,0 +1,112 @@
+import SwiftData
+import SwiftUI
+
+struct YearSummaryView: View {
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
+    @Environment(\.dismiss) private var dismiss
+    @Query private var expenses: [Expense]
+    @Query private var subscriptions: [RecurringSubscription]
+    @State private var year: Date
+    @Binding private var month: Date
+
+    private let today: Date
+
+    init(month: Binding<Date>, today: Date) {
+        _month = month
+        _year = State(initialValue: month.wrappedValue)
+        self.today = today
+    }
+
+    var body: some View {
+        List {
+            Section {
+                PeriodPicker(date: $year, unit: .year)
+            }
+            switch summary {
+            case .success(let summary) where summary.totals.isEmpty:
+                Text("이 해에는 기록이 없어요")
+                    .foregroundStyle(Color.supporting)
+            case .success(let summary):
+                content(for: summary)
+            case .failure:
+                Text("요약을 계산할 수 없어요")
+                    .foregroundStyle(Color.warning)
+            }
+        }
+        .navigationTitle("1년 요약")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var summary: Result<YearSummary, Error> {
+        Result {
+            try YearSummary(
+                expenses: expenses,
+                subscriptions: subscriptions,
+                yearOf: year,
+                today: today,
+                calendar: calendar
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func content(for summary: YearSummary) -> some View {
+        Section {
+            row("전체", summary.totals)
+                .font(.headline)
+            row("지출", summary.expenseTotals)
+            row("구독 결제", summary.subscriptionTotals)
+        } header: {
+            Text("합계")
+                .foregroundStyle(Color.supporting)
+        } footer: {
+            if calendar.isDate(year, equalTo: today, toGranularity: .year) {
+                Text("오늘까지 쓴 돈만 더했어요.")
+                    .foregroundStyle(Color.supporting)
+            }
+        }
+        Section {
+            ForEach(summary.categories) { row($0.category.displayName, $0.totals) }
+        } header: {
+            Text("카테고리")
+                .foregroundStyle(Color.supporting)
+        }
+        Section {
+            ForEach(summary.months) { month in
+                Button {
+                    self.month = month.start
+                    dismiss()
+                } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        AdaptiveRow {
+                            Text(name(of: month))
+                        } trailing: {
+                            AmountsText(amounts: month.totals)
+                        }
+                        if let share = summary.share(of: month) {
+                            ProgressView(value: share)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("year-month")
+            }
+        } header: {
+            Text("월별")
+                .foregroundStyle(Color.supporting)
+        }
+    }
+
+    private func row(_ title: String, _ totals: [Money]) -> some View {
+        LabeledContent(title, value: totals.formattedList(locale: locale))
+    }
+
+    private func name(of month: YearSummary.Month) -> String {
+        month.start.formatted(
+            Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone).month()
+        )
+    }
+}
