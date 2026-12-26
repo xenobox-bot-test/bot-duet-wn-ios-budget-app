@@ -32,6 +32,12 @@ struct MonthRecords {
         Dictionary(grouping: expenses) { calendar.component(.day, from: $0.spentDate(in: calendar)) }
     }
 
+    func largestExpenses(calendar: Calendar, count: Int = 3) -> [Expense] {
+        ExpenseGroup.groups(of: expenses, by: .largest, calendar: calendar)
+            .filter { $0.expenses.count >= count }
+            .flatMap { $0.expenses.prefix(count) }
+    }
+
     func payments(in category: SpendingCategory) -> [PlannedPayment] {
         payments.filter { $0.category == category }
     }

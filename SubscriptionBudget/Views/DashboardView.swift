@@ -18,9 +18,10 @@ struct DashboardView: View {
                 Section {
                     PeriodPicker(date: $month)
                 }
-                switch summary {
-                case .success(let summary):
-                    content(for: summary)
+                switch monthly {
+                case .success(let monthly):
+                    content(for: monthly.summary)
+                    largest(in: monthly.records)
                 case .failure:
                     Text("요약을 계산할 수 없어요")
                         .foregroundStyle(Color.warning)
@@ -55,15 +56,18 @@ struct DashboardView: View {
         )
     }
 
-    private var summary: Result<MonthlySummary, Error> {
+    private var monthly: Result<(records: MonthRecords, summary: MonthlySummary), Error> {
         Result {
-            try MonthlySummary(
+            let records = try MonthRecords(
                 expenses: expenses,
                 subscriptions: subscriptions,
-                budgets: budgets,
                 monthOf: month,
                 calendar: calendar
             )
+            let summary = try MonthlySummary(
+                records: records, budgets: budgets, monthOf: month, calendar: calendar
+            )
+            return (records, summary)
         }
     }
 
@@ -156,6 +160,30 @@ struct DashboardView: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func largest(in records: MonthRecords) -> some View {
+        let expenses = records.largestExpenses(calendar: calendar)
+        if !expenses.isEmpty {
+            Section("가장 큰 지출") {
+                ForEach(expenses) { expense in
+                    Button {
+                        edit(expense)
+                    } label: {
+                        ExpenseRow(expense: expense)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func edit(_ expense: Expense) {
+        guard let draft = try? ExpenseDraft(expense: expense, calendar: calendar, locale: locale) else {
+            return
+        }
+        editor = ExpenseEditor(draft: draft, expense: expense)
     }
 
     private func message(for summary: MonthlySummary) -> String? {

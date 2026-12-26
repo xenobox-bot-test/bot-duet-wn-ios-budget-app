@@ -74,6 +74,23 @@ final class CategoryRecordsTests: XCTestCase {
         }
     }
 
+    func testLargestExpensesAreComparedWithinTheirCurrency() throws {
+        let dollars = Money(minorUnits: 9_900, currency: .usd)
+        let expenses = try [
+            expense("커피", .food, day: 3, money: won(4_500)),
+            expense("월세", .housing, day: 1, money: won(700_000)),
+            expense("해외", .food, day: 4, money: dollars),
+            expense("장보기", .food, day: 9, money: won(82_000)),
+            expense("택시", .transport, day: 4, money: won(15_000)),
+            expense("지난달", .food, month: 11, day: 30, money: won(900_000))
+        ]
+        let largest = try records(expenses: expenses, subscriptions: []).largestExpenses(calendar: calendar)
+        XCTAssertEqual(largest.map(\.title), ["월세", "장보기", "택시"])
+
+        let few = try records(expenses: Array(expenses.prefix(3)), subscriptions: [])
+        XCTAssertTrue(few.largestExpenses(calendar: calendar).isEmpty)
+    }
+
     func testAllowanceSharesWhatIsLeftOverTheRemainingDays() throws {
         XCTAssertEqual(try allowance(spent: 85_000, on: date(2026, 12, 25))?.money, won(2_142))
         XCTAssertEqual(try allowance(spent: 85_000, on: date(2026, 12, 25))?.days, 7)
