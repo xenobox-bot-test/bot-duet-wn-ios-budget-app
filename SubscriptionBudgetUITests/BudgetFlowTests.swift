@@ -143,6 +143,12 @@ final class BudgetFlowTests: XCTestCase {
         askToDelete(row)
         app.alerts.buttons["삭제"].tap()
         XCTAssertTrue(app.staticTexts["등록된 구독이 없어요"].appears(within: 10))
+        XCTAssertTrue(app.staticTexts["'Music' 구독을 지웠어요"].exists)
+        capture("deleted subscription")
+        app.buttons["되돌리기"].tap()
+        XCTAssertTrue(text(containing: "12,000").appears(within: 10))
+        XCTAssertTrue(row.exists)
+        XCTAssertFalse(app.buttons["되돌리기"].exists)
     }
 
     func testImportShowsAPreviewAndSkipsExistingExpenses() {

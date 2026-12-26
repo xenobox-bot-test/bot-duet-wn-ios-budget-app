@@ -57,7 +57,7 @@ final class RareStoreTests: XCTestCase {
         XCTAssertThrowsError(try store.pause(subscription))
         XCTAssertTrue(subscription.isActive)
         XCTAssertThrowsError(try store.add(values(name: "Radio", amount: 2_000)))
-        XCTAssertThrowsError(try store.delete([subscription]))
+        XCTAssertThrowsError(try store.delete(subscription))
         XCTAssertThrowsError(try ExpenseStore(context: context).delete([expense]))
         XCTAssertThrowsError(
             try BudgetStore(context: context).setLimit(Money(minorUnits: 5, currency: .krw), for: .food)
