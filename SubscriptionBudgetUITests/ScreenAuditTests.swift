@@ -74,6 +74,11 @@ final class ScreenAuditTests: XCTestCase {
         bringIntoView(element(containing: "보다 ₩149,000 덜 썼어요"))
         chooseChartMonth()
         try check("summary chart", titled: "월간 요약")
+        let year = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "년 요약")).firstMatch
+        bringIntoView(year)
+        year.tap()
+        try check("year summary", titled: "1년 요약")
+        app.navigationBars["1년 요약"].buttons.firstMatch.tap()
         openCategory(withLimit: "한도 ₩100,000")
         try check("category records", titled: "식비")
         app.navigationBars["식비"].buttons.firstMatch.tap()
