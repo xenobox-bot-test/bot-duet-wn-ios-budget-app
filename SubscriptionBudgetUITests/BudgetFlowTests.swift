@@ -114,25 +114,29 @@ final class BudgetFlowTests: XCTestCase {
         app.launch()
         app.tabBars.buttons["지출"].tap()
         app.navigationBars.buttons["추가"].tap()
-        for (title, amount) in [("Coffee", "4500"), ("Bread", "3200")] {
-            enter(title, into: "내용")
+        let category = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "분류")).firstMatch
+        category.tap()
+        app.buttons["식비"].tap()
+        for amount in ["4500", "3200"] {
+            enter("Coffee", into: "내용")
+            XCTAssertTrue(shown(category).contains("식비"), shown(category))
             enter(amount, into: "금액")
             let another = app.buttons["저장하고 하나 더 적기"]
             for _ in 0..<4 where !(another.exists && another.isHittable) {
                 app.swipeUp()
             }
             another.tap()
-            XCTAssertTrue(text(containing: "'\(title)' 지출을 저장했어요").appears(within: 10))
-            capture("saved \(title)")
+            XCTAssertTrue(text(containing: "'Coffee' 지출을 저장했어요").appears(within: 10))
+            capture("saved \(amount)")
             let field = app.textFields["내용"]
             for _ in 0..<4 where !(field.exists && field.isHittable) {
                 app.swipeDown()
             }
+            XCTAssertTrue(shown(category).contains("기타"), shown(category))
         }
         app.navigationBars.buttons["취소"].tap()
         XCTAssertTrue(text(containing: "₩7,700").appears(within: 10))
-        XCTAssertTrue(text(containing: "Coffee").exists)
-        XCTAssertTrue(text(containing: "Bread").exists)
+        XCTAssertTrue(text(containing: "Coffee, 식비").exists)
     }
 
     func testFrequentExpenseIsRecordedAgainInTwoTaps() {
@@ -532,6 +536,10 @@ final class BudgetFlowTests: XCTestCase {
         change()
         app.navigationBars.buttons["저장"].tap()
         XCTAssertTrue(row.appears(within: 10))
+    }
+
+    private func shown(_ element: XCUIElement) -> String {
+        "\(element.label) \(element.value as? String ?? "")"
     }
 
     private func replaceAmount(with value: String) {

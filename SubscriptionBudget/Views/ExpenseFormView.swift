@@ -10,6 +10,7 @@ struct ExpenseFormView: View {
     @State private var frequentExpenses: [FrequentExpense] = []
     @State private var forecasts: [BudgetScope: BudgetStatus] = [:]
     @State private var isAlreadyRecorded = false
+    @State private var hasChosenCategory: Bool
     @State private var savedTitle: String?
     @State private var errorMessage: String?
 
@@ -17,6 +18,7 @@ struct ExpenseFormView: View {
 
     init(draft: ExpenseDraft, expense: Expense? = nil) {
         _draft = State(initialValue: draft)
+        _hasChosenCategory = State(initialValue: !draft.isUntouched)
         self.expense = expense
     }
 
@@ -50,7 +52,7 @@ struct ExpenseFormView: View {
                 Picker("통화", selection: $draft.currency) {
                     ForEach(Currency.allCases, id: \.self) { Text($0.rawValue) }
                 }
-                Picker("분류", selection: $draft.category) {
+                Picker("분류", selection: chosenCategory) {
                     ForEach(SpendingCategory.allCases, id: \.self) { Text($0.displayName) }
                 }
                 DatePicker("날짜", selection: $draft.spentAt, displayedComponents: .date)
@@ -70,6 +72,7 @@ struct ExpenseFormView: View {
                 }
             }
             .onAppear(perform: loadFrequentExpenses)
+            .onChange(of: draft.title, useUsualCategory)
             .onChange(of: draft, initial: true) {
                 updateForecast()
                 isAlreadyRecorded = findsSameExpense()
@@ -92,6 +95,7 @@ struct ExpenseFormView: View {
     private func frequentRow(_ frequent: FrequentExpense) -> some View {
         Button {
             draft.fill(from: frequent, locale: locale)
+            hasChosenCategory = true
             frequentExpenses = []
         } label: {
             AdaptiveRow {
@@ -108,6 +112,25 @@ struct ExpenseFormView: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("입력 칸을 채워요. 저장하기 전에 고칠 수 있어요")
+    }
+
+    private var chosenCategory: Binding<SpendingCategory> {
+        Binding {
+            draft.category
+        } set: {
+            draft.category = $0
+            hasChosenCategory = true
+        }
+    }
+
+    private func useUsualCategory() {
+        guard expense == nil, !hasChosenCategory else { return }
+        let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard
+            !title.isEmpty,
+            let category = try? ExpenseStore(context: modelContext).usualCategory(for: title)
+        else { return }
+        draft.category = category
     }
 
     private func loadFrequentExpenses() {
@@ -163,6 +186,7 @@ struct ExpenseFormView: View {
         guard save() else { return }
         savedTitle = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         draft = draft.next
+        hasChosenCategory = false
         loadFrequentExpenses()
     }
 
