@@ -236,6 +236,16 @@ final class BudgetFlowTests: XCTestCase {
         app.navigationBars.buttons["저장"].tap()
         XCTAssertTrue(text(containing: "12,000").appears(within: 10))
 
+        row.swipeRight()
+        app.buttons["중지"].tap()
+        XCTAssertTrue(text(containing: "중지됨").appears(within: 10))
+        XCTAssertTrue(app.staticTexts["₩0"].exists)
+        capture("paused subscription")
+        row.swipeRight()
+        app.buttons["다시 시작"].tap()
+        XCTAssertTrue(text(containing: "중지됨").disappears(within: 10))
+        XCTAssertFalse(app.staticTexts["₩0"].exists)
+
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.appears(within: 10))
         search.tap()

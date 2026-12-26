@@ -81,6 +81,19 @@ struct HomeView: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                            if renewal.subscription.isActive {
+                                Button("중지", systemImage: "pause.fill") {
+                                    pause(renewal.subscription)
+                                }
+                                .tint(.gray)
+                            } else {
+                                Button("다시 시작", systemImage: "play.fill") {
+                                    resume(renewal.subscription)
+                                }
+                                .tint(.blue)
+                            }
+                        }
                         .swipeActions {
                             Button("삭제", systemImage: "trash") {
                                 deletion = Deletion(renewal.subscription)
@@ -249,6 +262,14 @@ struct HomeView: View {
             try SubscriptionStore(context: modelContext).pause(subscription, calendar: calendar)
         } catch {
             errorMessage = "중지하지 못했어요"
+        }
+    }
+
+    private func resume(_ subscription: RecurringSubscription) {
+        do {
+            try SubscriptionStore(context: modelContext).resume(subscription, calendar: calendar)
+        } catch {
+            errorMessage = "다시 시작하지 못했어요"
         }
     }
 
