@@ -657,6 +657,22 @@ final class BudgetFlowTests: XCTestCase {
         }
         app.tabBars.buttons["요약"].tap()
         XCTAssertTrue(text(containing: "12,000").appears(within: 10))
+        let year = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "년 요약")).firstMatch
+        for _ in 0..<4 where !app.canTap(year) {
+            app.swipeUp()
+        }
+        year.tap()
+        XCTAssertTrue(app.navigationBars["1년 요약"].appears(within: 10))
+        let rise = text(containing: "₩1,100 올랐어요")
+        for _ in 0..<3 where !rise.exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(rise.exists)
+        capture("price rise")
+        app.navigationBars["1년 요약"].buttons.firstMatch.tap()
+        for _ in 0..<4 where !app.canTap(app.buttons["이전 달"]) {
+            app.swipeDown()
+        }
         app.buttons["이전 달"].tap()
         XCTAssertTrue(text(containing: "10,900").appears(within: 10))
         XCTAssertFalse(text(containing: "12,000").exists)

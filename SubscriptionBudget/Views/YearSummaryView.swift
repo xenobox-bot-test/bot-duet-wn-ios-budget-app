@@ -102,6 +102,22 @@ struct YearSummaryView: View {
             Text("카테고리")
                 .foregroundStyle(Color.supporting)
         }
+        let rises = priceRises
+        if !rises.isEmpty {
+            Section {
+                ForEach(rises) { rise in
+                    LabeledContent {
+                        Text(rise.price.formatted(locale: locale))
+                    } label: {
+                        Text(rise.name)
+                        Text("\(rise.increase.formatted(locale: locale)) 올랐어요")
+                    }
+                }
+            } header: {
+                Text("구독료가 오른 구독")
+                    .foregroundStyle(Color.supporting)
+            }
+        }
         let repeated = repeatedTitles
         if let spentPeriod, !repeated.isEmpty {
             Section {
@@ -175,6 +191,15 @@ struct YearSummaryView: View {
             .compactMap { try? $0.values(in: calendar) }
             .filter { spentPeriod.contains($0.spentAt) }
         return (try? TitleSpending.most(in: values)) ?? []
+    }
+
+    private var priceRises: [PriceRise] {
+        guard let spentPeriod else { return [] }
+        return subscriptions
+            .filter(\.hasPayments)
+            .compactMap { try? $0.planned(in: calendar) }
+            .compactMap { PriceRise($0, in: spentPeriod, calendar: calendar) }
+            .sorted { $0.name < $1.name }
     }
 
     private var largestExpenses: [Expense] {
