@@ -26,7 +26,7 @@ final class BudgetFlowTests: XCTestCase {
 
         paymentDay.tap()
         let addOnDay = app.buttons["이 날에 지출 추가"]
-        for _ in 0..<4 where !(addOnDay.exists && addOnDay.isHittable) {
+        for _ in 0..<4 where !app.canTap(addOnDay) {
             app.swipeUp()
         }
         addOnDay.tap()
@@ -275,7 +275,7 @@ final class BudgetFlowTests: XCTestCase {
         let category = app.buttons
             .matching(NSPredicate(format: "label CONTAINS %@", "한도 ₩100,000, ₩15,000 남음"))
             .firstMatch
-        for _ in 0..<6 where !(category.exists && category.isHittable) {
+        for _ in 0..<6 where !app.canTap(category) {
             app.swipeUp()
         }
         category.tap()
@@ -311,7 +311,7 @@ final class BudgetFlowTests: XCTestCase {
         app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "24"
         app.launch()
         let year = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "년 요약")).firstMatch
-        for _ in 0..<4 where !(year.exists && year.isHittable) {
+        for _ in 0..<4 where !app.canTap(year) {
             app.swipeUp()
         }
         year.tap()
