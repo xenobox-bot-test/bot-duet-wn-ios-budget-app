@@ -6,12 +6,14 @@ struct PaymentReminderSync: ViewModifier {
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.reminderCenter) private var center
+    @Environment(AppLock.self) private var lock
     @Query private var subscriptions: [RecurringSubscription]
     @State private var scheduler = ReminderScheduler()
 
     func body(content: Content) -> some View {
         content
             .onChange(of: sources, initial: true) { schedule() }
+            .onChange(of: lock.isEnabled) { schedule() }
             .onChange(of: scenePhase) {
                 if scenePhase == .active { schedule() }
             }
@@ -28,7 +30,7 @@ struct PaymentReminderSync: ViewModifier {
 
     private func schedule() {
         scheduler.replaceAll(
-            with: ReminderPlanner(calendar: calendar, locale: locale)
+            with: ReminderPlanner(calendar: calendar, locale: locale, showsAmounts: !lock.isEnabled)
                 .reminders(for: sources, after: .now),
             in: center,
             calendar: calendar
