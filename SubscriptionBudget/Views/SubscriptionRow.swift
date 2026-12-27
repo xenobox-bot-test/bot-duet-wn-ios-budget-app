@@ -14,7 +14,7 @@ struct SubscriptionRow: View {
             date: renewalDate,
             distance: distance,
             amount: (try? subscription.charge().money.formatted(locale: locale)) ?? "금액 확인 필요",
-            status: subscription.isActive ? cycle + yearlyCost : "중지됨" + saved
+            status: subscription.isActive ? cycle + firstPayment + yearlyCost : "중지됨" + saved
         )
         .contentShape(Rectangle())
     }
@@ -22,6 +22,11 @@ struct SubscriptionRow: View {
     private var distance: DayDistance? {
         guard subscription.isActive else { return nil }
         return DayDistance(from: today, to: renewalDate, calendar: calendar)
+    }
+
+    private var firstPayment: String {
+        let start = subscription.startDate(in: calendar)
+        return DayDistance(from: today, to: start, calendar: calendar).days > 0 ? ", 첫 결제 전" : ""
     }
 
     private var yearlyCost: String {

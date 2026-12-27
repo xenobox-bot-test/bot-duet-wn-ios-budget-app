@@ -454,6 +454,20 @@ final class BudgetFlowTests: XCTestCase {
         app.navigationBars.buttons["저장"].tap()
         XCTAssertTrue(header.disappears(within: 10))
         XCTAssertTrue(text(containing: "Gym").exists)
+
+        app.navigationBars.buttons["추가"].tap()
+        let trial = app.switches["무료 체험 중"]
+        XCTAssertTrue(trial.appears(within: 10))
+        trial.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertTrue(text(containing: "첫 결제일").appears(within: 10))
+        XCTAssertFalse(text(containing: "시작일").exists)
+        capture("free trial")
+        enter("Video", into: "이름")
+        enter("17000", into: "금액")
+        app.navigationBars.buttons["저장"].tap()
+        let video = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Video")).firstMatch
+        XCTAssertTrue(video.appears(within: 10))
+        XCTAssertTrue(video.label.contains("첫 결제 전"), video.label)
     }
 
     private func chooseImport(titled title: String = "지출 가져오기") {
