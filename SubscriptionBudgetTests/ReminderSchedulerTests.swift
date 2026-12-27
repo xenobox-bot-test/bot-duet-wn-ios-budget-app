@@ -31,6 +31,8 @@ private actor FakeReminderCenter: ReminderCenter {
         await Task.yield()
         pending[reminder.identifier] = reminder
     }
+
+    func add(_ reminder: DailyReminder) async throws {}
 }
 
 @MainActor
