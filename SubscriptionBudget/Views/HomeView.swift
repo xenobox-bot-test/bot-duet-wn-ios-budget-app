@@ -53,6 +53,7 @@ struct HomeView: View {
     @State private var isChoosingFile = false
     @State private var preview: ImportPreview<SubscriptionRecord>?
     @State private var errorMessage: String?
+    @State private var monthlyExpenses: [MonthlyExpense] = []
 
     let today: Date
 
@@ -105,7 +106,12 @@ struct HomeView: View {
                         }
                     }
                 }
+                if !monthlyExpenses.isEmpty {
+                    monthlySection
+                }
             }
+            .onAppear(perform: findMonthlyExpenses)
+            .onChange(of: subscriptions.count, findMonthlyExpenses)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if let deleted {
                     UndoBar(message: "'\(deleted.name)' 구독을 지웠어요") {
@@ -187,6 +193,37 @@ struct HomeView: View {
                 Button("확인", role: .cancel) {}
             }
         }
+    }
+
+    private var monthlySection: some View {
+        Section {
+            ForEach(monthlyExpenses) { expense in
+                Button {
+                    editor = .add(
+                        SubscriptionDraft(monthly: expense, today: .now, calendar: calendar, locale: locale)
+                    )
+                } label: {
+                    AdaptiveRow {
+                        Text(expense.latest.title)
+                    } trailing: {
+                        Text(expense.latest.money.formatted(locale: locale))
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("구독 추가 화면을 채워요. 저장하기 전에 고칠 수 있어요")
+            }
+        } header: {
+            Text("매달 쓰는 지출")
+                .foregroundStyle(Color.supporting)
+        } footer: {
+            Text("석 달 동안 매달 같은 금액을 썼어요. 누르면 구독으로 추가할 수 있어요.")
+                .foregroundStyle(Color.supporting)
+        }
+    }
+
+    private func findMonthlyExpenses() {
+        monthlyExpenses = (try? ExpenseStore(context: modelContext).monthlyExpenses(calendar: calendar)) ?? []
     }
 
     private var exportFile: CSVFile? {
