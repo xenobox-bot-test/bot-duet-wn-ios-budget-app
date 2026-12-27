@@ -95,13 +95,7 @@ struct DashboardView: View {
     }
 
     private func forecast(for records: MonthRecords) -> MonthForecast? {
-        try? MonthForecast(
-            expenses: records.expenses.map { try $0.datedAmount(in: calendar) },
-            payments: records.payments.map(\.money),
-            monthOf: month,
-            today: today,
-            calendar: calendar
-        )
+        try? MonthForecast(records: records, monthOf: month, today: today, calendar: calendar)
     }
 
     private var comparison: MonthComparison? {
