@@ -203,6 +203,13 @@ final class BudgetFlowTests: XCTestCase {
         capture("exchange rates")
         app.navigationBars["환율"].buttons.firstMatch.tap()
         XCTAssertTrue(app.buttons["원화로 합치면 약 ₩2,647,400"].appears(within: 10))
+        app.navigationBars.buttons["예산"].tap()
+        enter("4000000", into: "한 달 수입")
+        capture("income")
+        app.navigationBars["월 예산"].buttons.firstMatch.tap()
+        XCTAssertTrue(text(containing: "수입에서 남은 돈").appears(within: 10))
+        let left = NSPredicate(format: "label CONTAINS %1$@ OR value CONTAINS %1$@", "₩1,352,600 (33%)")
+        XCTAssertTrue(app.descendants(matching: .any).matching(left).firstMatch.exists)
         let share = app.buttons["이 달 요약 보내기"]
         for _ in 0..<4 where !share.exists {
             app.swipeUp()
@@ -672,7 +679,10 @@ final class BudgetFlowTests: XCTestCase {
     ) {
         app.navigationBars.buttons["예산"].tap()
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", category)).firstMatch
-        XCTAssertTrue(row.appears(within: 10))
+        XCTAssertTrue(app.textFields["한 달 수입"].appears(within: 10))
+        for _ in 0..<4 where !(row.appears(within: 2) && app.canTap(row)) {
+            app.swipeUp()
+        }
         row.tap()
         if rewritingHistory {
             turnOnHistoryRewriting()

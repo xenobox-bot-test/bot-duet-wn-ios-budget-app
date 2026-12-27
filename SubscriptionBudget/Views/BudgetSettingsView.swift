@@ -8,6 +8,7 @@ struct BudgetSettingsView: View {
 
     var body: some View {
         List {
+            MonthlyIncomeSection()
             Section {
                 row(.total)
             } header: {
