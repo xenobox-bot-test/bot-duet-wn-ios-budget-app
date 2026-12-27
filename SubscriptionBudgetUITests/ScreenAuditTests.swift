@@ -312,7 +312,7 @@ final class ScreenAuditTests: XCTestCase {
     }
 
     private func check(_ screen: String, titled title: String) throws {
-        XCTAssertTrue(app.navigationBars[title].appears(within: 20), screen)
+        XCTAssertTrue(app.navigationBars[title].appears(within: 20), "\(screen): \(app.debugDescription)")
         let pixels = try settledPixels(of: screen)
         let texts = try visibleTexts()
         try audit(screen, showing: texts)
