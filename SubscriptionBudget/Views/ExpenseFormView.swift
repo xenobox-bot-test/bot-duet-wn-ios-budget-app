@@ -13,6 +13,7 @@ struct ExpenseFormView: View {
     @State private var isAlreadyRecorded = false
     @State private var hasChosenCategory: Bool
     @State private var savedTitle: String?
+    @State private var savedCount = 0
     @State private var errorMessage: String?
 
     private static let recentDays = ["오늘", "어제", "그저께"]
@@ -76,6 +77,8 @@ struct ExpenseFormView: View {
                 }
                 DatePicker("날짜", selection: $draft.spentAt, displayedComponents: .date)
                 TextField("메모", text: $draft.note, axis: .vertical)
+                SplitAmountRows(text: $draft.amountText, currency: draft.currency)
+                    .id(savedCount)
                 if let errorMessage {
                     Text(errorMessage)
                         .foregroundStyle(Color.warning)
@@ -223,6 +226,7 @@ struct ExpenseFormView: View {
         savedTitle = nil
         guard save() else { return }
         savedTitle = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        savedCount += 1
         draft = draft.next
         hasChosenCategory = false
         loadFrequentExpenses()
