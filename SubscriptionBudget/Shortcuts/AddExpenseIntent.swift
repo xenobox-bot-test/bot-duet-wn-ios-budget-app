@@ -78,5 +78,11 @@ struct BudgetShortcuts: AppShortcutsProvider {
             shortTitle: "지출 기록",
             systemImageName: "plus.circle"
         )
+        AppShortcut(
+            intent: CheckSpendingIntent(),
+            phrases: ["\(.applicationName)에서 쓴 돈 확인", "\(.applicationName) 이번 달 얼마 썼어"],
+            shortTitle: "쓴 돈 확인",
+            systemImageName: "wonsign.circle"
+        )
     }
 }
