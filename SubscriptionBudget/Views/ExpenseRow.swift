@@ -30,6 +30,7 @@ struct ExpenseRowContent: View {
 
     var body: some View {
         AdaptiveRow {
+            CategoryIcon(category: category)
             VStack(alignment: .leading) {
                 Text(title)
                 HStack {
