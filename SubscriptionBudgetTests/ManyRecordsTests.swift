@@ -72,10 +72,10 @@ final class ManyRecordsTests: XCTestCase {
                     calendar: calendar
                 )
             }
-            try measure("\(name) expense search") {
+            measure("\(name) expense search") {
                 _ = RecordFilter(query: "메모 4").expenses(in: expenses)
             }
-            try measure("\(name) expense sections") {
+            measure("\(name) expense sections") {
                 _ = MonthSection.group(expenses, by: { $0.spentDate(in: calendar) }, calendar: calendar)
             }
             try measure("\(name) expense csv rows") {
@@ -90,7 +90,7 @@ final class ManyRecordsTests: XCTestCase {
                 XCTAssertEqual(file.rows.count, expenses.count)
                 XCTAssertEqual(plan.unchangedCount, expenses.count)
             }
-            try measure("\(name) subscription list") {
+            measure("\(name) subscription list") {
                 _ = subscriptions.map { $0.upcomingRenewal(onOrAfter: now, calendar: calendar) }.sorted()
             }
             try measure("\(name) subscription csv rows") {
@@ -101,7 +101,7 @@ final class ManyRecordsTests: XCTestCase {
                 monthOf: now,
                 calendar: calendar
             )
-            try measure("\(name) calendar days") {
+            measure("\(name) calendar days") {
                 _ = MonthGrid.cells(monthOf: now, calendar: calendar).compactMap { $0 }.map {
                     plan.payments(on: $0, calendar: calendar).count
                 }
