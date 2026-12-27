@@ -39,9 +39,27 @@ struct MonthlyPlanView: View {
                 }
             }
             .navigationTitle("월별 고정 지출")
+            .toolbar {
+                if let file = calendarFile {
+                    ShareLink(item: file, preview: SharePreview("앞으로 1년의 결제일")) {
+                        Label("캘린더로 보내기", systemImage: "calendar.badge.plus")
+                    }
+                }
+            }
             .onChange(of: month) { selectedDay = nil }
             .expenseSheet($editor)
             .subscriptionSheet($subscriptionEditor)
+        }
+    }
+
+    private var calendarFile: PaymentCalendarFile? {
+        guard
+            let planned = try? subscriptions.filter(\.hasPayments).map({ try $0.planned(in: calendar) })
+        else { return nil }
+        let payments = PaymentCalendar(subscriptions: planned, from: today, calendar: calendar)
+        guard !payments.payments.isEmpty else { return nil }
+        return PaymentCalendarFile { [calendar, locale] in
+            payments.text(writtenAt: .now, calendar: calendar, locale: locale)
         }
     }
 
