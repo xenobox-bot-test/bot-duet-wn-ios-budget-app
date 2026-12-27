@@ -187,6 +187,19 @@ final class BudgetFlowTests: XCTestCase {
         capture("expense recorded again")
         app.navigationBars.buttons["저장"].tap()
         XCTAssertTrue(taxis.element(boundBy: 1).appears(within: 10))
+
+        app.tabBars.buttons["요약"].tap()
+        let year = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "년 요약")).firstMatch
+        let repeated = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "택시 2번")).firstMatch
+        for row in [year, repeated] {
+            for _ in 0..<6 where !app.canTap(row) {
+                app.swipeUp()
+            }
+            row.tap()
+        }
+        XCTAssertTrue(app.navigationBars["택시"].appears(within: 10))
+        XCTAssertTrue(text(containing: "지출 2건, ₩108,000").appears(within: 10))
+        capture("records of one title")
     }
 
     func testTotalBudgetWarnsInTheSummaryAndTheForm() {
