@@ -62,6 +62,8 @@ final class MonthlyPlanTests: XCTestCase {
         XCTAssertEqual(
             plan.remainingPayments(from: evening, calendar: calendar)?.map(\.name), ["B", "C"]
         )
+        XCTAssertEqual(plan.pastPayments(before: evening, calendar: calendar).map(\.name), ["A"])
+        XCTAssertEqual(plan.pastPayments(before: try date(2027, 1, 1), calendar: calendar), [])
         XCTAssertEqual(plan.remainingPayments(from: try date(2026, 12, 29), calendar: calendar), [])
         XCTAssertNil(plan.remainingPayments(from: try date(2027, 1, 1), calendar: calendar))
         XCTAssertNil(plan.remainingPayments(from: try date(2026, 11, 30), calendar: calendar))

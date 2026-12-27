@@ -19,6 +19,8 @@ final class BudgetFlowTests: XCTestCase {
         app.tabBars.buttons["월별"].tap()
         XCTAssertTrue(text(containing: "Music").appears(within: 10))
         XCTAssertTrue(text(containing: "오늘부터 낼 돈 1건").exists)
+        XCTAssertTrue(app.staticTexts["오늘부터 낼 결제"].exists)
+        XCTAssertFalse(app.staticTexts["이미 지난 결제"].exists)
         XCTAssertTrue(app.navigationBars.buttons["캘린더로 보내기"].exists)
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Music")).firstMatch.tap()
         XCTAssertTrue(app.navigationBars["구독 편집"].appears(within: 10))
