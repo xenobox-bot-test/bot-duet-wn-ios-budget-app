@@ -106,6 +106,14 @@ struct MonthlyPlanView: View {
                     on: selectedDay
                 )
             }
+        } else if let remaining = plan.remainingPayments(from: today, calendar: calendar), !plan.payments.isEmpty {
+            let past = plan.pastPayments(before: today, calendar: calendar)
+            if !remaining.isEmpty {
+                paymentSection(remaining, titled: "오늘부터 낼 결제")
+            }
+            if !past.isEmpty {
+                paymentSection(past, titled: "이미 지난 결제")
+            }
         } else {
             paymentSection(plan.payments)
         }
@@ -180,8 +188,11 @@ struct MonthlyPlanView: View {
         }
     }
 
-    private func paymentSection(_ payments: [PlannedPayment]) -> some View {
-        Section("결제 예정") {
+    private func paymentSection(
+        _ payments: [PlannedPayment],
+        titled title: String = "결제 예정"
+    ) -> some View {
+        Section(title) {
             if payments.isEmpty {
                 Text("예정된 결제가 없어요")
                     .foregroundStyle(Color.supporting)
