@@ -13,65 +13,78 @@ final class LostTapTests: XCTestCase {
         app.launch()
     }
 
-    func testYearSummaryOpensEveryTime() {
+    func testYearSummaryOpensWhereverItIsHittable() {
         let year = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "년 요약")).firstMatch
         let screen = app.navigationBars["1년 요약"]
-        for round in 0..<40 {
-            drag(from: 0.3, to: 0.8)
-            for _ in 0..<4 where !(year.exists && year.isHittable) {
-                drag(from: 0.8, to: 0.2)
+        let tabs = app.tabBars.firstMatch.frame
+        print("POSITION tabs \(tabs) buttons \(app.tabBars.buttons.allElementsBoundByIndex.map(\.frame))")
+        for _ in 0..<6 where !(year.exists && year.frame.midY < tabs.minY) {
+            app.swipeUp(velocity: .slow)
+        }
+        for round in 0..<26 {
+            let target = tabs.minY - 60 + Double(round) * 5
+            for _ in 0..<3 where abs(year.frame.midY - target) > 2 {
+                move(by: target - year.frame.midY)
             }
-            let before = "\(year.frame)"
+            let frame = year.frame
+            let isHittable = year.isHittable
+            guard isHittable else {
+                print("POSITION \(round) midY \(frame.midY) not hittable")
+                continue
+            }
             year.tap()
-            if !screen.appears(within: 5) {
-                note("year summary \(round) \(before) now \(year.frame)")
-                year.tap()
-                print("LOST second tap opened: \(screen.appears(within: 5))")
+            let opened = screen.appears(within: 3)
+            print("POSITION \(round) midY \(frame.midY) opened \(opened)")
+            if opened {
+                screen.buttons.firstMatch.tap()
+                XCTAssertTrue(app.navigationBars["월간 요약"].appears(within: 10))
+            } else {
+                note("year summary at \(frame) of \(tabs)")
             }
-            if screen.exists { screen.buttons.firstMatch.tap() }
-            XCTAssertTrue(app.navigationBars["월간 요약"].appears(within: 10))
         }
         XCTAssertTrue(lost.isEmpty, lost.joined(separator: "\n"))
     }
 
-    func testEditedAmountIsSavedEveryTime() {
-        let category = app.buttons
-            .matching(NSPredicate(format: "label CONTAINS %@", "한도 ₩100,000"))
-            .firstMatch
-        for _ in 0..<6 where !(category.exists && category.isHittable) {
-            app.swipeUp()
-        }
-        category.tap()
-        let lunch = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "점심")).firstMatch
-        XCTAssertTrue(lunch.appears(within: 10))
-        for round in 0..<20 {
-            let value = round.isMultiple(of: 2) ? "120000" : "85000"
-            let shown = round.isMultiple(of: 2) ? "₩120,000" : "₩85,000"
+    func testFirstEditIsSavedAfterEveryLaunch() {
+        for round in 0..<14 {
+            if round > 0 {
+                app.terminate()
+                app.launchEnvironment["UITEST_STORE"] = "\(UUID().uuidString).store"
+                app.launch()
+            }
+            let category = app.buttons
+                .matching(NSPredicate(format: "label CONTAINS %@", "한도 ₩100,000, ₩15,000 남음"))
+                .firstMatch
+            for _ in 0..<6 where !(category.exists && category.isHittable) {
+                app.swipeUp()
+            }
+            category.tap()
+            let lunch = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "점심")).firstMatch
+            XCTAssertTrue(lunch.appears(within: 10))
             lunch.tap()
             let amount = app.textFields["금액"]
             XCTAssertTrue(amount.appears(within: 10))
             amount.tap()
-            amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + value)
+            amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "120000")
             app.navigationBars.buttons["저장"].tap()
-            let saved = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", shown)).firstMatch
+            let saved = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS %@", "₩20,000 초과"))
+                .firstMatch
             if !saved.appears(within: 5) {
                 let isOpen = app.navigationBars["지출 편집"].exists
                 note("edit \(round) form open: \(isOpen), field \(isOpen ? "\(amount.value ?? "")" : "")")
-                if isOpen {
-                    app.navigationBars.buttons["저장"].tap()
-                    print("LOST second tap saved: \(saved.appears(within: 5))")
-                }
             }
         }
         XCTAssertTrue(lost.isEmpty, lost.joined(separator: "\n"))
     }
 
-    private func drag(from start: Double, to end: Double) {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start)).press(
-            forDuration: 0.05,
-            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: end)),
-            withVelocity: .fast,
-            thenHoldForDuration: 0.1
+    private func move(by distance: Double) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        start.press(
+            forDuration: 0.1,
+            thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+            withVelocity: .slow,
+            thenHoldForDuration: 0.3
         )
     }
 
