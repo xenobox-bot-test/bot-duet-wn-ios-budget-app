@@ -73,6 +73,12 @@ struct CategoryRecordsView: View {
                 if let allowance = allowance(for: summary) {
                     Text("오늘부터 \(allowance.days)일 동안 하루 \(allowance.money.formatted(locale: locale))까지 쓸 수 있어요")
                 }
+                if let excess = excess(over: summary.budget, in: records) {
+                    WarningRow(
+                        text: "이대로 쓰면 월말에 예산을 약 \(excess.formatted(locale: locale)) 넘어요",
+                        isUrgent: false
+                    )
+                }
             }
             if expenses.isEmpty, payments.isEmpty {
                 Text("이 달에는 기록이 없어요")
@@ -140,6 +146,15 @@ struct CategoryRecordsView: View {
     private func allowance(for summary: CategorySummary) -> DailyAllowance? {
         summary.budget.flatMap {
             DailyAllowance(budget: $0, monthOf: month, today: today, calendar: calendar)
+        }
+    }
+
+    private func excess(over budget: BudgetStatus?, in records: MonthRecords) -> Money? {
+        budget.flatMap { budget in
+            let forecast = try? MonthForecast(
+                records: records, category: category, monthOf: month, today: today, calendar: calendar
+            )
+            return forecast?.excess(over: budget)
         }
     }
 

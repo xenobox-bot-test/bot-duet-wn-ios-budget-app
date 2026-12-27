@@ -55,6 +55,42 @@ final class MonthForecastTests: XCTestCase {
         XCTAssertNil(excess(limit: 1, .usd))
     }
 
+    @MainActor
+    func testCategoryForecastLeavesOutOtherCategories() throws {
+        let day = try date(12, 1)
+        let expenses = [(10_000, SpendingCategory.food), (70_000, .transport)].map { amount, category in
+            Expense(
+                title: "x",
+                money: Money(minorUnits: amount, currency: .krw),
+                spentAt: day,
+                category: category,
+                timeZone: calendar.timeZone
+            )
+        }
+        let subscription = RecurringSubscription(
+            name: "Meal",
+            money: Money(minorUnits: 5_000, currency: .krw),
+            billingCycle: .monthly,
+            startedAt: day,
+            nextRenewalAt: day,
+            category: .food,
+            timeZone: calendar.timeZone
+        )
+        let today = try date(12, 10)
+        let records = try MonthRecords(
+            expenses: expenses, subscriptions: [subscription], monthOf: today, calendar: calendar
+        )
+        func total(_ category: SpendingCategory?) throws -> Int? {
+            try MonthForecast(
+                records: records, category: category, monthOf: today, today: today, calendar: calendar
+            )?.totals.first?.minorUnits
+        }
+        XCTAssertEqual(try total(.food), 36_000)
+        XCTAssertEqual(try total(.transport), 217_000)
+        XCTAssertEqual(try total(nil), 253_000)
+        XCTAssertNil(try total(.health))
+    }
+
     func testHugeAmountsGiveNoForecast() throws {
         XCTAssertNil(try forecast([spent(Int.max, on: date(12, 1))], today: date(12, 10)))
     }
