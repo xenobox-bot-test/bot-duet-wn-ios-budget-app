@@ -54,6 +54,17 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertEqual(app.textFields["금액"].value as? String, "1000")
         XCTAssertTrue(text(containing: "기타 예산을 ₩5,900 넘어요").appears(within: 10))
         capture("expense over budget")
+        let share = app.buttons["내 몫 ₩500으로 바꾸기"]
+        for _ in 0..<4 where !(share.exists && share.isHittable) {
+            app.swipeUp()
+        }
+        share.tap()
+        let undo = app.buttons["나누기 전 금액으로 되돌리기"]
+        XCTAssertTrue(undo.appears(within: 10))
+        XCTAssertFalse(share.exists)
+        capture("split amount")
+        undo.tap()
+        XCTAssertTrue(share.appears(within: 10))
         app.navigationBars.buttons["취소"].tap()
 
         app.terminate()
