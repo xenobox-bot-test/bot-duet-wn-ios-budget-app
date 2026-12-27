@@ -80,6 +80,37 @@ final class YearSummaryTests: XCTestCase {
         XCTAssertNil(try busiest(saturdays + [sunday, foreign]))
     }
 
+    func testYearIsComparedWithTheSameDaysOfTheYearBefore() throws {
+        let expenses = [
+            try expense(5_000, on: date(2025, 1, 20)),
+            try expense(2_000, on: date(2025, 3, 10).addingTimeInterval(86_399)),
+            try expense(90_000, on: date(2025, 3, 11)),
+            try expense(4_000, on: date(2026, 2, 1)),
+            try expense(90_000, on: date(2026, 3, 11))
+        ]
+        func comparison(
+            _ expenses: [Expense], year: Int, today: Date
+        ) throws -> YearComparison? {
+            try YearComparison(
+                expenses: expenses, subscriptions: [], yearOf: date(year, 1, 1), today: today, calendar: calendar
+            )
+        }
+        let march = try XCTUnwrap(comparison(expenses, year: 2026, today: date(2026, 3, 10)))
+        XCTAssertEqual(march.differences, [won(-3_000)])
+        XCTAssertEqual(march.lastDay, try date(2025, 3, 10))
+
+        let lastDay = try XCTUnwrap(comparison(expenses, year: 2026, today: date(2026, 12, 31)))
+        XCTAssertEqual(lastDay.differences, [won(-3_000)])
+        XCTAssertNil(lastDay.lastDay)
+        XCTAssertEqual(lastDay.previousYear, try date(2025, 1, 1))
+
+        let later = try XCTUnwrap(comparison(expenses, year: 2026, today: date(2027, 5, 1)))
+        XCTAssertEqual(later, lastDay)
+        XCTAssertNil(try comparison(expenses, year: 2025, today: date(2026, 3, 10)))
+        XCTAssertNil(try comparison(Array(expenses.dropFirst()), year: 2026, today: date(2026, 3, 10)))
+        XCTAssertNil(try comparison([], year: 2026, today: date(2026, 3, 10)))
+    }
+
     func testPastYearMatchesItsMonths() throws {
         let expenses = try (0..<60).map { try expense(100 + $0, on: date(2024, 1, 1 + $0 * 6)) }
         let subscription = try subscription()

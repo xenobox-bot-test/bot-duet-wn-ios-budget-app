@@ -50,11 +50,24 @@ struct YearSummaryView: View {
         }
     }
 
+    private var comparison: YearComparison? {
+        try? YearComparison(
+            expenses: expenses,
+            subscriptions: subscriptions,
+            yearOf: year,
+            today: today,
+            calendar: calendar
+        )
+    }
+
     @ViewBuilder
     private func content(for summary: YearSummary) -> some View {
         Section {
             row("전체", summary.totals)
                 .font(.headline)
+            if let comparison {
+                YearComparisonRow(comparison: comparison)
+            }
             row("지출", summary.expenseTotals)
             row("구독 결제", summary.subscriptionTotals)
             if let average = summary.average {
