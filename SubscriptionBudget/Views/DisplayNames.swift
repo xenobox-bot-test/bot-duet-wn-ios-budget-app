@@ -4,6 +4,8 @@ extension BillingCycle {
     var displayName: String {
         switch self {
         case .monthly: "매월"
+        case .quarterly: "3개월마다"
+        case .halfYearly: "6개월마다"
         case .yearly: "매년"
         }
     }

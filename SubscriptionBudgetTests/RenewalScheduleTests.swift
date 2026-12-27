@@ -45,6 +45,30 @@ final class RenewalScheduleTests: XCTestCase {
         )
     }
 
+    func testQuarterlyAndHalfYearlyBillingSkipTheMonthsBetween() throws {
+        func paidMonths(_ cycle: BillingCycle) throws -> [Int] {
+            let start = try date(2026, 11, 30)
+            let schedule = RenewalSchedule(cycle: cycle, startedAt: start, nextRenewalAt: start)
+            return try (1...12).filter {
+                schedule.paymentDate(inMonthOf: try date(2027, $0, 1), calendar: calendar) != nil
+            }
+        }
+        XCTAssertEqual(try paidMonths(.quarterly), [2, 5, 8, 11])
+        XCTAssertEqual(try paidMonths(.halfYearly), [5, 11])
+
+        let schedule = RenewalSchedule(
+            cycle: .quarterly,
+            startedAt: try date(2026, 11, 30),
+            nextRenewalAt: try date(2026, 11, 30)
+        )
+        XCTAssertEqual(
+            schedule.nextPayment(onOrAfter: try date(2026, 12, 1), calendar: calendar), try date(2027, 2, 28)
+        )
+        XCTAssertEqual(
+            schedule.nextPayment(onOrAfter: try date(2027, 3, 1), calendar: calendar), try date(2027, 5, 30)
+        )
+    }
+
     func testCenturyYearIsNotLeap() throws {
         let schedule = RenewalSchedule(
             cycle: .yearly,

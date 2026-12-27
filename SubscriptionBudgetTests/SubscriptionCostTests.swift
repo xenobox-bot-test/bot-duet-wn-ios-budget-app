@@ -13,6 +13,15 @@ final class SubscriptionCostTests: XCTestCase {
     func testYearlyCost() throws {
         XCTAssertEqual(try RecurringCharge(money: won(10_900), cycle: .monthly).yearlyCost(), won(130_800))
         XCTAssertEqual(try RecurringCharge(money: won(99_000), cycle: .yearly).yearlyCost(), won(99_000))
+        XCTAssertEqual(try RecurringCharge(money: won(30_000), cycle: .quarterly).yearlyCost(), won(120_000))
+        XCTAssertEqual(try RecurringCharge(money: won(60_000), cycle: .halfYearly).yearlyCost(), won(120_000))
+        XCTAssertEqual(
+            try SpendingCalculator.monthlyFixedTotalsByCurrency(of: [
+                RecurringCharge(money: won(30_000), cycle: .quarterly),
+                RecurringCharge(money: won(60_000), cycle: .halfYearly)
+            ]),
+            [won(20_000)]
+        )
         XCTAssertThrowsError(try RecurringCharge(money: won(.max), cycle: .monthly).yearlyCost())
         XCTAssertEqual(
             try SpendingCalculator.yearlyFixedTotalsByCurrency(of: [
