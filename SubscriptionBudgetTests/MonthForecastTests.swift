@@ -1,0 +1,67 @@
+import XCTest
+@testable import SubscriptionBudget
+
+final class MonthForecastTests: XCTestCase {
+    private var calendar: Calendar!
+
+    override func setUpWithError() throws {
+        calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
+    }
+
+    func testForecastKeepsThePaceAndAddsEveryPayment() throws {
+        let forecast = try forecast(
+            [
+                spent(9_999, on: date(11, 30)),
+                spent(60_000, on: date(12, 1)),
+                spent(40_000, on: date(12, 10).addingTimeInterval(86_399)),
+                spent(9_999, on: date(12, 11))
+            ],
+            payments: [Money(minorUnits: 17_000, currency: .krw), Money(minorUnits: 999, currency: .usd)],
+            today: date(12, 10)
+        )
+        XCTAssertEqual(
+            forecast?.totals,
+            [Money(minorUnits: 327_000, currency: .krw), Money(minorUnits: 999, currency: .usd)]
+        )
+    }
+
+    func testForecastNeedsAWeekAndRecordsInTheCurrentMonth() throws {
+        let expenses = [try spent(7_000, on: date(12, 1))]
+        XCTAssertNil(try forecast(expenses, today: date(12, 6)))
+        XCTAssertEqual(
+            try forecast(expenses, today: date(12, 7))?.totals, [Money(minorUnits: 31_000, currency: .krw)]
+        )
+        XCTAssertNotNil(try forecast(expenses, today: date(12, 30)))
+        XCTAssertNil(try forecast(expenses, today: date(12, 31)))
+        XCTAssertNil(try forecast([], today: date(12, 10)))
+        XCTAssertNil(try forecast(expenses, month: date(11, 1), today: date(12, 10)))
+    }
+
+    func testHugeAmountsGiveNoForecast() throws {
+        XCTAssertNil(try forecast([spent(Int.max, on: date(12, 1))], today: date(12, 10)))
+    }
+
+    private func forecast(
+        _ expenses: [DatedAmount],
+        payments: [Money] = [],
+        month: Date? = nil,
+        today: Date
+    ) throws -> MonthForecast? {
+        try MonthForecast(
+            expenses: expenses,
+            payments: payments,
+            monthOf: month ?? today,
+            today: today,
+            calendar: calendar
+        )
+    }
+
+    private func spent(_ amount: Int, on date: Date) -> DatedAmount {
+        DatedAmount(money: Money(minorUnits: amount, currency: .krw), date: date)
+    }
+
+    private func date(_ month: Int, _ day: Int) throws -> Date {
+        try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: month, day: day)))
+    }
+}

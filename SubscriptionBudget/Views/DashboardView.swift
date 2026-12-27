@@ -20,7 +20,7 @@ struct DashboardView: View {
                 }
                 switch monthly {
                 case .success(let monthly):
-                    content(for: monthly.summary)
+                    content(for: monthly.summary, forecast: forecast(for: monthly.records))
                     largest(in: monthly.records)
                 case .failure:
                     Text("요약을 계산할 수 없어요")
@@ -94,6 +94,16 @@ struct DashboardView: View {
         return try? DaySpending(expenses: expenses, on: today, calendar: calendar)
     }
 
+    private func forecast(for records: MonthRecords) -> MonthForecast? {
+        try? MonthForecast(
+            expenses: records.expenses.map { try $0.datedAmount(in: calendar) },
+            payments: records.payments.map(\.money),
+            monthOf: month,
+            today: today,
+            calendar: calendar
+        )
+    }
+
     private var comparison: MonthComparison? {
         try? MonthComparison(
             expenses: expenses,
@@ -105,7 +115,7 @@ struct DashboardView: View {
     }
 
     @ViewBuilder
-    private func content(for summary: MonthlySummary) -> some View {
+    private func content(for summary: MonthlySummary, forecast: MonthForecast?) -> some View {
         let exceeded = summary.budgets(at: .exceeded)
         let near = summary.budgets(at: .near)
         if !exceeded.isEmpty || !near.isEmpty {
@@ -135,6 +145,9 @@ struct DashboardView: View {
                 LabeledContent("오늘 쓴 돈 \(spentToday.count)건", value: text(spentToday.totals))
             }
             LabeledContent("구독 결제", value: text(summary.subscriptionTotals))
+            if let forecast {
+                LabeledContent("이대로 쓰면 월말에", value: "약 \(text(forecast.totals))")
+            }
             if let message = message(for: summary) {
                 ShareLink(item: message) {
                     Label("이 달 요약 보내기", systemImage: "square.and.arrow.up")
