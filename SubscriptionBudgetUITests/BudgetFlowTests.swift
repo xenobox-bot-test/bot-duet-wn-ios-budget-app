@@ -437,6 +437,12 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertFalse(app.navigationBars.buttons["0건 추가"].isEnabled)
         app.navigationBars.buttons["취소"].tap()
 
+        app.searchFields.firstMatch.tap()
+        app.searchFields.firstMatch.typeText("gym\n")
+        XCTAssertTrue(text(containing: "찾은 지출 3건, ₩150,000").appears(within: 10))
+        XCTAssertTrue(app.staticTexts["한 번에 평균 ₩50,000, 마지막은 오늘"].exists)
+        capture("average of what was found")
+
         app.tabBars.buttons["구독"].tap()
         let header = app.staticTexts["매달 쓰는 지출"]
         XCTAssertTrue(header.appears(within: 10))
