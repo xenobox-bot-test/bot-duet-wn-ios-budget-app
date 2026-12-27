@@ -279,6 +279,13 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["2건 골랐어요"].disappears(within: 10))
         XCTAssertTrue(taxi.label.contains("여가"), taxi.label)
         XCTAssertTrue(clinic.label.contains("여가"), clinic.label)
+        let moved = app.staticTexts["여가 분류로 2건을 옮겼어요"]
+        XCTAssertTrue(moved.appears(within: 10))
+        capture("moved expenses")
+        app.buttons["되돌리기"].tap()
+        XCTAssertTrue(moved.disappears(within: 10))
+        XCTAssertTrue(taxi.label.contains("교통"), taxi.label)
+        XCTAssertTrue(clinic.label.contains("건강"), clinic.label)
 
         app.navigationBars.buttons["선택"].tap()
         taxi.tap()
