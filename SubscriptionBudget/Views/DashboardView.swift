@@ -9,6 +9,7 @@ struct DashboardView: View {
     @Query private var budgets: [CategoryBudget]
     @State private var month = Date.now
     @State private var editor: ExpenseEditor?
+    @State private var subscriptionEditor: SubscriptionEditor?
 
     let today: Date
 
@@ -51,7 +52,17 @@ struct DashboardView: View {
                 }
             }
             .expenseSheet($editor)
+            .subscriptionSheet($subscriptionEditor)
         }
+    }
+
+    private func openSubscription(paying payment: PlannedPayment) {
+        subscriptionEditor = SubscriptionEditor(
+            paying: payment,
+            among: subscriptions,
+            calendar: calendar,
+            locale: locale
+        )
     }
 
     private var yearName: String {
@@ -142,7 +153,7 @@ struct DashboardView: View {
             }
         }
         if let upcoming {
-            UpcomingPaymentsSection(upcoming: upcoming)
+            UpcomingPaymentsSection(upcoming: upcoming, open: openSubscription)
         }
         Section("합계") {
             LabeledContent("전체", value: text(summary.totals))

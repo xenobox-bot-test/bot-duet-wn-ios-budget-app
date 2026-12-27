@@ -8,6 +8,7 @@ struct CategoryRecordsView: View {
     @Query private var subscriptions: [RecurringSubscription]
     @Query private var budgets: [CategoryBudget]
     @State private var editor: ExpenseEditor?
+    @State private var subscriptionEditor: SubscriptionEditor?
     @State private var errorMessage: String?
 
     let category: SpendingCategory
@@ -27,6 +28,7 @@ struct CategoryRecordsView: View {
         .navigationTitle(category.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .expenseSheet($editor)
+        .subscriptionSheet($subscriptionEditor)
         .alert(
             errorMessage ?? "",
             isPresented: Binding(
@@ -124,7 +126,14 @@ struct CategoryRecordsView: View {
         } trailing: {
             Text(payment.money.formatted(locale: locale))
         }
-        .accessibilityElement(children: .combine)
+        .opensSubscription {
+            subscriptionEditor = SubscriptionEditor(
+                paying: payment,
+                among: subscriptions,
+                calendar: calendar,
+                locale: locale
+            )
+        }
     }
 
     private func day(of payment: PlannedPayment) -> String {
