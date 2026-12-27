@@ -38,6 +38,23 @@ final class MonthForecastTests: XCTestCase {
         XCTAssertNil(try forecast(expenses, month: date(11, 1), today: date(12, 10)))
     }
 
+    func testExcessNeedsTheSameCurrencyAndABudgetThatStillHolds() throws {
+        let pace = try XCTUnwrap(try forecast([spent(100_000, on: date(12, 1))], today: date(12, 10)))
+        func excess(limit: Int, _ currency: Currency = .krw) -> Int? {
+            let budget = BudgetStatus(
+                limit: Money(minorUnits: limit, currency: currency),
+                spent: Money(minorUnits: currency == .krw ? 100_000 : 0, currency: currency),
+                untracked: []
+            )
+            return pace.excess(over: budget)?.minorUnits
+        }
+        XCTAssertEqual(excess(limit: 300_000), 10_000)
+        XCTAssertNil(excess(limit: 310_000))
+        XCTAssertNil(excess(limit: 99_999))
+        XCTAssertEqual(excess(limit: 100_000), 210_000)
+        XCTAssertNil(excess(limit: 1, .usd))
+    }
+
     func testHugeAmountsGiveNoForecast() throws {
         XCTAssertNil(try forecast([spent(Int.max, on: date(12, 1))], today: date(12, 10)))
     }
