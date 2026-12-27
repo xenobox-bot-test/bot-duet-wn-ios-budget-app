@@ -11,6 +11,9 @@ struct BudgetSettingsView: View {
             MonthlyIncomeSection()
             Section {
                 row(.total)
+                if let plan {
+                    planRows(plan)
+                }
             } header: {
                 Text("한 달 전체")
                     .foregroundStyle(Color.supporting)
@@ -26,6 +29,26 @@ struct BudgetSettingsView: View {
         .sheet(item: $editedScope) { scope in
             BudgetFormView(scope: scope, limit: limit(scope), locale: locale)
         }
+    }
+
+    @ViewBuilder
+    private func planRows(_ plan: BudgetPlan) -> some View {
+        LabeledContent("카테고리 합계", value: plan.categoryTotals.formattedList(locale: locale))
+        switch plan.balance {
+        case .unassigned(let money):
+            LabeledContent("나누지 않은 돈", value: money.formatted(locale: locale))
+        case .exceeded(let money):
+            WarningRow(text: "카테고리 합계가 전체보다 \(money.formatted(locale: locale)) 많아요")
+        case nil:
+            EmptyView()
+        }
+    }
+
+    private var plan: BudgetPlan? {
+        BudgetPlan(
+            total: limit(.total),
+            categories: SpendingCategory.allCases.compactMap { limit(.category($0)) }
+        )
     }
 
     private func row(_ scope: BudgetScope) -> some View {
