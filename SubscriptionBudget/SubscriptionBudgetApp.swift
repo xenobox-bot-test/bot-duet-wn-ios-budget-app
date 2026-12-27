@@ -30,6 +30,7 @@ struct SubscriptionBudgetApp: App {
                     #endif
                     .environment(\.reminderCenter, reminderCenter)
                     .environment(recordReminder)
+                    .defaultAppStorage(.app)
                     .modelContainer(container)
             case .failure:
                 ContentUnavailableView(

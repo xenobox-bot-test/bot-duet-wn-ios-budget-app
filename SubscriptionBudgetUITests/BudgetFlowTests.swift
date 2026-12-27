@@ -190,6 +190,15 @@ final class BudgetFlowTests: XCTestCase {
         setBudget(category: "전체", amount: "1500000")
         XCTAssertTrue(text(containing: "한도에 가까워요: 전체 ₩87,100, 식비 ₩15,000 남음").appears(within: 10))
         capture("total budget")
+        let rates = app.buttons["환율을 적고 원화로 합쳐 보기"]
+        for _ in 0..<4 where !app.canTap(rates) {
+            app.swipeUp()
+        }
+        rates.tap()
+        enter("1000", into: "1 USD에 몇 원")
+        capture("exchange rates")
+        app.navigationBars["환율"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["원화로 합치면 약 ₩2,647,400"].appears(within: 10))
         let share = app.buttons["이 달 요약 보내기"]
         for _ in 0..<4 where !share.exists {
             app.swipeUp()
