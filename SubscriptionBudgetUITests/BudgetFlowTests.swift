@@ -208,7 +208,9 @@ final class BudgetFlowTests: XCTestCase {
         capture("income")
         app.navigationBars["월 예산"].buttons.firstMatch.tap()
         XCTAssertTrue(text(containing: "수입에서 남은 돈").appears(within: 10))
-        let left = NSPredicate(format: "label CONTAINS %1$@ OR value CONTAINS %1$@", "₩1,352,600 (33%)")
+        let left = NSPredicate(
+            format: "label CONTAINS %@ OR value CONTAINS %@", "₩1,352,600 (33%)", "₩1,352,600 (33%)"
+        )
         XCTAssertTrue(app.descendants(matching: .any).matching(left).firstMatch.exists)
         let share = app.buttons["이 달 요약 보내기"]
         for _ in 0..<4 where !share.exists {

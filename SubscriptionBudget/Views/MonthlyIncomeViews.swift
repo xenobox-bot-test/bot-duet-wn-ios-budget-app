@@ -11,13 +11,13 @@ struct MonthlyIncomeSection: View {
             TextField("한 달 수입", text: amount)
                 .keyboardType(.numberPad)
                 .accessibilityLabel("한 달 수입")
+            Text("요약에서 남은 돈을 알려 줘요. 바꾸면 이번 달부터 적용하고 지난달까지는 그대로 둬요.")
+                .font(.footnote)
+                .foregroundStyle(Color.supporting)
+                .fixedSize(horizontal: false, vertical: true)
         } header: {
             Text("한 달 수입 (원)")
                 .foregroundStyle(Color.supporting)
-        } footer: {
-            Text("요약에서 남은 돈을 알려 줘요. 바꾸면 이번 달부터 적용하고 지난달까지는 그대로 둬요.")
-                .foregroundStyle(Color.supporting)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
