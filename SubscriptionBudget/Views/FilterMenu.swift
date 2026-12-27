@@ -26,6 +26,11 @@ struct FilterMenu<Ordering: View>: View {
                     ForEach(ActivityFilter.allCases, id: \.self) { Text($0.displayName) }
                 }
             }
+            if isFiltering {
+                Button("조건 지우기", systemImage: "xmark.circle") {
+                    filter = RecordFilter(query: filter.query)
+                }
+            }
         } label: {
             Label(
                 "필터",

@@ -75,6 +75,7 @@ struct HomeView: View {
                     if !subscriptions.isEmpty && renewals.isEmpty {
                         Text("조건에 맞는 구독이 없어요")
                             .foregroundStyle(Color.supporting)
+                        Button("조건 지우기") { filter = RecordFilter() }
                     }
                     ForEach(renewals) { renewal in
                         Button {
