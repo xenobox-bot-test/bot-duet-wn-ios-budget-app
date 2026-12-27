@@ -34,6 +34,25 @@ final class SubscriptionCRUDTests: XCTestCase {
         XCTAssertEqual(draft, usual)
     }
 
+    func testReminderIsOfferedInTimeForTheFirstPayment() {
+        var draft = SubscriptionDraft(today: today, calendar: calendar)
+        XCTAssertNil(draft.reminderBeforeFirstPayment(today: today, calendar: calendar))
+        let expected: [(days: Int, timing: ReminderTiming)] = [
+            (30, .threeDaysBefore), (4, .threeDaysBefore), (3, .oneDayBefore), (2, .oneDayBefore), (1, .sameDay)
+        ]
+        for (days, timing) in expected {
+            draft.startedAt = today.addingTimeInterval(Double(days) * 86_400)
+            XCTAssertEqual(
+                draft.reminderBeforeFirstPayment(today: today, calendar: calendar), timing, "\(days)"
+            )
+        }
+        draft.isActive = false
+        XCTAssertNil(draft.reminderBeforeFirstPayment(today: today, calendar: calendar))
+        draft.isActive = true
+        draft.reminder = .oneWeekBefore
+        XCTAssertNil(draft.reminderBeforeFirstPayment(today: today, calendar: calendar))
+    }
+
     func testAddPersistsValidatedDraft() throws {
         let container = try AppStore.openInMemory()
         try SubscriptionStore(context: container.mainContext).add(validValues())

@@ -413,6 +413,7 @@ final class BudgetFlowTests: XCTestCase {
     }
 
     func testImportShowsAPreviewAndSkipsExistingExpenses() {
+        app.launchEnvironment["UITEST_REMINDERS_ALLOWED"] = "1"
         let days = (0..<3).compactMap { Calendar.current.date(byAdding: .month, value: -$0, to: .now) }
         let gym = days.map { day in
             let parts = Calendar.current.dateComponents([.year, .month, .day], from: day)
@@ -474,6 +475,13 @@ final class BudgetFlowTests: XCTestCase {
         trial.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertTrue(text(containing: "첫 결제일").appears(within: 10))
         XCTAssertFalse(text(containing: "시작일").exists)
+        let reminder = app.buttons["첫 결제 알림 받기 (3일 전)"]
+        for _ in 0..<3 where !app.canTap(reminder) {
+            app.swipeUp()
+        }
+        reminder.tap()
+        XCTAssertTrue(reminderPicker(showing: "3일 전").appears(within: 10))
+        XCTAssertFalse(reminder.exists)
         capture("free trial")
         enter("Video", into: "이름")
         enter("17000", into: "금액")
