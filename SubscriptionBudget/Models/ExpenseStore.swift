@@ -80,6 +80,20 @@ struct ExpenseStore {
         )
     }
 
+    func monthlyExpenses(at today: Date = .now, calendar: Calendar = .current) throws -> [MonthlyExpense] {
+        let margin = Double((MonthlyExpense.monthCount + 1) * 31 + 2) * 24 * 60 * 60
+        let start = today.addingTimeInterval(-margin)
+        let recent = try context.fetch(
+            FetchDescriptor<Expense>(predicate: #Predicate { $0.spentAt >= start })
+        )
+        return MonthlyExpense.suggestions(
+            from: recent.compactMap { try? $0.values(in: calendar) },
+            excluding: try context.fetch(FetchDescriptor<RecurringSubscription>()).map(\.name),
+            today: today,
+            calendar: calendar
+        )
+    }
+
     func update(
         _ expense: Expense,
         with values: ValidExpense,

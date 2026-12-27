@@ -391,8 +391,15 @@ final class BudgetFlowTests: XCTestCase {
     }
 
     func testImportShowsAPreviewAndSkipsExistingExpenses() {
+        let days = (0..<3).compactMap { Calendar.current.date(byAdding: .month, value: -$0, to: .now) }
+        let gym = days.map { day in
+            let parts = Calendar.current.dateComponents([.year, .month, .day], from: day)
+            let date = String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+            return "\(date),Gym,health,50000,KRW,,"
+        }
         app.launchEnvironment["UITEST_IMPORT_CSV"] = """
         date,title,category,amount,currency,note,id
+        \(gym.joined(separator: "\n"))
         2026-12-01,Lunch,food,9000,KRW,,6F9619FF-8B86-D011-B42D-00C04FC964FF
         2026-12-02,Book,productivity,12.50,USD,,
         2026-02-30,Taxi,transport,5000,KRW,,
@@ -406,7 +413,7 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["기록한 지출이 없어요"].appears(within: 10))
 
         chooseImport()
-        app.navigationBars.buttons["2건 추가"].tap()
+        app.navigationBars.buttons["5건 추가"].tap()
         XCTAssertTrue(text(containing: "Lunch").appears(within: 10))
         XCTAssertTrue(text(containing: "Book").exists)
 
@@ -419,6 +426,19 @@ final class BudgetFlowTests: XCTestCase {
         capture("edited expense")
         XCTAssertTrue(text(containing: "추가할 지출이 없어요").exists)
         XCTAssertFalse(app.navigationBars.buttons["0건 추가"].isEnabled)
+        app.navigationBars.buttons["취소"].tap()
+
+        app.tabBars.buttons["구독"].tap()
+        let header = app.staticTexts["매달 쓰는 지출"]
+        XCTAssertTrue(header.appears(within: 10))
+        capture("monthly expense")
+        app.buttons["Gym, ₩50,000"].tap()
+        XCTAssertTrue(app.navigationBars["구독 추가"].appears(within: 10))
+        XCTAssertEqual(app.textFields["이름"].value as? String, "Gym")
+        XCTAssertEqual(app.textFields["금액"].value as? String, "50000")
+        app.navigationBars.buttons["저장"].tap()
+        XCTAssertTrue(header.disappears(within: 10))
+        XCTAssertTrue(text(containing: "Gym").exists)
     }
 
     private func chooseImport(titled title: String = "지출 가져오기") {
