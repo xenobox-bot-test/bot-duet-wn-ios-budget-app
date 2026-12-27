@@ -271,7 +271,7 @@ final class ScreenAuditTests: XCTestCase {
         for (start, end) in [(lower, top), (upper, lower)] {
             var previous: [String]?
             for _ in 0..<14 {
-                if element.exists, element.isHittable { return }
+                if app.canTap(element) { return }
                 let current = try? allTexts().map(\.description)
                 if let current, current == previous { break }
                 previous = current
