@@ -15,6 +15,7 @@ struct MonthlyPlanView: View {
     @State private var selectedDay: Date?
     @State private var layout = Layout.list
     @State private var editor: ExpenseEditor?
+    @State private var subscriptionEditor: SubscriptionEditor?
 
     let today: Date
 
@@ -40,6 +41,7 @@ struct MonthlyPlanView: View {
             .navigationTitle("월별 고정 지출")
             .onChange(of: month) { selectedDay = nil }
             .expenseSheet($editor)
+            .subscriptionSheet($subscriptionEditor)
         }
     }
 
@@ -124,6 +126,15 @@ struct MonthlyPlanView: View {
         editor = ExpenseEditor(draft: draft, expense: expense)
     }
 
+    private func openSubscription(paying payment: PlannedPayment) {
+        subscriptionEditor = SubscriptionEditor(
+            paying: payment,
+            among: subscriptions,
+            calendar: calendar,
+            locale: locale
+        )
+    }
+
     private func expenseSection(_ expenses: [Expense], on day: Date) -> some View {
         Section {
             if expenses.isEmpty {
@@ -164,6 +175,7 @@ struct MonthlyPlanView: View {
                     Text(payment.name)
                     Text(payment.date, format: .dateTime.month().day().weekday())
                 }
+                .opensSubscription { openSubscription(paying: payment) }
             }
         }
     }

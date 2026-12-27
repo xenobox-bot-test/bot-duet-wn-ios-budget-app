@@ -45,6 +45,25 @@ final class UpcomingPaymentsTests: XCTestCase {
         )
     }
 
+    func testPaymentOpensItsOwnSubscription() throws {
+        let subscriptions = try [subscription("Music", day: 26), subscription("Music", day: 27)]
+        let payments = try upcoming(subscriptions, from: date(2026, 12, 25)).payments
+        let locale = Locale(identifier: "ko_KR")
+        for (payment, subscription) in zip(payments, subscriptions) {
+            let editor = try XCTUnwrap(
+                SubscriptionEditor(
+                    paying: payment, among: subscriptions, calendar: calendar, locale: locale
+                )
+            )
+            XCTAssertEqual(editor.id, subscription.id)
+            XCTAssertEqual(editor.draft.nextRenewalAt, subscription.nextRenewalAt)
+        }
+        XCTAssertEqual(payments.count, 2)
+        XCTAssertNil(
+            SubscriptionEditor(paying: payments[0], among: [], calendar: calendar, locale: locale)
+        )
+    }
+
     func testCurrenciesAreTotalledApart() throws {
         let upcoming = try upcoming(
             [

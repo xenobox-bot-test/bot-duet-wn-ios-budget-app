@@ -5,6 +5,7 @@ struct UpcomingPaymentsSection: View {
     @Environment(\.locale) private var locale
 
     let upcoming: UpcomingPayments
+    let open: (PlannedPayment) -> Void
 
     var body: some View {
         Section {
@@ -23,7 +24,7 @@ struct UpcomingPaymentsSection: View {
                 } trailing: {
                     Text(payment.money.formatted(locale: locale))
                 }
-                .accessibilityElement(children: .combine)
+                .opensSubscription { open(payment) }
             }
             if upcoming.payments.count > 1, let totals = try? upcoming.totalsByCurrency() {
                 LabeledContent("7일 합계", value: totals.formattedList(locale: locale))
