@@ -8,6 +8,7 @@ struct SubscriptionFormView: View {
     @Environment(\.locale) private var locale
     @Environment(\.reminderCenter) private var reminderCenter
     @State private var draft: SubscriptionDraft
+    @State private var savedDraft: SubscriptionDraft
     @State private var rewritesHistory = false
     @State private var isTrial = false
     @State private var needsReminderPermission = false
@@ -19,6 +20,7 @@ struct SubscriptionFormView: View {
 
     init(draft: SubscriptionDraft, subscription: RecurringSubscription? = nil) {
         _draft = State(initialValue: draft)
+        _savedDraft = State(initialValue: draft)
         self.subscription = subscription
     }
 
@@ -128,6 +130,7 @@ struct SubscriptionFormView: View {
                 }
             }
         }
+        .interactiveDismissDisabled(draft != savedDraft)
     }
 
     private var yearlyCost: Money? {

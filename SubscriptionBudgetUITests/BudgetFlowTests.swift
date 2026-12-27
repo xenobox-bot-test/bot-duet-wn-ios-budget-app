@@ -122,12 +122,15 @@ final class BudgetFlowTests: XCTestCase {
         app.navigationBars.buttons["추가"].tap()
         app.navigationBars.buttons["저장"].tap()
         XCTAssertTrue(app.staticTexts["내용을 입력해 주세요"].appears(within: 10))
-        app.navigationBars.buttons["취소"].tap()
+        pullDownExpenseForm()
         XCTAssertTrue(app.staticTexts["기록한 지출이 없어요"].appears(within: 10))
         app.navigationBars.buttons["추가"].tap()
         let category = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "분류")).firstMatch
         category.tap()
         app.buttons["식비"].tap()
+        XCTAssertTrue(app.buttons["어제"].appears(within: 10))
+        pullDownExpenseForm()
+        XCTAssertFalse(app.navigationBars["지출 추가"].disappears(within: 2))
         app.buttons["어제"].tap()
         let yesterday = Date.now.addingTimeInterval(-86_400).formatted(
             .dateTime.month().day().locale(Locale(identifier: "ko_KR"))
@@ -747,6 +750,16 @@ final class BudgetFlowTests: XCTestCase {
         let back = app.navigationBars["월 예산"].buttons.firstMatch
         XCTAssertTrue(back.appears(within: 10))
         back.tap()
+    }
+
+    private func pullDownExpenseForm() {
+        let bar = app.navigationBars["지출 추가"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        bar.press(
+            forDuration: 0.05,
+            thenDragTo: bar.withOffset(CGVector(dx: 0, dy: 600)),
+            withVelocity: .fast,
+            thenHoldForDuration: 0
+        )
     }
 
     private func enter(_ value: String, into field: String) {

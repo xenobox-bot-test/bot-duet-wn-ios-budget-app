@@ -7,6 +7,7 @@ struct ExpenseFormView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @State private var draft: ExpenseDraft
+    @State private var savedDraft: ExpenseDraft
     @State private var frequentExpenses: [FrequentExpense] = []
     @State private var suggestedTitles: [String] = []
     @State private var forecasts: [BudgetScope: BudgetStatus] = [:]
@@ -22,6 +23,7 @@ struct ExpenseFormView: View {
 
     init(draft: ExpenseDraft, expense: Expense? = nil) {
         _draft = State(initialValue: draft)
+        _savedDraft = State(initialValue: draft)
         _hasChosenCategory = State(initialValue: !draft.isUntouched)
         self.expense = expense
     }
@@ -115,6 +117,7 @@ struct ExpenseFormView: View {
                 }
             }
         }
+        .interactiveDismissDisabled(draft != savedDraft)
     }
 
     private func frequentRow(_ frequent: FrequentExpense) -> some View {
@@ -228,6 +231,7 @@ struct ExpenseFormView: View {
         savedTitle = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         savedCount += 1
         draft = draft.next
+        savedDraft = draft
         hasChosenCategory = false
         loadFrequentExpenses()
     }
