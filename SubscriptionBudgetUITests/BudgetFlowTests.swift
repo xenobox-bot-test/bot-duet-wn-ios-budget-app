@@ -317,10 +317,18 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "보다 ₩215,000 덜 썼어요").exists)
         XCTAssertFalse(text(containing: "택시").exists)
         let lunch = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "점심")).firstMatch
-        XCTAssertTrue(lunch.appears(within: 10))
+        XCTAssertEqual(app.buttons.matching(identifier: "chart-month").count, 6)
+        capture("category trend")
+        for _ in 0..<4 where !app.canTap(lunch) {
+            app.swipeUp()
+        }
         lunch.tap()
         replaceAmount(with: "120000")
         app.navigationBars.buttons["저장"].tap()
+        XCTAssertTrue(app.navigationBars["식비"].appears(within: 10))
+        for _ in 0..<3 where !text(containing: "한도 ₩100,000").exists {
+            app.swipeDown()
+        }
         XCTAssertTrue(text(containing: "한도 ₩100,000, ₩20,000 초과").appears(within: 10), app.debugDescription)
         XCTAssertFalse(text(containing: "일 동안 하루 ₩").exists)
         capture("category records")

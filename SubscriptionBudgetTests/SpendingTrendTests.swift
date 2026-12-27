@@ -71,6 +71,33 @@ final class SpendingTrendTests: XCTestCase {
         }
     }
 
+    func testOneCategoryHoldsOnlyItsOwnRecords() throws {
+        let music = try subscription(start: (2026, 10, 31))
+        music.categoryCode = SpendingCategory.entertainment.rawValue
+        let concert = try expense(50_000, .krw, 2026, 11, 3)
+        concert.categoryCode = SpendingCategory.entertainment.rawValue
+        let lunch = try expense(9_000, .krw, 2026, 12, 3)
+        lunch.categoryCode = SpendingCategory.food.rawValue
+        let entertainment = try trend(
+            expenses: [concert, lunch], subscriptions: [music], category: .entertainment
+        )
+        XCTAssertEqual(
+            entertainment.months.map { $0.expenses(in: .krw).minorUnits }, [0, 0, 0, 0, 50_000, 0]
+        )
+        XCTAssertEqual(
+            entertainment.months.map { $0.subscriptions(in: .krw).minorUnits },
+            [0, 0, 0, 10_900, 10_900, 10_900]
+        )
+        XCTAssertTrue(entertainment.hasSeveralMonths)
+
+        let food = try trend(expenses: [concert, lunch], subscriptions: [music], category: .food)
+        XCTAssertEqual(
+            food.months.map { $0.expenses(in: .krw).minorUnits }, [0, 0, 0, 0, 0, 9_000]
+        )
+        XCTAssertEqual(food.months.flatMap(\.subscriptionTotals), [])
+        XCTAssertFalse(food.hasSeveralMonths)
+    }
+
     func testNoRecordsMeansNoCurrency() throws {
         let trend = try trend(expenses: [], subscriptions: [])
         XCTAssertEqual(trend.months.count, 6)
@@ -79,11 +106,13 @@ final class SpendingTrendTests: XCTestCase {
 
     private func trend(
         expenses: [Expense],
-        subscriptions: [RecurringSubscription]
+        subscriptions: [RecurringSubscription],
+        category: SpendingCategory? = nil
     ) throws -> SpendingTrend {
         try SpendingTrend(
             expenses: expenses,
             subscriptions: subscriptions,
+            category: category,
             endingAt: date(2026, 12, 25),
             calendar: calendar
         )
