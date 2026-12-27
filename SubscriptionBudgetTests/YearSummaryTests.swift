@@ -53,6 +53,33 @@ final class YearSummaryTests: XCTestCase {
         XCTAssertNil(try average(today: date(2026, 2, 20)))
     }
 
+    func testBusiestWeekdayNeedsOneCurrencyAndNoTie() throws {
+        func busiest(_ expenses: [Expense]) throws -> YearSummary.Weekday? {
+            try summary(expenses: expenses, year: date(2026, 1, 1), today: date(2026, 3, 10)).busiestWeekday
+        }
+        let saturdays = [
+            try expense(3_000, on: date(2026, 1, 3)),
+            try expense(4_000, on: date(2026, 1, 10).addingTimeInterval(86_399))
+        ]
+        let sunday = try expense(6_000, on: date(2026, 1, 11))
+        let future = try expense(90_000, on: date(2026, 3, 15))
+        XCTAssertEqual(
+            try busiest(saturdays + [sunday, future]),
+            YearSummary.Weekday(number: 7, money: won(7_000))
+        )
+        XCTAssertNil(try busiest(saturdays))
+        XCTAssertNil(try busiest([]))
+        XCTAssertNil(try busiest(saturdays + [sunday, expense(1_000, on: date(2026, 1, 18))]))
+        let foreign = try Expense(
+            title: "x",
+            money: Money(minorUnits: 500, currency: .usd),
+            spentAt: date(2026, 1, 5),
+            category: .food,
+            timeZone: calendar.timeZone
+        )
+        XCTAssertNil(try busiest(saturdays + [sunday, foreign]))
+    }
+
     func testPastYearMatchesItsMonths() throws {
         let expenses = try (0..<60).map { try expense(100 + $0, on: date(2024, 1, 1 + $0 * 6)) }
         let subscription = try subscription()

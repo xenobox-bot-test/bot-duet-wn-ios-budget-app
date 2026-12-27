@@ -60,6 +60,9 @@ struct YearSummaryView: View {
             if let average = summary.average {
                 row("한 달 평균 (\(average.monthCount)달)", average.totals)
             }
+            if let weekday = summary.busiestWeekday, let name = name(of: weekday) {
+                row("가장 많이 쓴 요일 (\(name))", [weekday.money])
+            }
             if let message = message(for: summary) {
                 ShareLink(item: message) {
                     Label("1년 요약 보내기", systemImage: "square.and.arrow.up")
@@ -120,6 +123,13 @@ struct YearSummaryView: View {
 
     private func row(_ title: String, _ totals: [Money]) -> some View {
         LabeledContent(title, value: totals.formattedList(locale: locale))
+    }
+
+    private func name(of weekday: YearSummary.Weekday) -> String? {
+        var localized = calendar
+        localized.locale = locale
+        let names = localized.standaloneWeekdaySymbols
+        return names.indices.contains(weekday.number - 1) ? names[weekday.number - 1] : nil
     }
 
     private func name(of month: YearSummary.Month) -> String {
