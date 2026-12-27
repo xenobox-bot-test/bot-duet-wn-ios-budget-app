@@ -433,6 +433,12 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["조건에 맞는 구독이 없어요"].appears(within: 10))
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3))
         XCTAssertTrue(row.appears(within: 10))
+        XCTAssertFalse(text(containing: "찾은 구독").exists)
+        search.typeText("mus")
+        XCTAssertTrue(text(containing: "찾은 구독 1개, 한 달 ₩12,000").appears(within: 10))
+        capture("found subscriptions")
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3))
+        XCTAssertTrue(text(containing: "찾은 구독").disappears(within: 10))
 
         askToDelete(row)
         app.alerts.buttons["취소"].tap()
