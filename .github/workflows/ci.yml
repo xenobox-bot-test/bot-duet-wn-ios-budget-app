@@ -65,6 +65,8 @@ jobs:
           du -sh DerivedData/CompilationCache.noindex
       - name: Save compilation cache
         if: steps.compilation-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 2
+        continue-on-error: true
         uses: actions/cache/save@v4
         with:
           path: DerivedData/CompilationCache.noindex
