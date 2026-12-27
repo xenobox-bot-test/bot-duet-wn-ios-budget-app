@@ -203,6 +203,17 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["택시"].appears(within: 10))
         XCTAssertTrue(text(containing: "지출 2건, ₩108,000").appears(within: 10))
         capture("records of one title")
+        app.navigationBars["택시"].buttons.firstMatch.tap()
+        let largest = app.buttons
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "점심, 식비, "))
+            .firstMatch
+        for _ in 0..<4 where !app.canTap(largest) {
+            app.swipeUp()
+        }
+        capture("largest expenses of the year")
+        largest.tap()
+        XCTAssertTrue(app.navigationBars["지출 편집"].appears(within: 10))
+        XCTAssertEqual(app.textFields["내용"].value as? String, "점심")
     }
 
     func testTotalBudgetWarnsInTheSummaryAndTheForm() {
