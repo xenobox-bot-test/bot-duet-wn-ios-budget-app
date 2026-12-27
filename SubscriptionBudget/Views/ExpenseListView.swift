@@ -34,7 +34,11 @@ struct ExpenseListView: View {
                 if expenses.isEmpty {
                     ContentUnavailableView("기록한 지출이 없어요", systemImage: "creditcard")
                 } else if visibleExpenses.isEmpty {
-                    ContentUnavailableView("조건에 맞는 지출이 없어요", systemImage: "magnifyingglass")
+                    ContentUnavailableView {
+                        Label("조건에 맞는 지출이 없어요", systemImage: "magnifyingglass")
+                    } actions: {
+                        Button("조건 지우기") { filter = RecordFilter() }
+                    }
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
