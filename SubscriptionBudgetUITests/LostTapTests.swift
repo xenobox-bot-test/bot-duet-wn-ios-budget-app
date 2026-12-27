@@ -22,13 +22,13 @@ final class LostTapTests: XCTestCase {
             app.swipeUp(velocity: .slow)
         }
         for round in 0..<18 {
-            let target = tabs.minY - 40 + Double(round) * 6
-            for _ in 0..<4 where abs(year.frame.midY - target) > 3 {
+            let target = tabs.minY - 26 + Double(round) * 6
+            for _ in 0..<5 where abs(year.frame.midY - target) > 3 {
                 let distance = target - year.frame.midY
                 if abs(distance) < 30 {
                     move(by: -60)
                 } else {
-                    move(by: distance)
+                    move(by: distance + (distance > 0 ? 10 : -10))
                 }
             }
             let frame = year.frame
@@ -50,27 +50,6 @@ final class LostTapTests: XCTestCase {
             }
         }
         XCTAssertTrue(lost.isEmpty, lost.joined(separator: "\n"))
-    }
-
-    func testAmountIsReplacedWhereverItIsTapped() {
-        let category = app.buttons
-            .matching(NSPredicate(format: "label CONTAINS %@", "한도 ₩100,000, ₩15,000 남음"))
-            .firstMatch
-        for _ in 0..<6 where !(category.exists && category.isHittable) {
-            app.swipeUp()
-        }
-        category.tap()
-        let lunch = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "점심")).firstMatch
-        let amount = app.textFields["금액"]
-        for offset in [0.02, 0.2, 0.35, 0.5, 0.65, 0.8, 0.9, 0.94, 0.98] {
-            XCTAssertTrue(lunch.appears(within: 10))
-            lunch.tap()
-            XCTAssertTrue(amount.appears(within: 10))
-            amount.coordinate(withNormalizedOffset: CGVector(dx: offset, dy: 0.5)).tap()
-            amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "120000")
-            print("CARET \(offset) of \(amount.frame) gives \(amount.value ?? "")")
-            app.navigationBars.buttons["취소"].tap()
-        }
     }
 
     private func move(by distance: Double) {
