@@ -23,6 +23,7 @@ struct SubscriptionImportView: View {
         ) { record in
             SubscriptionRowContent(
                 name: record.name,
+                category: record.category,
                 date: record.upcomingRenewal(onOrAfter: .now, calendar: calendar),
                 amount: record.money.formatted(locale: locale),
                 status: record.isActive ? record.cycle.displayName : "중지됨"

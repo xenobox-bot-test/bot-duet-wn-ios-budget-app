@@ -11,6 +11,7 @@ struct SubscriptionRow: View {
     var body: some View {
         SubscriptionRowContent(
             name: subscription.name,
+            category: subscription.category,
             date: renewalDate,
             distance: distance,
             amount: (try? subscription.charge().money.formatted(locale: locale)) ?? "금액 확인 필요",
@@ -49,6 +50,7 @@ struct SubscriptionRowContent: View {
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let name: String
+    let category: SpendingCategory
     let date: Date
     var distance: DayDistance?
     let amount: String
@@ -56,6 +58,7 @@ struct SubscriptionRowContent: View {
 
     var body: some View {
         AdaptiveRow {
+            CategoryIcon(category: category)
             VStack(alignment: .leading) {
                 Text(name)
                 Text(dateText)

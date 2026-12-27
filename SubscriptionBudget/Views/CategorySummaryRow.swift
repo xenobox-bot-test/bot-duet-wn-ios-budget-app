@@ -7,6 +7,7 @@ struct CategorySummaryRow: View {
         VStack(alignment: .leading, spacing: 6) {
             AdaptiveRow {
                 HStack {
+                    CategoryIcon(category: summary.category)
                     Text(summary.category.displayName)
                     if let level = summary.budget?.level, let badge = level.badge {
                         Text(badge.title)
