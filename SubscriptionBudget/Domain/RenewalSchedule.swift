@@ -42,6 +42,22 @@ struct RenewalSchedule: Equatable, Sendable {
         return stored
     }
 
+    func skippedPaymentCount(until today: Date, calendar: Calendar) -> Int {
+        guard
+            let pausedAt, pausedAt < today,
+            let month = calendar.dateInterval(of: .month, for: pausedAt)?.start
+        else { return 0 }
+        var running = self
+        running.pausedAt = nil
+        let pause = calendar.startOfDay(for: pausedAt)
+        let months = MonthIndex.of(today, calendar: calendar) - MonthIndex.of(pausedAt, calendar: calendar)
+        return (0...months)
+            .compactMap { calendar.date(byAdding: .month, value: $0, to: month) }
+            .compactMap { running.paymentDate(inMonthOf: $0, calendar: calendar) }
+            .filter { $0 > pause && $0 <= today }
+            .count
+    }
+
     static func suggestedRenewal(
         startedAt: Date,
         cycle: BillingCycle,

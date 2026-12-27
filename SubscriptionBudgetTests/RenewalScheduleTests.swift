@@ -106,6 +106,47 @@ final class RenewalScheduleTests: XCTestCase {
         )
     }
 
+    func testSkippedPaymentsCountFromThePauseToToday() throws {
+        func count(_ cycle: BillingCycle, pausedAt: Date?, today: Date) throws -> Int {
+            RenewalSchedule(
+                cycle: cycle,
+                startedAt: try date(2025, 1, 31),
+                nextRenewalAt: try date(2026, 1, 31),
+                pausedAt: pausedAt
+            ).skippedPaymentCount(until: today, calendar: calendar)
+        }
+        let pause = try date(2026, 1, 31).addingTimeInterval(3_600)
+        XCTAssertEqual(try count(.monthly, pausedAt: pause, today: date(2026, 2, 27)), 0)
+        XCTAssertEqual(try count(.monthly, pausedAt: pause, today: date(2026, 2, 28)), 1)
+        XCTAssertEqual(try count(.monthly, pausedAt: pause, today: date(2026, 12, 30)), 10)
+        XCTAssertEqual(try count(.yearly, pausedAt: pause, today: date(2027, 1, 30)), 0)
+        XCTAssertEqual(try count(.yearly, pausedAt: pause, today: date(2027, 1, 31)), 1)
+        XCTAssertEqual(try count(.monthly, pausedAt: pause, today: date(2025, 12, 31)), 0)
+        XCTAssertEqual(try count(.monthly, pausedAt: nil, today: date(2026, 12, 30)), 0)
+    }
+
+    func testPausingSavesThePriceOfEverySkippedPayment() throws {
+        let start = try date(2026, 1, 10)
+        let subscription = RecurringSubscription(
+            name: "Music",
+            money: Money(minorUnits: 10_900, currency: .krw),
+            billingCycle: .monthly,
+            startedAt: start,
+            nextRenewalAt: start,
+            timeZone: calendar.timeZone
+        )
+        let today = try date(2026, 6, 10)
+        XCTAssertNil(subscription.savedByPausing(until: today, calendar: calendar))
+        subscription.setActive(false, at: try date(2026, 3, 11))
+        XCTAssertEqual(
+            subscription.savedByPausing(until: today, calendar: calendar),
+            Money(minorUnits: 32_700, currency: .krw)
+        )
+        XCTAssertNil(subscription.savedByPausing(until: try date(2026, 4, 9), calendar: calendar))
+        subscription.setActive(true, at: today)
+        XCTAssertNil(subscription.savedByPausing(until: today, calendar: calendar))
+    }
+
     func testPausedScheduleKeepsPaymentsUntilPause() throws {
         let schedule = RenewalSchedule(
             cycle: .monthly,

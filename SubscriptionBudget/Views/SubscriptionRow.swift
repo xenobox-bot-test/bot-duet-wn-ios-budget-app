@@ -14,7 +14,7 @@ struct SubscriptionRow: View {
             date: renewalDate,
             distance: distance,
             amount: (try? subscription.charge().money.formatted(locale: locale)) ?? "금액 확인 필요",
-            status: subscription.isActive ? cycle + yearlyCost : "중지됨"
+            status: subscription.isActive ? cycle + yearlyCost : "중지됨" + saved
         )
         .contentShape(Rectangle())
     }
@@ -27,6 +27,11 @@ struct SubscriptionRow: View {
     private var yearlyCost: String {
         guard showsYearlyCost, let cost = try? subscription.charge().yearlyCost() else { return "" }
         return ", 1년 \(cost.formatted(locale: locale))"
+    }
+
+    private var saved: String {
+        guard let money = subscription.savedByPausing(until: today, calendar: calendar) else { return "" }
+        return ", \(money.formatted(locale: locale)) 아꼈어요"
     }
 
     private var cycle: String {
