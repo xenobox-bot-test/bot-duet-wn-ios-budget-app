@@ -20,7 +20,11 @@ struct DashboardView: View {
                 }
                 switch monthly {
                 case .success(let monthly):
-                    content(for: monthly.summary, forecast: forecast(for: monthly.records))
+                    content(
+                        for: monthly.summary,
+                        forecast: forecast(for: monthly.records),
+                        noSpendDays: noSpendDays(in: monthly.records)
+                    )
                     largest(in: monthly.records)
                 case .failure:
                     Text("요약을 계산할 수 없어요")
@@ -94,6 +98,17 @@ struct DashboardView: View {
         return try? DaySpending(expenses: expenses, on: today, calendar: calendar)
     }
 
+    private func noSpendDays(in records: MonthRecords) -> NoSpendDays? {
+        guard let first = expenses.min(by: { $0.spentAt < $1.spentAt }) else { return nil }
+        return NoSpendDays(
+            spentOn: records.expenses.map { $0.spentDate(in: calendar) },
+            since: first.spentDate(in: calendar),
+            monthOf: month,
+            today: today,
+            calendar: calendar
+        )
+    }
+
     private func forecast(for records: MonthRecords) -> MonthForecast? {
         try? MonthForecast(records: records, monthOf: month, today: today, calendar: calendar)
     }
@@ -109,7 +124,11 @@ struct DashboardView: View {
     }
 
     @ViewBuilder
-    private func content(for summary: MonthlySummary, forecast: MonthForecast?) -> some View {
+    private func content(
+        for summary: MonthlySummary,
+        forecast: MonthForecast?,
+        noSpendDays: NoSpendDays?
+    ) -> some View {
         let exceeded = summary.budgets(at: .exceeded)
         let near = summary.budgets(at: .near)
         if !exceeded.isEmpty || !near.isEmpty {
@@ -138,6 +157,9 @@ struct DashboardView: View {
             LabeledContent("지출", value: text(summary.expenseTotals))
             if let spentToday {
                 LabeledContent("오늘 쓴 돈 \(spentToday.count)건", value: text(spentToday.totals))
+            }
+            if let noSpendDays {
+                LabeledContent("무지출", value: text(noSpendDays))
             }
             LabeledContent("구독 결제", value: text(summary.subscriptionTotals))
             if let forecast {
@@ -221,6 +243,10 @@ struct DashboardView: View {
         budgets
             .map { "\($0.scope.displayName) \($0.status.difference.formatted(locale: locale))" }
             .joined(separator: ", ")
+    }
+
+    private func text(_ days: NoSpendDays) -> String {
+        days.streak > 1 ? "\(days.count)일, \(days.streak)일째 이어 가는 중" : "\(days.count)일"
     }
 
     private func text(_ amounts: [Money]) -> String {
