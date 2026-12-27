@@ -101,15 +101,18 @@ struct YearSummaryView: View {
                 .foregroundStyle(Color.supporting)
         }
         let repeated = repeatedTitles
-        if !repeated.isEmpty {
+        if let repeatedPeriod, !repeated.isEmpty {
             Section {
                 ForEach(repeated) { spending in
-                    AdaptiveRow {
-                        Text("\(spending.title) \(spending.count)번")
-                    } trailing: {
-                        Text(spending.money.formatted(locale: locale))
+                    NavigationLink {
+                        TitleRecordsView(spending: spending, period: repeatedPeriod)
+                    } label: {
+                        AdaptiveRow {
+                            Text("\(spending.title) \(spending.count)번")
+                        } trailing: {
+                            Text(spending.money.formatted(locale: locale))
+                        }
                     }
-                    .accessibilityElement(children: .combine)
                 }
             } header: {
                 Text("여러 번 쓴 지출")
@@ -144,14 +147,15 @@ struct YearSummaryView: View {
         }
     }
 
+    private var repeatedPeriod: Range<Date>? {
+        TitleSpending.period(yearOf: year, today: today, calendar: calendar)
+    }
+
     private var repeatedTitles: [TitleSpending] {
-        guard
-            let interval = calendar.dateInterval(of: .year, for: year),
-            let endOfToday = calendar.dateInterval(of: .day, for: today)?.end
-        else { return [] }
-        let values = expenses.compactMap { try? $0.values(in: calendar) }.filter {
-            $0.spentAt >= interval.start && $0.spentAt < min(interval.end, endOfToday)
-        }
+        guard let repeatedPeriod else { return [] }
+        let values = expenses
+            .compactMap { try? $0.values(in: calendar) }
+            .filter { repeatedPeriod.contains($0.spentAt) }
         return (try? TitleSpending.most(in: values)) ?? []
     }
 
