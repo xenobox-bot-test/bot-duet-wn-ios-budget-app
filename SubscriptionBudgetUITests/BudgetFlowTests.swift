@@ -616,8 +616,8 @@ final class BudgetFlowTests: XCTestCase {
 
     func testPausingFromDeletionKeepsPastMonthsAndImportStartsAfresh() {
         app.launchEnvironment["UITEST_IMPORT_SUBSCRIPTIONS_CSV"] = """
-        name,category,amount,currency,cycle,started_at,next_renewal_at,active
-        Magazine,entertainment,7000,KRW,monthly,2026-01-15,2027-01-15,true
+        name,category,amount,currency,cycle,started_at,next_renewal_at,active,note
+        Magazine,entertainment,7000,KRW,monthly,2026-01-15,2027-01-15,true,가족과 함께 봐요
         """
         app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "3"
         app.launch()
@@ -646,7 +646,20 @@ final class BudgetFlowTests: XCTestCase {
         chooseImport(titled: "구독 가져오기")
         XCTAssertTrue(text(containing: "되살릴 수 없어요: 중지한 날").appears(within: 10))
         app.navigationBars.buttons["1건 추가"].tap()
-        XCTAssertTrue(text(containing: "Magazine").appears(within: 10))
+        let magazine = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Magazine")).firstMatch
+        XCTAssertTrue(magazine.appears(within: 10))
+        XCTAssertTrue(magazine.label.contains("가족과 함께 봐요"), magazine.label)
+        capture("subscription note")
+        magazine.tap()
+        XCTAssertTrue(app.navigationBars["구독 편집"].appears(within: 10))
+        let note = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "value == %@", "가족과 함께 봐요"))
+            .firstMatch
+        for _ in 0..<3 where !note.exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(note.exists)
+        capture("note in the form")
     }
 
     func testPriceChangeKeepsPastMonthsUnlessHistoryIsRewritten() {
@@ -755,7 +768,7 @@ final class BudgetFlowTests: XCTestCase {
 
     private func turnOnHistoryRewriting() {
         let toggle = app.switches["지난 기록도 바꾸기"]
-        if !(toggle.exists && toggle.isHittable) {
+        for _ in 0..<3 where !(toggle.exists && toggle.isHittable) {
             app.swipeUp()
         }
         XCTAssertTrue(toggle.appears(within: 10))

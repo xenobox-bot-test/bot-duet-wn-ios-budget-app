@@ -462,10 +462,13 @@ final class ScreenAuditTests: XCTestCase {
         where !element(containing: label).exists {
             findings.append("subscription form: '\(label)' has no element")
         }
-        app.swipeUp()
-        for label in ["결제 알림", "지난 기록도 바꾸기", "이번 달부터 적용하고 지난달까지는 그대로 둬요"]
-        where !element(containing: label).appears(within: 10) {
-            findings.append("subscription form: '\(label)' has no element after scrolling")
+        for label in ["결제 알림", "지난 기록도 바꾸기", "이번 달부터 적용하고 지난달까지는 그대로 둬요"] {
+            for _ in 0..<3 where !element(containing: label).exists {
+                app.swipeUp()
+            }
+            if !element(containing: label).appears(within: 10) {
+                findings.append("subscription form: '\(label)' has no element after scrolling")
+            }
         }
     }
 

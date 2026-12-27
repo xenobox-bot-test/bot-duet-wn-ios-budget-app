@@ -18,6 +18,7 @@ final class RecurringSubscription {
     var pastCategories: [PastCategory] = []
     var timeZoneIdentifier: String?
     var reminderDaysBefore: Int?
+    var note: String = ""
 
     init(
         id: UUID = UUID(),
@@ -30,7 +31,8 @@ final class RecurringSubscription {
         isActive: Bool = true,
         pausedAt: Date? = nil,
         timeZone: TimeZone = .current,
-        reminder: ReminderTiming? = nil
+        reminder: ReminderTiming? = nil,
+        note: String = ""
     ) {
         self.id = id
         self.name = name
@@ -44,6 +46,7 @@ final class RecurringSubscription {
         self.pausedAt = pausedAt
         self.timeZoneIdentifier = timeZone.identifier
         self.reminderDaysBefore = reminder?.rawValue
+        self.note = note
     }
 
     convenience init(id: UUID, record: SubscriptionRecord, timeZone: TimeZone) {
@@ -58,7 +61,8 @@ final class RecurringSubscription {
             isActive: record.isActive,
             pausedAt: record.pausedAt,
             timeZone: timeZone,
-            reminder: record.reminder
+            reminder: record.reminder,
+            note: record.note
         )
         pauses = record.pauses
         pastTerms = record.pastTerms
@@ -291,7 +295,8 @@ final class RecurringSubscription {
             pauses: planned.schedule.pauses,
             pastTerms: localTerms(in: calendar),
             pastCategories: pastCategories,
-            reminder: reminder
+            reminder: reminder,
+            note: note
         )
     }
 

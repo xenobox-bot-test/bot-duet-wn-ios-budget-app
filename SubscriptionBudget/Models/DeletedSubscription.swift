@@ -16,6 +16,7 @@ struct DeletedSubscription: Equatable, Sendable {
     let pastCategories: [PastCategory]
     let timeZoneIdentifier: String?
     let reminderDaysBefore: Int?
+    let note: String
 
     init(_ subscription: RecurringSubscription) {
         id = subscription.id
@@ -33,6 +34,7 @@ struct DeletedSubscription: Equatable, Sendable {
         pastCategories = subscription.pastCategories
         timeZoneIdentifier = subscription.timeZoneIdentifier
         reminderDaysBefore = subscription.reminderDaysBefore
+        note = subscription.note
     }
 
     func subscription() -> RecurringSubscription {
@@ -54,6 +56,7 @@ struct DeletedSubscription: Equatable, Sendable {
         subscription.pastCategories = pastCategories
         subscription.timeZoneIdentifier = timeZoneIdentifier
         subscription.reminderDaysBefore = reminderDaysBefore
+        subscription.note = note
         return subscription
     }
 }

@@ -23,7 +23,7 @@ struct CSVExporter {
     ]
     static let subscriptionDetailColumns = [
         "renewal_anchor_at", "paused_at", "pauses",
-        "past_terms", "past_categories", "reminder_days_before", "id"
+        "past_terms", "past_categories", "reminder_days_before", "id", "note"
     ]
 
     let calendar: Calendar
@@ -106,7 +106,8 @@ struct CSVExporter {
             pastTerms(record),
             pastCategories(record),
             record.reminder.map { String($0.rawValue) } ?? "",
-            row.id.uuidString
+            row.id.uuidString,
+            record.note
         ]
     }
 

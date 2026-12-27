@@ -14,11 +14,16 @@ extension ImportFile where Values == SubscriptionRecord {
     }
 
     var hasDetails: Bool {
-        missingColumns.isSubset(of: ["id"])
+        missingColumns.isSubset(of: ["id", "note"])
+    }
+
+    var hasNotes: Bool {
+        !missingColumns.contains("note")
     }
 
     func comparable(_ record: SubscriptionRecord, calendar: Calendar) -> SubscriptionRecord {
-        let record = record.atStartOfDays(in: calendar)
+        var record = record.atStartOfDays(in: calendar)
+        if !hasNotes { record.note = "" }
         return hasDetails ? record : record.withoutDetails()
     }
 
@@ -72,7 +77,8 @@ private extension CSVRow {
             pauses: try pauses(),
             pastTerms: try pastTerms(),
             pastCategories: try pastCategories(),
-            reminder: try reminder()
+            reminder: try reminder(),
+            note: text("note")
         )
     }
 

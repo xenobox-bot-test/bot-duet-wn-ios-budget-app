@@ -131,7 +131,7 @@ struct HomeView: View {
             .searchable(
                 text: $filter.query,
                 placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "구독 이름, 금액"
+                prompt: "구독 이름, 메모, 금액"
             )
             .toolbar {
                 FilterMenu(filter: $filter, showsActivity: true) {

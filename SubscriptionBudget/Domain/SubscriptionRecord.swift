@@ -13,6 +13,7 @@ struct SubscriptionRecord: Hashable, Sendable {
     var pastTerms: [PastTerms] = []
     var pastCategories: [PastCategory] = []
     var reminder: ReminderTiming?
+    var note = ""
 
     func upcomingRenewal(onOrAfter date: Date, calendar: Calendar) -> Date {
         guard isActive else { return renewalAnchor }
@@ -23,6 +24,7 @@ struct SubscriptionRecord: Hashable, Sendable {
     func atStartOfDays(in calendar: Calendar) -> SubscriptionRecord {
         var record = self
         record.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        record.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
         record.startedAt = calendar.startOfDay(for: startedAt)
         record.renewalAnchor = calendar.startOfDay(for: renewalAnchor)
         record.pausedAt = pausedAt.map(calendar.startOfDay)
@@ -46,7 +48,8 @@ struct SubscriptionRecord: Hashable, Sendable {
             cycle: cycle,
             startedAt: startedAt,
             renewalAnchor: startedAt,
-            isActive: isActive
+            isActive: isActive,
+            note: note
         )
     }
 }

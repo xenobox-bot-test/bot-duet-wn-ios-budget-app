@@ -1,6 +1,6 @@
 import SwiftData
 
-typealias AppSchemaLatest = AppSchemaV9
+typealias AppSchemaLatest = AppSchemaV10
 
 enum AppMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
@@ -13,7 +13,8 @@ enum AppMigrationPlan: SchemaMigrationPlan {
             AppSchemaV6.self,
             AppSchemaV7.self,
             AppSchemaV8.self,
-            AppSchemaV9.self
+            AppSchemaV9.self,
+            AppSchemaV10.self
         ]
     }
 
@@ -26,7 +27,8 @@ enum AppMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: AppSchemaV5.self, toVersion: AppSchemaV6.self),
             .lightweight(fromVersion: AppSchemaV6.self, toVersion: AppSchemaV7.self),
             .lightweight(fromVersion: AppSchemaV7.self, toVersion: AppSchemaV8.self),
-            .lightweight(fromVersion: AppSchemaV8.self, toVersion: AppSchemaV9.self)
+            .lightweight(fromVersion: AppSchemaV8.self, toVersion: AppSchemaV9.self),
+            .lightweight(fromVersion: AppSchemaV9.self, toVersion: AppSchemaV10.self)
         ]
     }
 }

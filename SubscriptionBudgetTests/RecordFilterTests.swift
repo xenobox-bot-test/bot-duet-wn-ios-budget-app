@@ -113,6 +113,13 @@ final class RecordFilterTests: XCTestCase {
         XCTAssertFalse(matches(RecordFilter(query: "점", category: .health, period: .lastMonth)))
     }
 
+    func testSubscriptionsAreFoundByNote() {
+        let family = subscription("Music", isActive: true)
+        family.note = "가족 요금제"
+        XCTAssertTrue(RecordFilter(query: "가족").matches(subscription: family))
+        XCTAssertFalse(RecordFilter(query: "가족").matches(subscription: subscription("Cloud", isActive: true)))
+    }
+
     func testActivityFilterAppliesToSubscriptions() {
         let active = subscription("Music", isActive: true)
         let paused = subscription("Cloud", isActive: false)
