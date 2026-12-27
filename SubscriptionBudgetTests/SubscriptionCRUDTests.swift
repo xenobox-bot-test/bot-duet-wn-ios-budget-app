@@ -16,6 +16,24 @@ final class SubscriptionCRUDTests: XCTestCase {
         assertInvalid(.renewalBeforeStart) { $0.nextRenewalAt = $0.startedAt.addingTimeInterval(-172_800) }
     }
 
+    func testTrialStartsWithTheFirstPayment() throws {
+        var draft = SubscriptionDraft(today: today, calendar: calendar)
+        let usual = draft
+        draft.startTrial(today: today, calendar: calendar)
+        let firstPayment = try XCTUnwrap(calendar.date(byAdding: .month, value: 1, to: today))
+        XCTAssertEqual(draft.startedAt, firstPayment)
+        XCTAssertEqual(draft.nextRenewalAt, firstPayment)
+
+        draft.startedAt = today.addingTimeInterval(5 * 86_400)
+        draft.billingCycle = .yearly
+        draft.suggestRenewal(today: today, calendar: calendar)
+        XCTAssertEqual(draft.nextRenewalAt, draft.startedAt)
+
+        draft.billingCycle = .monthly
+        draft.endTrial(today: today, calendar: calendar)
+        XCTAssertEqual(draft, usual)
+    }
+
     func testAddPersistsValidatedDraft() throws {
         let container = try AppStore.openInMemory()
         try SubscriptionStore(context: container.mainContext).add(validValues())

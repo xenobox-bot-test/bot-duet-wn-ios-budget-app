@@ -9,6 +9,7 @@ struct SubscriptionFormView: View {
     @Environment(\.reminderCenter) private var reminderCenter
     @State private var draft: SubscriptionDraft
     @State private var rewritesHistory = false
+    @State private var isTrial = false
     @State private var needsReminderPermission = false
     @State private var sameNameWarning: String?
     @State private var errorMessage: String?
@@ -42,9 +43,16 @@ struct SubscriptionFormView: View {
                     Picker("주기", selection: $draft.billingCycle) {
                         ForEach(BillingCycle.allCases, id: \.self) { Text($0.displayName) }
                     }
-                    DatePicker("시작일", selection: $draft.startedAt, displayedComponents: .date)
-                    DatePicker("다음 결제일", selection: $draft.nextRenewalAt, displayedComponents: .date)
-                    Toggle("사용 중", isOn: $draft.isActive)
+                    if subscription == nil {
+                        Toggle("무료 체험 중", isOn: $isTrial)
+                    }
+                    if isTrial {
+                        DatePicker("첫 결제일", selection: $draft.startedAt, in: tomorrow..., displayedComponents: .date)
+                    } else {
+                        DatePicker("시작일", selection: $draft.startedAt, displayedComponents: .date)
+                        DatePicker("다음 결제일", selection: $draft.nextRenewalAt, displayedComponents: .date)
+                        Toggle("사용 중", isOn: $draft.isActive)
+                    }
                 } header: {
                     Text("결제")
                 } footer: {
@@ -94,6 +102,7 @@ struct SubscriptionFormView: View {
                 }
             }
             .onChange(of: draft.name, findSameName)
+            .onChange(of: isTrial, changeTrial)
             .onChange(of: draft.startedAt, suggestRenewal)
             .onChange(of: draft.billingCycle, suggestRenewal)
             .onChange(of: draft.reminder) { previous, reminder in
@@ -137,6 +146,19 @@ struct SubscriptionFormView: View {
             sameNameWarning = "같은 이름의 구독을 중지해 뒀어요. 목록에서 오른쪽으로 밀면 다시 시작할 수 있어요"
         } else {
             sameNameWarning = nil
+        }
+    }
+
+    private var tomorrow: Date {
+        calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: .now)) ?? .now
+    }
+
+    private func changeTrial() {
+        if isTrial {
+            draft.isActive = true
+            draft.startTrial(today: .now, calendar: calendar)
+        } else {
+            draft.endTrial(today: .now, calendar: calendar)
         }
     }
 

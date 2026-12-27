@@ -40,7 +40,21 @@ struct SubscriptionDraft: Equatable {
         reminder = subscription.reminder
     }
 
+    mutating func startTrial(today: Date, calendar: Calendar) {
+        startedAt = calendar.date(byAdding: .month, value: 1, to: today) ?? today
+        nextRenewalAt = startedAt
+    }
+
+    mutating func endTrial(today: Date, calendar: Calendar) {
+        startedAt = today
+        suggestRenewal(today: today, calendar: calendar)
+    }
+
     mutating func suggestRenewal(today: Date, calendar: Calendar) {
+        guard DayDistance(from: today, to: startedAt, calendar: calendar).days <= 0 else {
+            nextRenewalAt = startedAt
+            return
+        }
         nextRenewalAt = RenewalSchedule.suggestedRenewal(
             startedAt: startedAt,
             cycle: billingCycle,
