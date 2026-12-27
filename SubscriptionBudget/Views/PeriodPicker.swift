@@ -14,12 +14,28 @@ struct PeriodPicker: View {
         HStack {
             button("이전 \(name)", systemImage: "chevron.left", step: -1)
             Spacer()
-            Text(date, format: style)
-                .font(.headline)
+            VStack(spacing: 0) {
+                Text(date, format: style)
+                    .font(.headline)
+                if !isCurrent {
+                    Button {
+                        date = .now
+                    } label: {
+                        Text(unit == .month ? "이번 달로" : "올해로")
+                            .font(.subheadline)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                }
+            }
             Spacer()
             button("다음 \(name)", systemImage: "chevron.right", step: 1)
         }
         .buttonStyle(.borderless)
+    }
+
+    private var isCurrent: Bool {
+        calendar.isDate(date, equalTo: .now, toGranularity: unit == .month ? .month : .year)
     }
 
     private var style: Date.FormatStyle {
