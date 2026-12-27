@@ -84,6 +84,7 @@ final class RecordFilterTests: XCTestCase {
     func testPeriodIncludesItsFirstMomentAndExcludesTheNextOne() throws {
         let today = try date(2028, 2, 29)
         let periods: [(RecordPeriod, first: Date, next: Date)] = [
+            (.lastSevenDays, try date(2028, 2, 23), try date(2028, 3, 1)),
             (.thisMonth, try date(2028, 2, 1), try date(2028, 3, 1)),
             (.lastMonth, try date(2028, 1, 1), try date(2028, 2, 1)),
             (.lastThreeMonths, try date(2027, 12, 1), try date(2028, 3, 1)),
