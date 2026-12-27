@@ -229,8 +229,22 @@ struct ExpenseListView: View {
                 }
                 .font(.headline)
                 .accessibilityElement(children: .combine)
+                if let average = averageText(expenses) {
+                    Text(average)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.supporting)
+                }
             }
         }
+    }
+
+    private func averageText(_ expenses: [Expense]) -> String? {
+        guard
+            let amounts = try? expenses.map({ try $0.datedAmount(in: calendar) }),
+            let found = FoundSpending(expenses: amounts, today: .now, calendar: calendar)
+        else { return nil }
+        let average = "한 번에 평균 \(found.average.formatted(locale: locale))"
+        return found.latest.map { "\(average), 마지막은 \($0.displayText)" } ?? average
     }
 
     private func total(_ expenses: [Expense]) -> String {
