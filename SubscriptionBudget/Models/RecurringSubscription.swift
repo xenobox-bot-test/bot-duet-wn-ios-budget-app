@@ -147,6 +147,14 @@ final class RecurringSubscription {
         isActive || pausedAt != nil
     }
 
+    func savedByPausing(until today: Date, calendar: Calendar) -> Money? {
+        guard !isActive, let planned = try? planned(in: calendar) else { return nil }
+        let count = planned.schedule.skippedPaymentCount(until: today, calendar: calendar)
+        return try? SpendingCalculator
+            .totalsByCurrency(of: Array(repeating: planned.money, count: count))
+            .first { $0.minorUnits > 0 }
+    }
+
     func setActive(_ active: Bool, at date: Date) {
         guard active != isActive else { return }
         if active, let pausedAt {
