@@ -8,6 +8,7 @@ struct YearSummaryView: View {
     @Query private var expenses: [Expense]
     @Query private var subscriptions: [RecurringSubscription]
     @State private var year: Date
+    @State private var editor: ExpenseEditor?
     @Binding private var month: Date
 
     private let today: Date
@@ -36,6 +37,7 @@ struct YearSummaryView: View {
         }
         .navigationTitle("1년 요약")
         .navigationBarTitleDisplayMode(.inline)
+        .expenseSheet($editor)
     }
 
     private var summary: Result<YearSummary, Error> {
@@ -101,11 +103,11 @@ struct YearSummaryView: View {
                 .foregroundStyle(Color.supporting)
         }
         let repeated = repeatedTitles
-        if let repeatedPeriod, !repeated.isEmpty {
+        if let spentPeriod, !repeated.isEmpty {
             Section {
                 ForEach(repeated) { spending in
                     NavigationLink {
-                        TitleRecordsView(spending: spending, period: repeatedPeriod)
+                        TitleRecordsView(spending: spending, period: spentPeriod)
                     } label: {
                         AdaptiveRow {
                             Text("\(spending.title) \(spending.count)번")
@@ -116,6 +118,22 @@ struct YearSummaryView: View {
                 }
             } header: {
                 Text("여러 번 쓴 지출")
+                    .foregroundStyle(Color.supporting)
+            }
+        }
+        let largest = largestExpenses
+        if !largest.isEmpty {
+            Section {
+                ForEach(largest) { expense in
+                    Button {
+                        edit(expense)
+                    } label: {
+                        ExpenseRow(expense: expense)
+                    }
+                    .buttonStyle(.plain)
+                }
+            } header: {
+                Text("가장 큰 지출")
                     .foregroundStyle(Color.supporting)
             }
         }
@@ -147,16 +165,29 @@ struct YearSummaryView: View {
         }
     }
 
-    private var repeatedPeriod: Range<Date>? {
+    private var spentPeriod: Range<Date>? {
         TitleSpending.period(yearOf: year, today: today, calendar: calendar)
     }
 
     private var repeatedTitles: [TitleSpending] {
-        guard let repeatedPeriod else { return [] }
+        guard let spentPeriod else { return [] }
         let values = expenses
             .compactMap { try? $0.values(in: calendar) }
-            .filter { repeatedPeriod.contains($0.spentAt) }
+            .filter { spentPeriod.contains($0.spentAt) }
         return (try? TitleSpending.most(in: values)) ?? []
+    }
+
+    private var largestExpenses: [Expense] {
+        guard let spentPeriod else { return [] }
+        let spent = expenses.filter { spentPeriod.contains($0.spentDate(in: calendar)) }
+        return ExpenseGroup.largest(of: spent, calendar: calendar)
+    }
+
+    private func edit(_ expense: Expense) {
+        guard let draft = try? ExpenseDraft(expense: expense, calendar: calendar, locale: locale) else {
+            return
+        }
+        editor = ExpenseEditor(draft: draft, expense: expense)
     }
 
     private func message(for summary: YearSummary) -> String? {

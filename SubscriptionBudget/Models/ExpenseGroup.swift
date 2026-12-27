@@ -26,6 +26,12 @@ struct ExpenseGroup: Identifiable {
         }
     }
 
+    static func largest(of expenses: [Expense], calendar: Calendar, count: Int = 3) -> [Expense] {
+        groups(of: expenses, by: .largest, calendar: calendar)
+            .filter { $0.expenses.count >= count }
+            .flatMap { $0.expenses.prefix(count) }
+    }
+
     private static func months(of expenses: [Expense], calendar: Calendar) -> [ExpenseGroup] {
         MonthSection.group(expenses, by: { $0.spentDate(in: calendar) }, calendar: calendar).map {
             ExpenseGroup(kind: .month($0.month), expenses: $0.elements)
