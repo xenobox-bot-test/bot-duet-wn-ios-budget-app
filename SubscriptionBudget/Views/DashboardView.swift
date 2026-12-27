@@ -159,6 +159,7 @@ struct DashboardView: View {
             LabeledContent("전체", value: text(summary.totals))
                 .font(.headline)
             WonTotalLink(totals: summary.totals)
+            IncomeBalanceRow(totals: summary.totals, month: month)
             if let budget = summary.totalBudget {
                 totalBudget(budget, excess: forecast?.excess(over: budget))
             }
