@@ -112,9 +112,14 @@ struct ExpenseListView: View {
             }
         }
         Menu("CSV 파일", systemImage: "doc.text") {
-            if let file = exportFile {
+            if filter.isNarrowing, let file = exportFile(of: visibleExpenses, named: "expenses-found.csv") {
                 ShareLink(item: file, preview: SharePreview(file.name)) {
-                    Label("CSV 내보내기", systemImage: "square.and.arrow.up")
+                    Label("찾은 \(visibleExpenses.count)건만 내보내기", systemImage: "line.3.horizontal.decrease")
+                }
+            }
+            if let file = exportFile(of: expenses, named: "expenses.csv") {
+                ShareLink(item: file, preview: SharePreview(file.name)) {
+                    Label(filter.isNarrowing ? "모두 내보내기" : "CSV 내보내기", systemImage: "square.and.arrow.up")
                 }
             }
             Button("CSV 가져오기", systemImage: "square.and.arrow.down") {
@@ -191,13 +196,13 @@ struct ExpenseListView: View {
         filter.expenses(in: expenses, today: .now, calendar: calendar)
     }
 
-    private var exportFile: CSVFile? {
+    private func exportFile(of expenses: [Expense], named name: String) -> CSVFile? {
         guard
             !expenses.isEmpty,
             let rows = try? expenses.map({ try $0.exportRow(calendar: calendar) })
         else { return nil }
         let exporter = CSVExporter(calendar: calendar)
-        return CSVFile(name: "expenses.csv") { exporter.expenses(rows) }
+        return CSVFile(name: name) { exporter.expenses(rows) }
     }
 
     private func header(_ group: ExpenseGroup) -> some View {

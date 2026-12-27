@@ -302,6 +302,12 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "₩300,000").exists)
         XCTAssertFalse(text(containing: "₩600,000").exists)
         capture("expenses of last month")
+        app.navigationBars.buttons["CSV 파일"].tap()
+        XCTAssertTrue(app.buttons["찾은 1건만 내보내기"].appears(within: 10))
+        XCTAssertTrue(app.buttons["모두 내보내기"].exists)
+        capture("export what was found")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
+        XCTAssertTrue(app.buttons["모두 내보내기"].disappears(within: 10))
 
         app.tabBars.buttons["구독"].tap()
         app.navigationBars.buttons["필터"].tap()
