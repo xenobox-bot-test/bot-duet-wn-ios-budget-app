@@ -119,6 +119,44 @@ final class SubscriptionCostTests: XCTestCase {
         XCTAssertTrue(try PaymentHistory(newestFirst: [], calendar: calendar).years.isEmpty)
     }
 
+    func testPriceRiseComparesTheLastPaymentsOfTwoYears() throws {
+        let year2025 = try date(2025, 1, 1)..<date(2026, 1, 1)
+        let year2026 = try date(2026, 1, 1)..<date(2026, 5, 1)
+        let subscription = try subscription(start: date(2025, 3, 30))
+        XCTAssertNil(try rise(of: subscription, in: year2026))
+        try change(subscription, to: won(12_000), on: date(2026, 1, 5))
+        try change(subscription, to: won(11_000), on: date(2026, 3, 5))
+        let rise = try XCTUnwrap(self.rise(of: subscription, in: year2026))
+        XCTAssertEqual(rise.increase, won(1_000))
+        XCTAssertEqual(rise.price, won(11_000))
+        XCTAssertNil(try self.rise(of: subscription, in: year2025))
+
+        try change(subscription, to: won(9_000), on: date(2026, 4, 5))
+        XCTAssertNil(try self.rise(of: subscription, in: year2026))
+    }
+
+    func testPriceRiseIsNotComparedAcrossCurrenciesOrCycles() throws {
+        let year = try date(2026, 1, 1)..<date(2026, 5, 1)
+        let dollars = try subscription(start: date(2025, 11, 30))
+        try change(dollars, to: Money(minorUnits: 1_599_900, currency: .usd), on: date(2026, 1, 5))
+        XCTAssertNil(try rise(of: dollars, in: year))
+
+        let yearly = try subscription(start: date(2025, 11, 30))
+        yearly.setTerms(
+            money: won(100_000),
+            billingCycle: .yearly,
+            nextRenewalAt: try date(2026, 2, 28),
+            at: try date(2026, 1, 5),
+            calendar: calendar,
+            rewritingHistory: false
+        )
+        XCTAssertNil(try rise(of: yearly, in: year))
+    }
+
+    private func rise(of subscription: RecurringSubscription, in period: Range<Date>) throws -> PriceRise? {
+        PriceRise(try subscription.planned(in: calendar), in: period, calendar: calendar)
+    }
+
     private func change(_ subscription: RecurringSubscription, to money: Money, on day: Date) throws {
         subscription.setTerms(
             money: money,
