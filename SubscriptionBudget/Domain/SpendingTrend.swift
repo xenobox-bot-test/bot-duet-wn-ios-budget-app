@@ -22,6 +22,7 @@ struct SpendingTrend: Equatable, Sendable {
     init(
         expenses: [DatedAmount],
         subscriptions: [PlannedSubscription],
+        category: SpendingCategory? = nil,
         endingAt date: Date,
         monthCount: Int = 6,
         calendar: Calendar
@@ -41,9 +42,17 @@ struct SpendingTrend: Equatable, Sendable {
                 expenseTotals: try SpendingCalculator.totalsByCurrency(
                     of: amounts[MonthIndex.of(start, calendar: calendar)] ?? []
                 ),
-                subscriptionTotals: try plan.totalsByCurrency()
+                subscriptionTotals: try SpendingCalculator.totalsByCurrency(
+                    of: plan.payments
+                        .filter { category == nil || $0.category == category }
+                        .map(\.money)
+                )
             )
         }
+    }
+
+    var hasSeveralMonths: Bool {
+        months.filter { !$0.expenseTotals.isEmpty || !$0.subscriptionTotals.isEmpty }.count > 1
     }
 
     var currencies: [Currency] {

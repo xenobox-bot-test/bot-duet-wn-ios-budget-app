@@ -51,6 +51,16 @@ struct CategoryRecordsView: View {
         }
     }
 
+    private var trend: SpendingTrend? {
+        try? SpendingTrend(
+            expenses: expenses,
+            subscriptions: subscriptions,
+            category: category,
+            endingAt: month,
+            calendar: calendar
+        )
+    }
+
     private var comparison: MonthComparison? {
         try? MonthComparison(
             expenses: expenses,
@@ -89,6 +99,14 @@ struct CategoryRecordsView: View {
         } header: {
             Text(month, format: .dateTime.year().month())
                 .foregroundStyle(Color.supporting)
+        }
+        if let trend, trend.hasSeveralMonths {
+            Section {
+                SpendingTrendView(trend: trend)
+            } header: {
+                Text("최근 6개월")
+                    .foregroundStyle(Color.supporting)
+            }
         }
         if !expenses.isEmpty {
             Section {
