@@ -18,12 +18,18 @@ struct YearSummary: Equatable, Sendable {
         let totals: [Money]
     }
 
+    struct Weekday: Equatable, Sendable {
+        let number: Int
+        let money: Money
+    }
+
     let totals: [Money]
     let expenseTotals: [Money]
     let subscriptionTotals: [Money]
     let months: [Month]
     let categories: [CategorySummary]
     let average: Average?
+    let busiestWeekday: Weekday?
 
     init(
         expenses: [DatedItem],
@@ -64,6 +70,21 @@ struct YearSummary: Equatable, Sendable {
                 calendar.dateInterval(of: .month, for: month.start).map { $0.end <= end } ?? false
             }
         )
+        busiestWeekday = try Self.busiestWeekday(in: spent, calendar: calendar)
+    }
+
+    private static func busiestWeekday(in spent: [DatedItem], calendar: Calendar) throws -> Weekday? {
+        let days = try Dictionary(grouping: spent) { calendar.component(.weekday, from: $0.date) }
+            .mapValues { try SpendingCalculator.totalsByCurrency(of: $0.map(\.item.money)) }
+        guard Set(days.values.flatMap { $0.map(\.currency) }).count == 1 else { return nil }
+        let sorted = days
+            .compactMap { number, totals in totals.first.map { Weekday(number: number, money: $0) } }
+            .sorted { $0.money.minorUnits > $1.money.minorUnits }
+        guard
+            sorted.count > 1,
+            sorted[0].money.minorUnits > max(sorted[1].money.minorUnits, 0)
+        else { return nil }
+        return sorted[0]
     }
 
     private static func average(of finished: [Month]) throws -> Average? {
