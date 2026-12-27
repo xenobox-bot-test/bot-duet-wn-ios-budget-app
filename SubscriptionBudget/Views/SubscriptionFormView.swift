@@ -82,6 +82,13 @@ struct SubscriptionFormView: View {
                             Text(timing.displayName).tag(ReminderTiming?.some(timing))
                         }
                     }
+                    if let timing = draft.reminderBeforeFirstPayment(today: .now, calendar: calendar) {
+                        Button {
+                            draft.reminder = timing
+                        } label: {
+                            Label("첫 결제 알림 받기 (\(timing.displayName))", systemImage: "bell.badge")
+                        }
+                    }
                     if needsReminderPermission {
                         Text("이 앱의 알림이 꺼져 있어요. 설정 앱에서 알림을 허용한 뒤 다시 골라 주세요.")
                             .font(.footnote)

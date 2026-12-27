@@ -50,6 +50,13 @@ struct SubscriptionDraft: Equatable {
         suggestRenewal(today: today, calendar: calendar)
     }
 
+    func reminderBeforeFirstPayment(today: Date, calendar: Calendar) -> ReminderTiming? {
+        guard isActive, reminder == nil else { return nil }
+        let days = DayDistance(from: today, to: startedAt, calendar: calendar).days
+        guard days > 0 else { return nil }
+        return [.threeDaysBefore, .oneDayBefore].first { days > $0.rawValue } ?? .sameDay
+    }
+
     mutating func suggestRenewal(today: Date, calendar: Calendar) {
         guard DayDistance(from: today, to: startedAt, calendar: calendar).days <= 0 else {
             nextRenewalAt = startedAt
