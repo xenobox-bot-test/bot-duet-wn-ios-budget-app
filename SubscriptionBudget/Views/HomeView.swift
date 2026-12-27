@@ -63,6 +63,9 @@ struct HomeView: View {
                 Section("월 고정 지출") {
                     monthlyTotals
                 }
+                if filter.isNarrowing {
+                    foundTotal
+                }
                 Section("구독") {
                     if subscriptions.isEmpty {
                         Text("등록된 구독이 없어요")
@@ -191,6 +194,23 @@ struct HomeView: View {
                 )
             ) {
                 Button("확인", role: .cancel) {}
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var foundTotal: some View {
+        let found = filter.subscriptions(in: subscriptions).filter(\.isActive)
+        let totals = try? SpendingCalculator.monthlyFixedTotalsByCurrency(of: found.map { try $0.charge() })
+        if !found.isEmpty, let totals {
+            Section {
+                AdaptiveRow {
+                    Text("찾은 구독 \(found.count)개")
+                } trailing: {
+                    Text("한 달 \(totals.formattedList(locale: locale))")
+                }
+                .font(.headline)
+                .accessibilityElement(children: .combine)
             }
         }
     }
