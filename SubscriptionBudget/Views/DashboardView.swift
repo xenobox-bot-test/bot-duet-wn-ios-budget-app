@@ -135,7 +135,7 @@ struct DashboardView: View {
             LabeledContent("전체", value: text(summary.totals))
                 .font(.headline)
             if let budget = summary.totalBudget {
-                totalBudget(budget)
+                totalBudget(budget, excess: forecast?.excess(over: budget))
             }
             if let comparison {
                 MonthComparisonRow(comparison: comparison)
@@ -203,7 +203,7 @@ struct DashboardView: View {
         SummaryMessage(summary: summary, month: month, calendar: calendar, locale: locale).text
     }
 
-    private func totalBudget(_ budget: BudgetStatus) -> some View {
+    private func totalBudget(_ budget: BudgetStatus, excess: Money?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             BudgetProgress(budget: budget)
             if let allowance = DailyAllowance(
@@ -212,6 +212,11 @@ struct DashboardView: View {
                 Text("오늘부터 \(allowance.days)일 동안 하루 \(allowance.money.formatted(locale: locale))까지 쓸 수 있어요")
                     .font(.caption)
                     .foregroundStyle(Color.supporting)
+            }
+            if let excess {
+                Text("이대로 쓰면 월말에 예산을 약 \(excess.formatted(locale: locale)) 넘어요")
+                    .font(.caption)
+                    .foregroundStyle(Color.warning)
             }
         }
         .accessibilityElement(children: .combine)

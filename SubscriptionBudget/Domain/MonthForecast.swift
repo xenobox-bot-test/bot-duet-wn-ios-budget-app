@@ -31,4 +31,13 @@ struct MonthForecast: Equatable, Sendable {
         }
         totals = try SpendingCalculator.totalsByCurrency(of: expected + payments)
     }
+
+    func excess(over budget: BudgetStatus) -> Money? {
+        guard
+            budget.level != .exceeded,
+            let total = totals.first(where: { $0.currency == budget.limit.currency }),
+            total.minorUnits > budget.limit.minorUnits
+        else { return nil }
+        return Money(minorUnits: total.minorUnits - budget.limit.minorUnits, currency: total.currency)
+    }
 }
