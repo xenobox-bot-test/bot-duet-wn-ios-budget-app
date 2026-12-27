@@ -7,6 +7,7 @@ protocol ReminderCenter: Sendable {
     func pendingIdentifiers() async -> [String]
     func remove(_ identifiers: [String]) async
     func add(_ reminder: PaymentReminder, calendar: Calendar) async throws
+    func add(_ reminder: DailyReminder) async throws
 }
 
 struct SystemReminderCenter: ReminderCenter {
@@ -32,6 +33,24 @@ struct SystemReminderCenter: ReminderCenter {
 
     func add(_ reminder: PaymentReminder, calendar: Calendar) async throws {
         try await UNUserNotificationCenter.current().add(Self.request(reminder, calendar: calendar))
+    }
+
+    func add(_ reminder: DailyReminder) async throws {
+        try await UNUserNotificationCenter.current().add(Self.request(reminder))
+    }
+
+    static func request(_ reminder: DailyReminder) -> UNNotificationRequest {
+        let content = UNMutableNotificationContent()
+        content.title = "오늘 쓴 돈을 적었나요?"
+        content.body = "아직이라면 지금 적어 두세요."
+        content.sound = .default
+        return UNNotificationRequest(
+            identifier: DailyReminder.identifier,
+            content: content,
+            trigger: UNCalendarNotificationTrigger(
+                dateMatching: DateComponents(hour: reminder.hour, minute: reminder.minute), repeats: true
+            )
+        )
     }
 
     static func request(_ reminder: PaymentReminder, calendar: Calendar) -> UNNotificationRequest {
@@ -66,6 +85,7 @@ struct UITestReminderCenter: ReminderCenter {
     func pendingIdentifiers() async -> [String] { [] }
     func remove(_ identifiers: [String]) async {}
     func add(_ reminder: PaymentReminder, calendar: Calendar) async throws {}
+    func add(_ reminder: DailyReminder) async throws {}
 }
 #endif
 
