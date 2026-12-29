@@ -168,7 +168,7 @@ struct ExpenseListView: View {
                         .foregroundStyle(isSelected(expense) ? Color.accentColor : Color.supporting)
                         .accessibilityHidden(true)
                 }
-                ExpenseRow(expense: expense, showsYear: order == .largest)
+                ExpenseRow(expense: expense, showsYear: order == .largest || order == .titles)
             }
         }
         .buttonStyle(.plain)
@@ -233,6 +233,8 @@ struct ExpenseListView: View {
             switch group.kind {
             case .month(let month): Text(month, format: .dateTime.year().month())
             case .day(let day): Text(day, format: dayStyle(day))
+            case .title(let title):
+                Text("\(group.expenses.first?.title ?? title) \(group.expenses.count)건")
             case .currency(let code): Text("\(code) 금액 큰 순")
             }
         } trailing: {

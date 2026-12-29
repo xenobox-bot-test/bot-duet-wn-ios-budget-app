@@ -339,6 +339,28 @@ final class ExpenseCRUDTests: XCTestCase {
         XCTAssertEqual(groups.map { $0.expenses.map(\.title) }, [["c", "b", "d"], ["a"], ["e"]])
     }
 
+    func testTitleOrderPutsTheLargestTotalFirst() throws {
+        let rows: [(String, Int, Currency, Double)] = [
+            ("Coffee", 4_000, .krw, 1), ("lunch", 9_000, .krw, 2), ("coffee ", 6_000, .krw, 3),
+            ("Book", 99_900, .usd, 4), ("tea", 500, .krw, 5)
+        ]
+        let expenses = rows.map { title, amount, currency, day in
+            Expense(
+                title: title,
+                money: Money(minorUnits: amount, currency: currency),
+                spentAt: today.addingTimeInterval(day * 86_400)
+            )
+        }
+
+        let groups = ExpenseGroup.groups(of: expenses, by: .titles, calendar: .current)
+
+        XCTAssertEqual(
+            groups.map { $0.expenses.map(\.title) }, [["coffee ", "Coffee"], ["lunch"], ["tea"], ["Book"]]
+        )
+        XCTAssertEqual(groups.first?.kind, .title("coffee"))
+        XCTAssertEqual(Set(groups.map(\.id)).count, groups.count)
+    }
+
     func testMonthSectionsAreNewestFirst() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))

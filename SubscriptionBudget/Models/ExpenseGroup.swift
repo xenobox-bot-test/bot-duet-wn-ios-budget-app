@@ -3,6 +3,7 @@ import Foundation
 enum ExpenseOrder: CaseIterable, Hashable, Sendable {
     case newest
     case daily
+    case titles
     case largest
 }
 
@@ -10,6 +11,7 @@ struct ExpenseGroup: Identifiable {
     enum Kind: Hashable {
         case month(Date)
         case day(Date)
+        case title(String)
         case currency(String)
     }
 
@@ -22,6 +24,7 @@ struct ExpenseGroup: Identifiable {
         switch order {
         case .newest: months(of: expenses, calendar: calendar)
         case .daily: days(of: expenses, calendar: calendar)
+        case .titles: titles(of: expenses)
         case .largest: currencies(of: expenses)
         }
     }
@@ -48,6 +51,17 @@ struct ExpenseGroup: Identifiable {
                 expenses: expenses.sorted { ($0.spentAt, $1.title) > ($1.spentAt, $0.title) }
             )
         }
+    }
+
+    private static func titles(of expenses: [Expense]) -> [ExpenseGroup] {
+        Dictionary(grouping: expenses) { FrequentExpense.Key.comparable($0.title) }
+            .sorted { $0.key < $1.key }
+            .map { title, expenses in
+                ExpenseGroup(kind: .title(title), expenses: expenses.sorted { $0.spentAt > $1.spentAt })
+            }
+            .largestFirst { group in
+                (try? SpendingCalculator.totalsByCurrency(of: group.expenses.map { try $0.money() })) ?? []
+            }
     }
 
     private static func currencies(of expenses: [Expense]) -> [ExpenseGroup] {
