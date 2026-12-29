@@ -5,16 +5,25 @@ struct FilterMenu<Ordering: View>: View {
     var showsActivity = false
     var showsPeriod = false
     var tags: [String] = []
+    var chooseDays: (() -> Void)?
     @ViewBuilder let ordering: Ordering
 
     var body: some View {
         Menu {
+            if isFiltering {
+                Button("조건 지우기", systemImage: "xmark.circle") {
+                    filter = RecordFilter(query: filter.query)
+                }
+            }
             ordering
             if showsPeriod {
                 Picker("기간", selection: $filter.period) {
                     ForEach(RecordPeriod.allCases, id: \.self) { Text($0.displayName) }
                 }
                 .pickerStyle(.menu)
+            }
+            if let chooseDays {
+                Button("날짜로 찾기", systemImage: "calendar", action: chooseDays)
             }
             Picker("분류", selection: $filter.category) {
                 Text("모든 분류").tag(SpendingCategory?.none)
@@ -34,11 +43,6 @@ struct FilterMenu<Ordering: View>: View {
                     ForEach(ActivityFilter.allCases, id: \.self) { Text($0.displayName) }
                 }
             }
-            if isFiltering {
-                Button("조건 지우기", systemImage: "xmark.circle") {
-                    filter = RecordFilter(query: filter.query)
-                }
-            }
         } label: {
             Label(
                 "필터",
@@ -51,6 +55,6 @@ struct FilterMenu<Ordering: View>: View {
 
     private var isFiltering: Bool {
         filter.category != nil || filter.activity != .all || filter.period != .all
-            || filter.tag != nil
+            || filter.tag != nil || filter.days != nil
     }
 }

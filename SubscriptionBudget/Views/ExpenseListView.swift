@@ -16,6 +16,7 @@ struct ExpenseListView: View {
     @State private var deleted: [DeletedExpense] = []
     @State private var moved: MovedExpenses?
     @State private var selection: Set<UUID>?
+    @State private var isChoosingDays = false
 
     var body: some View {
         NavigationStack {
@@ -77,6 +78,15 @@ struct ExpenseListView: View {
             )
             .toolbar { toolbarItems }
             .expenseSheet($editor)
+            .onChange(of: filter.period) { _, period in
+                if period != .all { filter.days = nil }
+            }
+            .sheet(isPresented: $isChoosingDays) {
+                DayRangeView(days: filter.days ?? .thisMonth(today: .now, calendar: calendar)) { days in
+                    filter.period = .all
+                    filter.days = days
+                }
+            }
             .csvImporter(.expenses, isPresented: $isChoosingFile, errorMessage: $errorMessage) { url in
                 let file = try await ImportSource.read(url) { [calendar] in
                     try ExpenseImport($0, calendar: calendar)
@@ -128,7 +138,8 @@ struct ExpenseListView: View {
         FilterMenu(
             filter: $filter,
             showsPeriod: true,
-            tags: NoteTags.distinct(in: expenses.map(\.note))
+            tags: NoteTags.distinct(in: expenses.map(\.note)),
+            chooseDays: { isChoosingDays = true }
         ) {
             Picker("순서", selection: $order) {
                 ForEach(ExpenseOrder.allCases, id: \.self) { Text($0.displayName) }
@@ -259,6 +270,11 @@ struct ExpenseListView: View {
                 }
                 .font(.headline)
                 .accessibilityElement(children: .combine)
+                if let days = filter.days {
+                    Text("\(day(days.first))부터 \(day(days.last))까지")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.supporting)
+                }
                 if let average = averageText(expenses) {
                     Text(average)
                         .font(.subheadline)
@@ -266,6 +282,13 @@ struct ExpenseListView: View {
                 }
             }
         }
+    }
+
+    private func day(_ date: Date) -> String {
+        date.formatted(
+            Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+                .year().month().day()
+        )
     }
 
     private func averageText(_ expenses: [Expense]) -> String? {

@@ -20,9 +20,11 @@ struct RecordFilter: Equatable, Sendable {
     var activity = ActivityFilter.all
     var period = RecordPeriod.all
     var tag: String?
+    var days: DayRange?
 
     var isNarrowing: Bool {
         !terms.isEmpty || category != nil || activity != .all || period != .all || tag != nil
+            || days != nil
     }
 
     func matches(expense: Expense, today: Date = .now, calendar: Calendar = .current) -> Bool {
@@ -39,7 +41,8 @@ struct RecordFilter: Equatable, Sendable {
         calendar: Calendar = .current
     ) -> [Expense] {
         let terms = terms
-        let range = period.range(today: today, calendar: calendar)
+        let range = days.map { $0.dates(calendar: calendar) }
+            ?? period.range(today: today, calendar: calendar)
         return expenses.filter {
             (range?.contains($0.spentAt) ?? true)
                 && includes($0.category)
