@@ -14,6 +14,7 @@ struct ExpenseListView: View {
     @State private var preview: ImportPreview<ValidExpense>?
     @State private var errorMessage: String?
     @State private var deleted: [DeletedExpense] = []
+    @State private var moved: MovedExpenses?
     @State private var selection: Set<UUID>?
 
     var body: some View {
@@ -49,10 +50,18 @@ struct ExpenseListView: View {
                 } else if let first = deleted.first {
                     UndoBar(message: deletionMessage(first), undo: restore) { deleted = [] }
                         .id(first.id)
+                } else if let moved {
+                    UndoBar(message: "\(moved.category.displayName) 분류로 \(moved.count)건을 옮겼어요") {
+                        moveBack(moved)
+                    } close: {
+                        self.moved = nil
+                    }
+                    .id(moved.id)
                 }
             }
             .onDisappear {
                 deleted = []
+                moved = nil
                 selection = nil
             }
             .navigationTitle("지출")
@@ -93,6 +102,7 @@ struct ExpenseListView: View {
             } else if !expenses.isEmpty {
                 Button("선택") {
                     deleted = []
+                    moved = nil
                     selection = []
                 }
             }
@@ -287,16 +297,27 @@ struct ExpenseListView: View {
 
     private func moveSelected(to category: SpendingCategory) {
         do {
-            try ExpenseStore(context: modelContext).move(selectedExpenses, to: category)
+            let moved = try ExpenseStore(context: modelContext).move(selectedExpenses, to: category)
+            self.moved = moved.count > 0 ? moved : nil
             selection = nil
         } catch {
             errorMessage = "분류를 바꾸지 못했어요"
         }
     }
 
+    private func moveBack(_ moved: MovedExpenses) {
+        do {
+            try ExpenseStore(context: modelContext).moveBack(moved)
+            self.moved = nil
+        } catch {
+            errorMessage = "되돌리지 못했어요"
+        }
+    }
+
     private func delete(_ expenses: [Expense]) {
         do {
             deleted = try ExpenseStore(context: modelContext).delete(expenses)
+            moved = nil
             selection = nil
         } catch {
             errorMessage = "삭제하지 못했어요"

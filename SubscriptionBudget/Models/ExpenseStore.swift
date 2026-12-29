@@ -109,9 +109,27 @@ struct ExpenseStore {
         try context.saveOrRollback()
     }
 
-    func move(_ expenses: [Expense], to category: SpendingCategory) throws {
-        for expense in expenses {
+    @discardableResult
+    func move(_ expenses: [Expense], to category: SpendingCategory) throws -> MovedExpenses {
+        let changed = expenses.filter { $0.categoryCode != category.rawValue }
+        let moved = MovedExpenses(
+            category: category,
+            previousCodes: Dictionary(changed.map { ($0.id, $0.categoryCode) }) { first, _ in first }
+        )
+        for expense in changed {
             expense.categoryCode = category.rawValue
+        }
+        try context.saveOrRollback()
+        return moved
+    }
+
+    func moveBack(_ moved: MovedExpenses) throws {
+        let ids = Array(moved.previousCodes.keys)
+        let expenses = try context.fetch(
+            FetchDescriptor<Expense>(predicate: #Predicate { ids.contains($0.id) })
+        )
+        for expense in expenses {
+            expense.categoryCode = moved.previousCodes[expense.id] ?? expense.categoryCode
         }
         try context.saveOrRollback()
     }

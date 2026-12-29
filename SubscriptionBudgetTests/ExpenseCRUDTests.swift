@@ -118,6 +118,27 @@ final class ExpenseCRUDTests: XCTestCase {
         XCTAssertEqual(Set(saved.map(\.title)), ["점심"])
     }
 
+    func testMovingBackRestoresEachCategoryAndSkipsDeletedExpenses() throws {
+        let container = try AppStore.openInMemory()
+        let store = ExpenseStore(context: container.mainContext)
+        let expenses = try (0..<4).map { _ in try store.add(validDraft().validated(locale: locale)) }
+        try store.move([expenses[1]], to: .transport)
+        try store.move([expenses[3]], to: .health)
+        let before = expenses.map(\.category)
+
+        let moved = try store.move(expenses, to: .health)
+        XCTAssertEqual(moved.count, 3)
+        XCTAssertNil(moved.previousCodes[expenses[3].id])
+        try store.delete([expenses[2]])
+        try store.moveBack(moved)
+
+        let saved = try fetch(container)
+        XCTAssertEqual(saved.count, 3)
+        for index in [0, 1, 3] {
+            XCTAssertEqual(saved.first { $0.id == expenses[index].id }?.category, before[index])
+        }
+    }
+
     func testDeleteRemovesOnlySelectedExpense() throws {
         let container = try AppStore.openInMemory()
         let store = ExpenseStore(context: container.mainContext)
