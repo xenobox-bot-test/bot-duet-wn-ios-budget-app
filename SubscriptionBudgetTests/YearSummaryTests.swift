@@ -34,6 +34,29 @@ final class YearSummaryTests: XCTestCase {
         XCTAssertEqual(summary.months.map { summary.share(of: $0) }, [1, 10.0 / 11, 2.0 / 11])
     }
 
+    func testOneCategoryCountsOnlyItsRecordsAndPayments() throws {
+        func year(of category: SpendingCategory) throws -> YearSummary {
+            try YearSummary(
+                expenses: [
+                    expense(1_000, on: date(2026, 1, 1)),
+                    expense(2_000, .health, on: date(2026, 3, 10)),
+                    expense(500, .other, on: date(2026, 2, 1)),
+                    expense(9_999, .other, on: date(2025, 12, 31))
+                ],
+                subscriptions: [subscription()],
+                category: category,
+                yearOf: date(2026, 1, 1),
+                today: date(2026, 3, 10),
+                calendar: calendar
+            )
+        }
+        let other = try year(of: .other)
+        XCTAssertEqual(other.totals, [won(20_500)])
+        XCTAssertEqual(other.months.map(\.totals), [[won(10_000)], [won(10_500)], []])
+        XCTAssertEqual(try year(of: .food).totals, [won(1_000)])
+        XCTAssertEqual(try year(of: .housing).totals, [])
+    }
+
     func testAverageCountsFinishedMonthsSinceTheFirstRecord() throws {
         let expenses = [
             try expense(4_000, on: date(2026, 3, 5)),

@@ -4,6 +4,7 @@ extension YearSummary {
     init(
         expenses: [Expense],
         subscriptions: [RecurringSubscription],
+        category: SpendingCategory? = nil,
         yearOf date: Date,
         today: Date,
         calendar: Calendar
@@ -11,6 +12,7 @@ extension YearSummary {
         try self.init(
             expenses: expenses.map { try $0.datedItem(in: calendar) },
             subscriptions: subscriptions.filter(\.hasPayments).map { try $0.planned(in: calendar) },
+            category: category,
             yearOf: date,
             today: today,
             calendar: calendar

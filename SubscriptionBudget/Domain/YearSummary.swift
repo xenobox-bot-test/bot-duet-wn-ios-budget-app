@@ -34,6 +34,7 @@ struct YearSummary: Equatable, Sendable {
     init(
         expenses: [DatedItem],
         subscriptions: [PlannedSubscription],
+        category: SpendingCategory? = nil,
         yearOf date: Date,
         today: Date,
         calendar: Calendar
@@ -44,10 +45,12 @@ struct YearSummary: Equatable, Sendable {
         let starts = (0..<13)
             .compactMap { calendar.date(byAdding: .month, value: $0, to: year.start) }
             .filter { $0 < end }
-        let spent = expenses.filter { $0.date >= year.start && $0.date < end }
+        let spent = expenses.filter {
+            $0.date >= year.start && $0.date < end && (category == nil || $0.item.category == category)
+        }
         let paid = starts
             .flatMap { MonthlyPlan(subscriptions: subscriptions, monthOf: $0, calendar: calendar).payments }
-            .filter { $0.date < end }
+            .filter { $0.date < end && (category == nil || $0.category == category) }
             .map { DatedItem(date: $0.date, item: SpendingItem(category: $0.category, money: $0.money)) }
         let summary = try MonthlySummary(
             expenses: spent.map(\.item), subscriptions: paid.map(\.item), limits: []

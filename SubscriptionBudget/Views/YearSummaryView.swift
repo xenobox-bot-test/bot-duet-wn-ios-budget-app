@@ -97,7 +97,13 @@ struct YearSummaryView: View {
             }
         }
         Section {
-            ForEach(summary.categories.largestFirst()) { row($0.category.displayName, $0.totals) }
+            ForEach(summary.categories.largestFirst()) { summary in
+                NavigationLink {
+                    YearCategoryView(category: summary.category, year: year, today: today)
+                } label: {
+                    row(summary.category.displayName, summary.totals)
+                }
+            }
         } header: {
             Text("카테고리")
                 .foregroundStyle(Color.supporting)
