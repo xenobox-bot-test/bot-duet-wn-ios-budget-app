@@ -2,12 +2,21 @@ import SwiftUI
 
 struct SelectionBar: View {
     let count: Int
+    let total: String?
     let changeCategory: (SpendingCategory) -> Void
     let delete: () -> Void
 
     var body: some View {
         AdaptiveRow {
-            Text(count == 0 ? "지출을 골라 주세요" : "\(count)건 골랐어요")
+            VStack(alignment: .leading, spacing: 0) {
+                Text(count == 0 ? "지출을 골라 주세요" : "\(count)건 골랐어요")
+                if let total {
+                    Text(total)
+                        .font(.subheadline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                }
+            }
         } trailing: {
             HStack(spacing: 20) {
                 Menu {
