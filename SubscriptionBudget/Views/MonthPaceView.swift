@@ -103,6 +103,7 @@ struct MonthPaceView: View {
             line(series.current, named: "이 달", .expenseSeries, dash: [])
             RuleMark(x: .value("날", day))
                 .foregroundStyle(Color.primary.opacity(0.3))
+                .accessibilityHidden(true)
         }
         .chartXScale(domain: 1...31)
         .chartYAxis {
@@ -128,7 +129,13 @@ struct MonthPaceView: View {
         .frame(height: 200)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(.vertical, 4)
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("이 달과 지난달에 날마다 쌓인 돈")
+        .accessibilityValue(
+            "\(day)일까지 이 달 \(series.current(through: day).formatted(locale: locale)), "
+                + "지난달 \(series.previous(through: day).formatted(locale: locale))"
+        )
+        .accessibilityAddTraits(.isImage)
     }
 
     private func line(_ amounts: [Money], named name: String, _ color: Color, dash: [CGFloat]) -> some ChartContent {
@@ -141,6 +148,7 @@ struct MonthPaceView: View {
             .interpolationMethod(.stepEnd)
             .foregroundStyle(color)
             .lineStyle(StrokeStyle(lineWidth: 2, dash: dash))
+            .accessibilityHidden(true)
         }
     }
 
