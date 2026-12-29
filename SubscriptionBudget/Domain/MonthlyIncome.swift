@@ -46,6 +46,23 @@ struct MonthlyIncome: RawRepresentable, Equatable, Sendable {
     }
 }
 
+struct IncomeShare: Equatable, Sendable {
+    let fraction: Double
+
+    init?(cost: Money?, income: Money?) {
+        guard
+            let cost, let income,
+            cost.currency == income.currency, cost.minorUnits > 0, income.minorUnits > 0
+        else { return nil }
+        fraction = Double(cost.minorUnits) / Double(income.minorUnits)
+    }
+
+    func formatted(locale: Locale) -> String {
+        guard fraction >= 0.001 else { return "0.1%보다 적음" }
+        return fraction.formatted(.percent.precision(.fractionLength(0...1)).locale(locale))
+    }
+}
+
 struct IncomeBalance: Equatable, Sendable {
     let difference: Money
     let isOverspent: Bool

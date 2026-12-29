@@ -61,6 +61,16 @@ final class MonthlyIncomeTests: XCTestCase {
         XCTAssertNil(IncomeBalance(income: won(100), spent: nil))
     }
 
+    func testShareSaysHowMuchOfTheIncomeACostTakes() {
+        let texts = [(45_700, 4_000_000), (400_000, 4_000_000), (1_000, 4_000_000), (6_000, 4_000)].map {
+            IncomeShare(cost: won($0.0), income: won($0.1))?.formatted(locale: korean)
+        }
+        XCTAssertEqual(texts, ["1.1%", "10%", "0.1%보다 적음", "150%"])
+        XCTAssertNil(IncomeShare(cost: won(0), income: won(100)))
+        XCTAssertNil(IncomeShare(cost: won(100), income: nil))
+        XCTAssertNil(IncomeShare(cost: nil, income: won(100)))
+    }
+
     private func won(_ amount: Int) -> Money {
         Money(minorUnits: amount, currency: .krw)
     }
