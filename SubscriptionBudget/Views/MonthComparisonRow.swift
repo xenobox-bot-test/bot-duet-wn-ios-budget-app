@@ -32,6 +32,23 @@ struct YearComparisonRow: View {
     }
 }
 
+struct WeekComparisonRow: View {
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
+
+    let spending: WeekSpending
+    let isThisWeek: Bool
+
+    var body: some View {
+        let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+        ComparisonRow(
+            whole: isThisWeek ? "지난주" : "그 전주",
+            lastDay: spending.lastDay.map { "지난주 \($0.formatted(style.weekday(.wide)))" },
+            differences: spending.differences
+        )
+    }
+}
+
 private struct ComparisonRow: View {
     @Environment(\.locale) private var locale
 
