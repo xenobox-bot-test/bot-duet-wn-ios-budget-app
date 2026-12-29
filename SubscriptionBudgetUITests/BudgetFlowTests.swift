@@ -48,7 +48,16 @@ final class BudgetFlowTests: XCTestCase {
 
         app.tabBars.buttons["요약"].tap()
         XCTAssertTrue(text(containing: "19,900").appears(within: 10))
-        XCTAssertTrue(text(containing: "오늘 쓴 돈 1건").exists)
+        let spentToday = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "오늘 쓴 돈 1건")).firstMatch
+        for _ in 0..<4 where !app.canTap(spentToday) {
+            app.swipeUp()
+        }
+        spentToday.tap()
+        XCTAssertTrue(app.navigationBars["오늘 쓴 돈"].appears(within: 10))
+        XCTAssertTrue(text(containing: "Lunch").exists)
+        capture("spent today")
+        app.navigationBars["오늘 쓴 돈"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["월간 요약"].appears(within: 10))
         setBudget(category: "기타", amount: "15000")
         XCTAssertTrue(text(containing: "예산을 넘었어요: 기타 ₩4,900").appears(within: 10))
         capture("dashboard")

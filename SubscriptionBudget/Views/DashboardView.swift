@@ -172,7 +172,11 @@ struct DashboardView: View {
             }
             LabeledContent("지출", value: text(summary.expenseTotals))
             if let spentToday {
-                LabeledContent("오늘 쓴 돈 \(spentToday.count)건", value: text(spentToday.totals))
+                NavigationLink {
+                    DayRecordsView(day: today)
+                } label: {
+                    LabeledContent("오늘 쓴 돈 \(spentToday.count)건", value: text(spentToday.totals))
+                }
             }
             if let noSpendDays {
                 LabeledContent("무지출", value: text(noSpendDays))
