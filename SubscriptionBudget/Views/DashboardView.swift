@@ -109,6 +109,15 @@ struct DashboardView: View {
         return try? DaySpending(expenses: expenses, on: today, calendar: calendar)
     }
 
+    private var spentThisWeek: WeekSpending? {
+        guard
+            calendar.isDate(month, equalTo: today, toGranularity: .month),
+            let week = try? WeekSpending(expenses: expenses, weekOf: today, today: today, calendar: calendar),
+            !week.expenses.isEmpty
+        else { return nil }
+        return week
+    }
+
     private func noSpendDays(in records: MonthRecords) -> NoSpendDays? {
         guard let first = expenses.min(by: { $0.spentAt < $1.spentAt }) else { return nil }
         return NoSpendDays(
@@ -176,6 +185,15 @@ struct DashboardView: View {
                     DayRecordsView(day: today)
                 } label: {
                     LabeledContent("오늘 쓴 돈 \(spentToday.count)건", value: text(spentToday.totals))
+                }
+            }
+            if let spentThisWeek {
+                NavigationLink {
+                    WeekRecordsView(today: today)
+                } label: {
+                    LabeledContent(
+                        "이번 주 쓴 돈 \(spentThisWeek.expenses.count)건", value: text(spentThisWeek.totals)
+                    )
                 }
             }
             if let noSpendDays {

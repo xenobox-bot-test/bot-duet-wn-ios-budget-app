@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PeriodPicker: View {
     enum Unit {
+        case week
         case month
         case year
     }
@@ -50,7 +51,7 @@ struct PeriodPicker: View {
                     Button {
                         date = .now
                     } label: {
-                        Text(unit == .month ? "이번 달로" : "올해로")
+                        Text(wayBack)
                             .font(.subheadline)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
@@ -68,25 +69,60 @@ struct PeriodPicker: View {
     }
 
     private var component: Calendar.Component {
-        unit == .month ? .month : .year
+        switch unit {
+        case .week: .weekOfYear
+        case .month: .month
+        case .year: .year
+        }
+    }
+
+    private var wayBack: String {
+        switch unit {
+        case .week: "이번 주로"
+        case .month: "이번 달로"
+        case .year: "올해로"
+        }
     }
 
     private var recent: [Date] {
         RecentPeriods.starts(
             of: component,
             endingAt: .now,
-            count: unit == .month ? 12 : 5,
+            count: recentCount,
             calendar: calendar
         )
     }
 
+    private var recentCount: Int {
+        switch unit {
+        case .week: 8
+        case .month: 12
+        case .year: 5
+        }
+    }
+
     private func title(of date: Date) -> String {
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
-        return date.formatted(unit == .month ? style.year().month() : style.year())
+        switch unit {
+        case .week:
+            guard
+                let start = calendar.dateInterval(of: .weekOfYear, for: date)?.start,
+                let last = calendar.date(byAdding: .day, value: 6, to: start)
+            else { return "" }
+            return "\(start.formatted(style.month().day())) ~ \(last.formatted(style.month().day()))"
+        case .month:
+            return date.formatted(style.year().month())
+        case .year:
+            return date.formatted(style.year())
+        }
     }
 
     private var name: String {
-        unit == .month ? "달" : "해"
+        switch unit {
+        case .week: "주"
+        case .month: "달"
+        case .year: "해"
+        }
     }
 
     private func button(_ title: String, systemImage: String, step: Int) -> some View {
