@@ -84,5 +84,11 @@ struct BudgetShortcuts: AppShortcutsProvider {
             shortTitle: "쓴 돈 확인",
             systemImageName: "wonsign.circle"
         )
+        AppShortcut(
+            intent: CheckPaymentsIntent(),
+            phrases: ["\(.applicationName)에서 낼 구독료 확인", "\(.applicationName) 곧 낼 돈 알려 줘"],
+            shortTitle: "낼 구독료 확인",
+            systemImageName: "calendar.badge.clock"
+        )
     }
 }
