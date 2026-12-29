@@ -313,6 +313,7 @@ final class BudgetFlowTests: XCTestCase {
         taxi.tap()
         clinic.tap()
         XCTAssertTrue(app.staticTexts["2건 골랐어요"].appears(within: 10))
+        XCTAssertTrue(app.staticTexts["₩66,000"].exists)
         XCTAssertTrue(taxi.isSelected)
         XCTAssertTrue(clinic.label.contains("감기약과 진료비"), clinic.label)
         capture("chosen expenses")

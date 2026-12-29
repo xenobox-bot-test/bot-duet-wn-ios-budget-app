@@ -44,8 +44,13 @@ struct ExpenseListView: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if selection != nil {
-                    SelectionBar(count: selectedExpenses.count, changeCategory: moveSelected) {
-                        delete(selectedExpenses)
+                    let chosen = selectedExpenses
+                    SelectionBar(
+                        count: chosen.count,
+                        total: chosen.isEmpty ? nil : total(chosen),
+                        changeCategory: moveSelected
+                    ) {
+                        delete(chosen)
                     }
                 } else if let first = deleted.first {
                     UndoBar(message: deletionMessage(first), undo: restore) { deleted = [] }
