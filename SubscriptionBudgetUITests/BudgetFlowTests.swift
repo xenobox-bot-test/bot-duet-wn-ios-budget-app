@@ -213,11 +213,23 @@ final class BudgetFlowTests: XCTestCase {
         app.tabBars.buttons["요약"].tap()
         let year = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "년 요약")).firstMatch
         let repeated = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "택시 2번")).firstMatch
-        for row in [year, repeated] {
+        let transport = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "교통, ")).firstMatch
+        for row in [year, transport, repeated] {
             for _ in 0..<6 where !app.canTap(row) {
                 app.swipeUp()
             }
             row.tap()
+            if row == transport {
+                let months = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "월, ₩108,000"))
+                XCTAssertTrue(months.firstMatch.appears(within: 10))
+                capture("year of one category")
+                months.firstMatch.tap()
+                XCTAssertTrue(app.navigationBars["교통"].appears(within: 10))
+                app.navigationBars["교통"].buttons.firstMatch.tap()
+                XCTAssertTrue(months.firstMatch.appears(within: 10))
+                app.navigationBars.firstMatch.buttons.firstMatch.tap()
+                XCTAssertTrue(app.navigationBars["1년 요약"].appears(within: 10))
+            }
         }
         XCTAssertTrue(app.navigationBars["택시"].appears(within: 10))
         XCTAssertTrue(text(containing: "지출 2건, ₩108,000").appears(within: 10))
