@@ -483,6 +483,22 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "12,000").appears(within: 10))
         XCTAssertTrue(row.exists)
         XCTAssertFalse(app.buttons["되돌리기"].exists)
+
+        app.tabBars.buttons["월별"].tap()
+        XCTAssertTrue(text(containing: "오늘부터 낼 돈").appears(within: 10))
+        XCTAssertFalse(text(containing: "매달 내지 않는 결제").exists)
+        editSubscription {
+            let cycle = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "주기")).firstMatch
+            XCTAssertTrue(cycle.appears(within: 10))
+            cycle.tap()
+            let quarterly = app.buttons["3개월마다"].firstMatch
+            XCTAssertTrue(quarterly.appears(within: 10))
+            quarterly.tap()
+        }
+        app.tabBars.buttons["월별"].tap()
+        XCTAssertTrue(text(containing: "매달 내지 않는 결제").appears(within: 10))
+        XCTAssertTrue(text(containing: "일 뒤, 3개월마다").exists)
+        capture("long billing cycles")
     }
 
     func testImportShowsAPreviewAndSkipsExistingExpenses() {
