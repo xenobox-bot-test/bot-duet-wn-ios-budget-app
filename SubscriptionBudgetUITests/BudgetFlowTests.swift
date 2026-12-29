@@ -115,6 +115,9 @@ final class BudgetFlowTests: XCTestCase {
         app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "3"
         app.launch()
         XCTAssertTrue(text(containing: "7일 안의 결제").appears(within: 10))
+        let total = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "10,900", "10,900"))
+            .firstMatch
         app.navigationBars.buttons["설정"].tap()
         app.buttons["요약에 보일 항목"].tap()
         let payments = app.switches["7일 안의 결제"]
@@ -136,7 +139,7 @@ final class BudgetFlowTests: XCTestCase {
         app.launchEnvironment["UITEST_OWNER_CHECK_FAILS"] = "1"
         app.launch()
         XCTAssertTrue(app.buttons["잠금 해제"].appears(within: 20))
-        XCTAssertFalse(text(containing: "10,900").exists)
+        XCTAssertFalse(total.exists)
         XCTAssertFalse(app.tabBars.buttons["지출"].exists)
         app.buttons["잠금 해제"].tap()
         XCTAssertTrue(app.staticTexts["가계부가 잠겨 있어요"].exists)
@@ -145,7 +148,7 @@ final class BudgetFlowTests: XCTestCase {
         app.terminate()
         app.launchEnvironment["UITEST_OWNER_CHECK_FAILS"] = nil
         app.launch()
-        XCTAssertTrue(text(containing: "10,900").appears(within: 20))
+        XCTAssertTrue(total.appears(within: 20), app.debugDescription)
         XCTAssertFalse(app.buttons["잠금 해제"].exists)
         XCTAssertFalse(text(containing: "7일 안의 결제").exists)
     }

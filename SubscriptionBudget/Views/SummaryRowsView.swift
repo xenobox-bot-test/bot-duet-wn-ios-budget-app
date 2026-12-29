@@ -9,7 +9,7 @@ struct SummaryRowsView: View {
                 ForEach(SummaryRow.allCases) { row in
                     Toggle(name(of: row), isOn: isShown(row))
                 }
-            } footer: {
+            } header: {
                 Text("끈 항목은 요약에서만 숨겨요. 기록은 그대로 있어요.")
                     .foregroundStyle(Color.supporting)
             }
