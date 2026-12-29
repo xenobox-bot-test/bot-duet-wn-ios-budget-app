@@ -53,9 +53,6 @@ struct MonthPaceView: View {
                 }
                 .pickerStyle(.segmented)
             }
-            chart(of: series, on: day)
-        }
-        Section {
             HStack {
                 step("이전 날", systemImage: "chevron.left", to: day - 1, in: pace)
                 Spacer()
@@ -65,8 +62,12 @@ struct MonthPaceView: View {
                 step("다음 날", systemImage: "chevron.right", to: day + 1, in: pace)
             }
             .buttonStyle(.borderless)
-            amount(name(of: pace.month), .expenseSeries, series.current(through: day))
-            amount(name(of: pace.previousMonth), .supporting, series.previous(through: day))
+            VStack(alignment: .leading, spacing: 4) {
+                amount(name(of: pace.month), .expenseSeries, series.current(through: day))
+                amount(name(of: pace.previousMonth), .supporting, series.previous(through: day))
+            }
+            .accessibilityElement(children: .combine)
+            chart(of: series, on: day)
         }
     }
 
@@ -94,7 +95,7 @@ struct MonthPaceView: View {
         } trailing: {
             Text(money.formatted(locale: locale))
         }
-        .accessibilityElement(children: .combine)
+        .font(.subheadline)
     }
 
     private func chart(of series: MonthPace.Series, on day: Int) -> some View {
