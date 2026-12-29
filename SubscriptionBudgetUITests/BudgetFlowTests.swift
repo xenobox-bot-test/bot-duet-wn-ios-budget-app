@@ -350,6 +350,10 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "Music, 오늘, ").exists)
         XCTAssertFalse(text(containing: "Video, 오늘, ").exists)
         capture("subscriptions by cost")
+        app.buttons["분류별로 보기"].tap()
+        XCTAssertTrue(text(containing: "전체의 99%").appears(within: 10))
+        XCTAssertTrue(text(containing: "전체의 1%").exists)
+        capture("fixed costs by category")
     }
 
     func testCategoryOpensItsRecordsAndFollowsAnEdit() {

@@ -307,7 +307,9 @@ final class ScreenAuditTests: XCTestCase {
 
     private func open(_ name: String) {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
-        XCTAssertTrue(row.appears(within: 10), name)
+        if !row.waitForExistence(timeout: 2) || !app.canTap(row) {
+            bringIntoView(row)
+        }
         row.tap()
     }
 
