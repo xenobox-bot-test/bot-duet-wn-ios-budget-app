@@ -85,6 +85,7 @@ extension RecordPeriod {
     var displayName: String {
         switch self {
         case .all: "모든 기간"
+        case .lastSevenDays: "최근 7일"
         case .thisMonth: "이번 달"
         case .lastMonth: "지난달"
         case .lastThreeMonths: "최근 3개월"
