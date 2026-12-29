@@ -115,6 +115,14 @@ final class ScreenAuditTests: XCTestCase {
 
         app.tabBars.buttons["구독"].tap()
         try check("subscriptions", titled: "구독 가계부")
+        let savings = app.buttons["끊으면 아낄 돈 보기"]
+        bringIntoView(savings)
+        savings.tap()
+        let choice = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "1년 ")).firstMatch
+        XCTAssertTrue(choice.appears(within: 10))
+        choice.tap()
+        try check("possible savings", titled: "아낄 돈 보기")
+        app.navigationBars["아낄 돈 보기"].buttons.firstMatch.tap()
         open("Music")
         try check("subscription form", titled: "구독 편집")
         if textSize == .standard {

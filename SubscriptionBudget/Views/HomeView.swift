@@ -297,6 +297,7 @@ struct HomeView: View {
                     ForEach(costs.categories) { CategorySummaryRow(summary: $0) }
                 }
             }
+            NavigationLink("끊으면 아낄 돈 보기") { PossibleSavingsView() }
         case .failure:
             Text("합계를 계산할 수 없어요")
                 .foregroundStyle(Color.warning)
