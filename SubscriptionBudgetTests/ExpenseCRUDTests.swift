@@ -139,6 +139,22 @@ final class ExpenseCRUDTests: XCTestCase {
         }
     }
 
+    func testRenamingChangesOnlyTheTitleOfChosenExpenses() throws {
+        let container = try AppStore.openInMemory()
+        let store = ExpenseStore(context: container.mainContext)
+        let expenses = try (0..<3).map { _ in try store.add(validDraft().validated(locale: locale)) }
+        let amounts = expenses.map(\.amountMinorUnits)
+
+        try store.rename(Array(expenses.prefix(2)), to: " 회사 점심\n")
+
+        XCTAssertEqual(expenses.map(\.title), ["회사 점심", "회사 점심", "점심"])
+        XCTAssertEqual(expenses.map(\.amountMinorUnits), amounts)
+        XCTAssertThrowsError(try store.rename(expenses, to: "  ")) {
+            XCTAssertEqual($0 as? ExpenseDraftError, .emptyTitle)
+        }
+        XCTAssertEqual(Set(try fetch(container).map(\.title)), ["회사 점심", "점심"])
+    }
+
     func testDeleteRemovesOnlySelectedExpense() throws {
         let container = try AppStore.openInMemory()
         let store = ExpenseStore(context: container.mainContext)

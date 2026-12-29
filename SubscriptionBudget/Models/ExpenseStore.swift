@@ -155,6 +155,15 @@ struct ExpenseStore {
         try context.saveOrRollback()
     }
 
+    func rename(_ expenses: [Expense], to title: String) throws {
+        let typed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !typed.isEmpty else { throw ExpenseDraftError.emptyTitle }
+        for expense in expenses {
+            expense.title = typed
+        }
+        try context.saveOrRollback()
+    }
+
     private func inserted(
         _ values: ValidExpense,
         id: UUID = UUID(),
