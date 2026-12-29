@@ -98,6 +98,9 @@ struct SubscriptionFormView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                Section {
+                    TextField("메모", text: $draft.note, axis: .vertical)
+                }
                 if subscription != nil {
                     HistoryRewriteSection(
                         rewritesHistory: $rewritesHistory,

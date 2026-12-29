@@ -21,7 +21,8 @@ struct SubscriptionStore {
             isActive: values.isActive,
             pausedAt: values.isActive ? nil : date,
             timeZone: calendar.timeZone,
-            reminder: values.reminder
+            reminder: values.reminder,
+            note: values.note
         )
         context.insert(subscription)
         try context.saveOrRollback()
@@ -94,6 +95,7 @@ struct SubscriptionStore {
         subscription.name = values.name
         subscription.startedAt = values.startedAt
         subscription.reminderDaysBefore = values.reminder?.rawValue
+        subscription.note = values.note
         try context.saveOrRollback()
     }
 

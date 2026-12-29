@@ -82,7 +82,8 @@ final class CSVExportTests: XCTestCase {
                     )
                 ],
                 pastCategories: [PastCategory(categoryCode: "other", endsBeforeMonth: 2026 * 12 + 11)],
-                reminder: .threeDaysBefore
+                reminder: .threeDaysBefore,
+                note: "가족 요금제"
             ),
             nextRenewalAt: try date(2027, 1, 2)
         )
@@ -91,7 +92,8 @@ final class CSVExportTests: XCTestCase {
             [[
                 "Cloud", "productivity", "9.99", "USD", "yearly", "2026-01-02", "2027-01-02", "false",
                 "2027-01-02", "2026-12-05", "2026-03-01~2026-04-02",
-                "<2026-02 7.50 USD monthly 2026-02-02", "<2026-12 other", "3", id.uuidString
+                "<2026-02 7.50 USD monthly 2026-02-02", "<2026-12 other", "3", id.uuidString,
+                "가족 요금제"
             ]]
         )
     }

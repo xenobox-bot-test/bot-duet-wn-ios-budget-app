@@ -87,6 +87,26 @@ final class SubscriptionImportTests: XCTestCase {
         XCTAssertEqual(plan.conflicts.map { $0.recorded?.money.minorUnits }, [10_900])
     }
 
+    func testFileWithoutNotesDoesNotConflictWithARecordedNote() throws {
+        let container = try AppStore.openInMemory()
+        let store = SubscriptionStore(context: container.mainContext)
+        let row = "Rent,housing,500000,KRW,monthly,2026-01-15,2027-01-15,true,2026-01-15,,,,,3,"
+        let older = try importFile(newHeader + row + "\r\n")
+        XCTAssertTrue(older.hasDetails)
+        XCTAssertFalse(older.hasNotes)
+        XCTAssertEqual(try store.addNewRows(in: older, calendar: calendar), 1)
+        let rent = try XCTUnwrap(try fetchInMain(container).first)
+        XCTAssertEqual(rent.reminder, .threeDaysBefore)
+        rent.note = "집주인 계좌"
+        XCTAssertEqual(try store.plan(for: older, calendar: calendar).unchangedCount, 1)
+
+        let header = newHeader.replacingOccurrences(of: ",id\r\n", with: ",id,note\r\n")
+        let changed = try importFile(header + row + ",관리비 포함\r\n")
+        let plan = try store.plan(for: changed, calendar: calendar)
+        XCTAssertEqual(plan.conflicts.map(\.row.values.note), ["관리비 포함"])
+        XCTAssertEqual(plan.conflicts.map { $0.recorded?.note }, ["집주인 계좌"])
+    }
+
     func testEditedNextRenewalWinsOverTheOldAnchor() throws {
         let row = "Rent,housing,500000,KRW,monthly,2026-01-15,%@,true,2026-01-30,,,,,,\r\n"
         let kept = try importFile(newHeader + String(format: row, "2027-02-28"))
@@ -163,6 +183,7 @@ final class SubscriptionImportTests: XCTestCase {
         let cloud = try subscription("Cloud", 12_000, start: date(2025, 11, 2), renewal: date(2026, 12, 2))
         cloud.categoryCode = SpendingCategory.productivity.rawValue
         cloud.reminderDaysBefore = 3
+        cloud.note = "가족 요금제, \"4명\"\n7월에 다시 보기"
         cloud.pauses = [PausePeriod(pausedAt: try date(2026, 5, 20), resumedAt: try date(2026, 7, 10))]
         cloud.pastTerms = [
             PastTerms(

@@ -291,6 +291,52 @@ final class StoreMigrationTests: XCTestCase {
         }
     }
 
+    func testNinthStoreKeepsRemindersAndHasNoNotes() throws {
+        let pastLimits = [
+            PastLimit(hasLimit: true, limitMinorUnits: 70_000, currencyCode: "KRW", endsBeforeMonth: 24_323)
+        ]
+        for schema in [Schema(versionedSchema: AppSchemaV9.self), Schema(AppSchemaV9.models)] {
+            let url = directory.appending(path: "\(UUID().uuidString).store")
+            try autoreleasepool {
+                let container = try ModelContainer(
+                    for: schema,
+                    configurations: ModelConfiguration(url: url)
+                )
+                let subscription = AppSchemaV9.RecurringSubscription(
+                    id: subscriptionIdentifier,
+                    name: "Cloud",
+                    amountMinorUnits: 9_999,
+                    startedAt: startedAt,
+                    nextRenewalAt: nextRenewalAt
+                )
+                subscription.reminderDaysBefore = 3
+                let expense = AppSchemaV8.Expense(
+                    id: expenseIdentifier, title: "점심", amountMinorUnits: 12_000, spentAt: startedAt
+                )
+                expense.note = "회사 근처"
+                let budget = AppSchemaV7.CategoryBudget(categoryCode: "food", limitMinorUnits: 90_000)
+                budget.pastLimits = pastLimits
+                container.mainContext.insert(subscription)
+                container.mainContext.insert(expense)
+                container.mainContext.insert(budget)
+                try container.mainContext.save()
+            }
+            let container = try AppStore.open(at: url)
+            let subscription = try XCTUnwrap(
+                container.mainContext.fetch(FetchDescriptor<RecurringSubscription>()).first
+            )
+            XCTAssertEqual(subscription.id, subscriptionIdentifier)
+            XCTAssertEqual(subscription.reminder, .threeDaysBefore)
+            XCTAssertEqual(subscription.note, "")
+            let expense = try XCTUnwrap(container.mainContext.fetch(FetchDescriptor<Expense>()).first)
+            XCTAssertEqual(expense.id, expenseIdentifier)
+            XCTAssertEqual(expense.note, "회사 근처")
+            let budget = try XCTUnwrap(container.mainContext.fetch(FetchDescriptor<CategoryBudget>()).first)
+            XCTAssertEqual(budget.limitMinorUnits, 90_000)
+            XCTAssertEqual(budget.pastLimits, pastLimits)
+        }
+    }
+
     func testUnreadableStoreThrowsAndIsLeftUntouched() throws {
         let contents = Data("not a database".utf8)
         try contents.write(to: storeURL)

@@ -15,7 +15,8 @@ struct SubscriptionRow: View {
             date: renewalDate,
             distance: distance,
             amount: (try? subscription.charge().money.formatted(locale: locale)) ?? "금액 확인 필요",
-            status: subscription.isActive ? cycle + firstPayment + yearlyCost : "중지됨" + saved
+            status: subscription.isActive ? cycle + firstPayment + yearlyCost : "중지됨" + saved,
+            note: subscription.note
         )
         .contentShape(Rectangle())
     }
@@ -55,6 +56,7 @@ struct SubscriptionRowContent: View {
     var distance: DayDistance?
     let amount: String
     let status: String
+    var note = ""
 
     var body: some View {
         AdaptiveRow {
@@ -64,6 +66,12 @@ struct SubscriptionRowContent: View {
                 Text(dateText)
                     .font(.caption)
                     .foregroundStyle(Color.supporting)
+                if !note.isEmpty {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(Color.supporting)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                }
             }
         } trailing: {
             VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing) {

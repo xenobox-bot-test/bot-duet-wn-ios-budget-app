@@ -100,6 +100,7 @@ final class SubscriptionCRUDTests: XCTestCase {
         draft.category = .productivity
         draft.isActive = false
         draft.reminder = .threeDaysBefore
+        draft.note = "가족 요금제"
         try store.update(subscription, with: draft.validated(calendar: calendar, locale: locale))
 
         let all = try fetch(container)
@@ -236,6 +237,7 @@ final class SubscriptionCRUDTests: XCTestCase {
         subscription.categoryCode = "productivity"
         subscription.timeZoneIdentifier = "America/Los_Angeles"
         subscription.reminderDaysBefore = 3
+        subscription.note = "가족 요금제"
         try container.mainContext.save()
         let before = DeletedSubscription(subscription)
         XCTAssertEqual(before.pauses.count, 1)

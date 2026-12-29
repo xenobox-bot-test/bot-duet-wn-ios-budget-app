@@ -26,7 +26,8 @@ struct SubscriptionImportView: View {
                 category: record.category,
                 date: record.upcomingRenewal(onOrAfter: .now, calendar: calendar),
                 amount: record.money.formatted(locale: locale),
-                status: record.isActive ? record.cycle.displayName : "중지됨"
+                status: record.isActive ? record.cycle.displayName : "중지됨",
+                note: record.note
             )
         }
     }
@@ -97,6 +98,9 @@ struct SubscriptionImportView: View {
                 ("지난 분류", exporter.pastCategories),
                 ("결제 알림", { $0.reminder?.displayName ?? "끄기" })
             ]
+        }
+        if file.hasNotes {
+            fields.append(("메모", { $0.note }))
         }
         return fields.compactMap { field, text in
             let before = text(recorded), after = text(imported)

@@ -51,7 +51,7 @@ struct RecordFilter: Equatable, Sendable {
         return subscriptions.filter {
             activity.includes(isActive: $0.isActive)
                 && includes($0.category)
-                && Self.contains(terms, in: [$0.name], money: try? $0.charge().money)
+                && Self.contains(terms, in: [$0.name, $0.note], money: try? $0.charge().money)
         }
     }
 
