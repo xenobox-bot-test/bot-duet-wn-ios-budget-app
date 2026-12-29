@@ -61,6 +61,28 @@ struct CSVExporter {
         )
     }
 
+    func year(_ summary: YearSummary, categoryName: (SpendingCategory) -> String) -> CSVDocument {
+        func rows(_ name: String, totals: [Money], in monthTotals: [[Money]]) -> [[String]] {
+            totals.map { total in
+                let amounts = monthTotals.map { money in
+                    amount(money.first { $0.currency == total.currency } ?? .zero(total.currency))
+                }
+                return [name, total.currency.rawValue] + amounts + [amount(total)]
+            }
+        }
+        let categories = summary.categories.flatMap { category in
+            rows(
+                categoryName(category.category),
+                totals: category.totals,
+                in: summary.months.map { $0.categoryTotals[category.category] ?? [] }
+            )
+        }
+        return CSVDocument(
+            header: ["분류", "통화"] + summary.months.map { String(day($0.start).dropLast(3)) } + ["합계"],
+            rows: categories + rows("전체", totals: summary.totals, in: summary.months.map(\.totals))
+        )
+    }
+
     func pauses(_ record: SubscriptionRecord) -> String {
         record.pauses
             .map { "\(day($0.pausedAt))~\(day($0.resumedAt))" }
