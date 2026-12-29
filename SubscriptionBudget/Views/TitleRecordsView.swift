@@ -2,10 +2,15 @@ import SwiftData
 import SwiftUI
 
 struct TitleRecordsView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Query private var expenses: [Expense]
     @State private var editor: ExpenseEditor?
+    @State private var isRenaming = false
+    @State private var newTitle = ""
+    @State private var errorMessage: String?
 
     let spending: TitleSpending
     let period: Range<Date>
@@ -33,9 +38,49 @@ struct TitleRecordsView: View {
                 }
             }
         }
-        .navigationTitle(spending.title.trimmingCharacters(in: .whitespacesAndNewlines))
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("이름 바꾸기") {
+                    newTitle = title
+                    isRenaming = true
+                }
+                .disabled(found.isEmpty)
+            }
+        }
         .expenseSheet($editor)
+        .alert("이름 바꾸기", isPresented: $isRenaming) {
+            TextField("새 이름", text: $newTitle)
+            Button("취소", role: .cancel) {}
+            Button("바꾸기") { rename(found) }
+        } message: {
+            Text("여기 있는 지출 \(found.count)건의 내용을 바꿔요. 이미 쓰는 이름이면 그 지출과 함께 묶여요.")
+        }
+        .alert(
+            errorMessage ?? "",
+            isPresented: Binding(
+                get: { errorMessage != nil },
+                set: { if !$0 { errorMessage = nil } }
+            )
+        ) {
+            Button("확인", role: .cancel) {}
+        }
+    }
+
+    private var title: String {
+        spending.title.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func rename(_ expenses: [Expense]) {
+        do {
+            try ExpenseStore(context: modelContext).rename(expenses, to: newTitle)
+            dismiss()
+        } catch let error as ExpenseDraftError {
+            errorMessage = error.message
+        } catch {
+            errorMessage = "이름을 바꾸지 못했어요"
+        }
     }
 
     private var found: [Expense] {

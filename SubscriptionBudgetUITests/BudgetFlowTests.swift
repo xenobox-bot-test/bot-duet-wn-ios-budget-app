@@ -205,7 +205,18 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["택시"].appears(within: 10))
         XCTAssertTrue(text(containing: "지출 2건, ₩108,000").appears(within: 10))
         capture("records of one title")
-        app.navigationBars["택시"].buttons.firstMatch.tap()
+        app.navigationBars["택시"].buttons["이름 바꾸기"].tap()
+        let newName = app.alerts.textFields.firstMatch
+        XCTAssertTrue(newName.appears(within: 10))
+        newName.tap()
+        newName.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2) + "Bus")
+        XCTAssertEqual(newName.value as? String, "Bus")
+        capture("rename records")
+        app.alerts.buttons["바꾸기"].tap()
+        XCTAssertTrue(app.navigationBars["택시"].disappears(within: 10))
+        XCTAssertTrue(text(containing: "Bus 2번").appears(within: 10))
+        XCTAssertFalse(text(containing: "택시 2번").exists)
+        capture("renamed records")
         let largest = app.buttons
             .matching(NSPredicate(format: "label BEGINSWITH %@", "점심, 식비, "))
             .firstMatch
