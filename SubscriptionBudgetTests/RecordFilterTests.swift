@@ -120,6 +120,17 @@ final class RecordFilterTests: XCTestCase {
         XCTAssertFalse(RecordFilter(query: "가족").matches(subscription: subscription("Cloud", isActive: true)))
     }
 
+    func testSubscriptionsAreGatheredByTag() {
+        let shared = subscription("Music", isActive: true)
+        shared.note = "부모님도 함께 #가족"
+        let similar = subscription("Cloud", isActive: true)
+        similar.note = "가족 요금제 #가족사진"
+        XCTAssertEqual(
+            RecordFilter(tag: "#가족").subscriptions(in: [shared, similar]).map(\.name),
+            ["Music"]
+        )
+    }
+
     func testActivityFilterAppliesToSubscriptions() {
         let active = subscription("Music", isActive: true)
         let paused = subscription("Cloud", isActive: false)

@@ -722,7 +722,7 @@ final class BudgetFlowTests: XCTestCase {
     func testPausingFromDeletionKeepsPastMonthsAndImportStartsAfresh() {
         app.launchEnvironment["UITEST_IMPORT_SUBSCRIPTIONS_CSV"] = """
         name,category,amount,currency,cycle,started_at,next_renewal_at,active,note
-        Magazine,entertainment,7000,KRW,monthly,2026-01-15,2027-01-15,true,가족과 함께 봐요
+        Magazine,entertainment,7000,KRW,monthly,2026-01-15,2027-01-15,true,가족과 함께 봐요 #가족
         """
         app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "3"
         app.launch()
@@ -755,10 +755,20 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(magazine.appears(within: 10))
         XCTAssertTrue(magazine.label.contains("가족과 함께 봐요"), magazine.label)
         capture("subscription note")
+        let filter = app.navigationBars.buttons["필터"]
+        filter.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "태그")).firstMatch.tap()
+        app.buttons["#가족"].tap()
+        XCTAssertTrue(text(containing: "#가족 찾은 구독 1개").appears(within: 10))
+        XCTAssertTrue(magazine.exists)
+        capture("subscriptions with a tag")
+        filter.tap()
+        app.buttons["조건 지우기"].tap()
+        XCTAssertTrue(text(containing: "찾은 구독").disappears(within: 10))
         magazine.tap()
         XCTAssertTrue(app.navigationBars["구독 편집"].appears(within: 10))
         let note = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "value == %@", "가족과 함께 봐요"))
+            .matching(NSPredicate(format: "value == %@", "가족과 함께 봐요 #가족"))
             .firstMatch
         for _ in 0..<3 where !note.exists {
             app.swipeUp()

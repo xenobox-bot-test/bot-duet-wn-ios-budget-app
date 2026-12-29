@@ -134,7 +134,11 @@ struct HomeView: View {
                 prompt: "구독 이름, 메모, 금액"
             )
             .toolbar {
-                FilterMenu(filter: $filter, showsActivity: true) {
+                FilterMenu(
+                    filter: $filter,
+                    showsActivity: true,
+                    tags: NoteTags.distinct(in: subscriptions.map(\.note))
+                ) {
                     Picker("순서", selection: $order) {
                         ForEach(SubscriptionOrder.allCases, id: \.self) { Text($0.displayName) }
                     }
@@ -206,7 +210,7 @@ struct HomeView: View {
         if !found.isEmpty, let totals {
             Section {
                 AdaptiveRow {
-                    Text("찾은 구독 \(found.count)개")
+                    Text([filter.tag, "찾은 구독 \(found.count)개"].compactMap { $0 }.joined(separator: " "))
                 } trailing: {
                     Text("한 달 \(totals.formattedList(locale: locale))")
                 }
