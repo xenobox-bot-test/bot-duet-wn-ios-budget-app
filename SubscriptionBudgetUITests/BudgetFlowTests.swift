@@ -852,6 +852,16 @@ final class BudgetFlowTests: XCTestCase {
         setBudget(category: "기타", amount: "20000", replacing: 5, rewritingHistory: true)
         XCTAssertTrue(text(containing: "10,900").appears(within: 10))
         XCTAssertTrue(warning.disappears(within: 10))
+
+        app.navigationBars.buttons["예산"].tap()
+        let history = app.buttons["지난달까지 예산을 지켰는지 보기"]
+        XCTAssertTrue(history.appears(within: 10))
+        history.tap()
+        XCTAssertTrue(app.navigationBars["지난 예산"].appears(within: 10))
+        XCTAssertTrue(text(containing: "달을 지켰어요").appears(within: 10))
+        let kept = NSPredicate(format: "label CONTAINS %@", "한도 ₩20,000, ₩9,100 남음")
+        XCTAssertTrue(app.descendants(matching: .any).matching(kept).firstMatch.exists)
+        capture("past budgets")
     }
 
     private func askToDelete(_ row: XCUIElement) {
