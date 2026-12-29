@@ -7,6 +7,8 @@ struct PeriodPicker: View {
     }
 
     @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var date: Date
     var unit = Unit.month
 
@@ -15,8 +17,35 @@ struct PeriodPicker: View {
             button("이전 \(name)", systemImage: "chevron.left", step: -1)
             Spacer()
             VStack(spacing: 0) {
-                Text(date, format: style)
-                    .font(.headline)
+                Menu {
+                    ForEach(recent, id: \.self) { start in
+                        Button {
+                            date = start
+                        } label: {
+                            if calendar.isDate(start, equalTo: date, toGranularity: component) {
+                                Label(title(of: start), systemImage: "checkmark")
+                            } else {
+                                Text(title(of: start))
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(title(of: date))
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            Image(systemName: "chevron.down")
+                                .font(.caption)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .foregroundStyle(Color.primary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityHint("다른 \(name) 고르기")
                 if !isCurrent {
                     Button {
                         date = .now
@@ -35,11 +64,25 @@ struct PeriodPicker: View {
     }
 
     private var isCurrent: Bool {
-        calendar.isDate(date, equalTo: .now, toGranularity: unit == .month ? .month : .year)
+        calendar.isDate(date, equalTo: .now, toGranularity: component)
     }
 
-    private var style: Date.FormatStyle {
-        unit == .month ? .dateTime.year().month() : .dateTime.year()
+    private var component: Calendar.Component {
+        unit == .month ? .month : .year
+    }
+
+    private var recent: [Date] {
+        RecentPeriods.starts(
+            of: component,
+            endingAt: .now,
+            count: unit == .month ? 12 : 5,
+            calendar: calendar
+        )
+    }
+
+    private func title(of date: Date) -> String {
+        let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+        return date.formatted(unit == .month ? style.year().month() : style.year())
     }
 
     private var name: String {
@@ -58,7 +101,6 @@ struct PeriodPicker: View {
     }
 
     private func move(by value: Int) {
-        let component: Calendar.Component = unit == .month ? .month : .year
         guard
             let start = calendar.dateInterval(of: component, for: date)?.start,
             let moved = calendar.date(byAdding: component, value: value, to: start)

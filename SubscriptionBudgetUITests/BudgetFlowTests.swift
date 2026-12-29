@@ -471,6 +471,15 @@ final class BudgetFlowTests: XCTestCase {
         back.tap()
         XCTAssertTrue(back.disappears(within: 10))
         XCTAssertTrue(text(containing: "7일 안의 결제").appears(within: 10))
+
+        let threeMonthsAgo = Calendar.current.date(byAdding: .month, value: -3, to: .now) ?? .now
+        app.buttons[monthTitle(of: .now)].firstMatch.tap()
+        let earlier = app.buttons[monthTitle(of: threeMonthsAgo)].firstMatch
+        XCTAssertTrue(earlier.appears(within: 10))
+        capture("choose a month")
+        earlier.tap()
+        XCTAssertTrue(back.appears(within: 10))
+        XCTAssertTrue(app.buttons[monthTitle(of: threeMonthsAgo)].firstMatch.exists)
     }
 
     func testSubscriptionCanBeEditedSearchedAndDeleted() {
@@ -815,6 +824,10 @@ final class BudgetFlowTests: XCTestCase {
         change()
         app.navigationBars.buttons["저장"].tap()
         XCTAssertTrue(row.appears(within: 10))
+    }
+
+    private func monthTitle(of date: Date) -> String {
+        date.formatted(Date.FormatStyle(locale: Locale(identifier: "ko_KR")).year().month())
     }
 
     private func shown(_ element: XCUIElement) -> String {
