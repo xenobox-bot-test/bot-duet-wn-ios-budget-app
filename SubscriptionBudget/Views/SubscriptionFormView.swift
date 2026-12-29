@@ -54,12 +54,22 @@ struct SubscriptionFormView: View {
                         DatePicker("시작일", selection: $draft.startedAt, displayedComponents: .date)
                         DatePicker("다음 결제일", selection: $draft.nextRenewalAt, displayedComponents: .date)
                         Toggle("사용 중", isOn: $draft.isActive)
+                        if let lastDay = draft.lastDay {
+                            DatePicker(
+                                "마지막 이용일",
+                                selection: Binding(get: { lastDay }, set: { draft.lastDay = $0 }),
+                                displayedComponents: .date
+                            )
+                        }
                     }
                 } header: {
                     Text("결제")
                 } footer: {
                     if let yearlyCost {
                         Text("1년 비용: \(yearlyCost.formatted(locale: locale))")
+                            .foregroundStyle(Color.supporting)
+                    } else if draft.lastDay != nil {
+                        Text("마지막 이용일까지의 결제만 세요.")
                             .foregroundStyle(Color.supporting)
                     }
                 }
@@ -117,6 +127,7 @@ struct SubscriptionFormView: View {
             }
             .onChange(of: draft.name, findSameName)
             .onChange(of: isTrial, changeTrial)
+            .onChange(of: draft.isActive) { draft.suggestLastDay(today: .now) }
             .onChange(of: draft.startedAt, suggestRenewal)
             .onChange(of: draft.billingCycle, suggestRenewal)
             .onChange(of: draft.reminder) { previous, reminder in

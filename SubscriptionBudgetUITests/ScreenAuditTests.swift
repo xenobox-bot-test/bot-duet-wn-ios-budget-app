@@ -369,7 +369,7 @@ final class ScreenAuditTests: XCTestCase {
             let after = try visibleTexts()
             let hasMoved = after.map(\.frame) != before.map(\.frame)
             if hasMoved {
-                print("\(screen) moved during the audit, \(unnamed.count) without an element: \(before) -> \(after)")
+                print("\(screen) moved during the audit, \(unnamed.count) without an element: \(before) -> \(after), cut: \(cut)")
             }
             if unnamed.isEmpty { return }
             guard hasMoved else {

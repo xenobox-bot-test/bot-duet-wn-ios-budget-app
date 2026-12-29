@@ -15,6 +15,7 @@ struct SubscriptionDraft: Equatable {
     var nextRenewalAt: Date
     var category = SpendingCategory.other
     var isActive = true
+    var lastDay: Date?
     var reminder: ReminderTiming?
     var note = ""
 
@@ -38,8 +39,13 @@ struct SubscriptionDraft: Equatable {
         nextRenewalAt = subscription.renewalDate(in: calendar)
         category = subscription.category
         isActive = subscription.isActive
+        lastDay = subscription.lastDay(in: calendar)
         reminder = subscription.reminder
         note = subscription.note
+    }
+
+    mutating func suggestLastDay(today: Date) {
+        lastDay = isActive ? nil : lastDay ?? today
     }
 
     mutating func startTrial(today: Date, calendar: Calendar) {
@@ -90,6 +96,7 @@ struct SubscriptionDraft: Equatable {
             nextRenewalAt: nextRenewalAt,
             category: category,
             isActive: isActive,
+            lastDay: isActive ? nil : lastDay,
             reminder: reminder,
             note: note.trimmingCharacters(in: .whitespacesAndNewlines)
         )
@@ -104,6 +111,7 @@ struct ValidSubscription: Equatable {
     let nextRenewalAt: Date
     let category: SpendingCategory
     let isActive: Bool
+    var lastDay: Date?
     var reminder: ReminderTiming?
     var note = ""
 }

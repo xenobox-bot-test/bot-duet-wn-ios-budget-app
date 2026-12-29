@@ -90,6 +90,11 @@ final class RecurringSubscription {
         local(nextRenewalAt, in: calendar)
     }
 
+    func lastDay(in calendar: Calendar) -> Date? {
+        guard !isActive else { return nil }
+        return pausedAt.map { local($0, in: calendar) }
+    }
+
     func moveDates(to calendar: Calendar) {
         let movedPauses = localPauses(in: calendar)
         let movedTerms = localTerms(in: calendar)
@@ -161,7 +166,7 @@ final class RecurringSubscription {
 
     func setActive(_ active: Bool, at date: Date) {
         guard active != isActive else { return }
-        if active, let pausedAt {
+        if active, let pausedAt, pausedAt < date {
             pauses.append(PausePeriod(pausedAt: pausedAt, resumedAt: date))
         }
         pausedAt = active ? nil : date
