@@ -9,6 +9,7 @@ struct YearSummary: Equatable, Sendable {
     struct Month: Equatable, Identifiable, Sendable {
         let start: Date
         let totals: [Money]
+        let categoryTotals: [SpendingCategory: [Money]]
 
         var id: Date { start }
     }
@@ -64,7 +65,10 @@ struct YearSummary: Equatable, Sendable {
             let items = amounts[MonthIndex.of(start, calendar: calendar)] ?? []
             return Month(
                 start: start,
-                totals: try SpendingCalculator.totalsByCurrency(of: items.map(\.item.money))
+                totals: try SpendingCalculator.totalsByCurrency(of: items.map(\.item.money)),
+                categoryTotals: try Dictionary(grouping: items, by: \.item.category).mapValues {
+                    try SpendingCalculator.totalsByCurrency(of: $0.map(\.item.money))
+                }
             )
         }
         self.months = months

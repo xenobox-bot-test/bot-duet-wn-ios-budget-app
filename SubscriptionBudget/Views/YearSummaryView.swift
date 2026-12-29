@@ -83,6 +83,10 @@ struct YearSummaryView: View {
                     Label("1년 요약 보내기", systemImage: "square.and.arrow.up")
                 }
             }
+            let table = file(of: summary)
+            ShareLink(item: table, preview: SharePreview(table.name)) {
+                Label("달마다 나눈 표로 내보내기", systemImage: "tablecells")
+            }
         } header: {
             Text("합계")
                 .foregroundStyle(Color.supporting)
@@ -250,6 +254,14 @@ struct YearSummaryView: View {
         SummaryMessage(
             summary: summary, year: year, today: today, calendar: calendar, locale: locale
         ).text
+    }
+
+    private func file(of summary: YearSummary) -> CSVFile {
+        let exporter = CSVExporter(calendar: calendar)
+        let start = summary.months.first?.start ?? year
+        return CSVFile(name: "year-\(calendar.component(.year, from: start)).csv") {
+            exporter.year(summary) { $0.displayName }
+        }
     }
 
     private func row(_ title: String, _ totals: [Money]) -> some View {

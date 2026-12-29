@@ -57,6 +57,36 @@ final class YearSummaryTests: XCTestCase {
         XCTAssertEqual(try year(of: .housing).totals, [])
     }
 
+    func testFileHasAColumnForEachMonthAndEndsWithTheTotal() throws {
+        let summary = try summary(
+            expenses: [
+                expense(1_000, on: date(2026, 1, 1)),
+                expense(2_000, on: date(2026, 3, 9)),
+                Expense(
+                    title: "x",
+                    money: Money(minorUnits: 1_250, currency: .usd),
+                    spentAt: date(2026, 2, 3),
+                    category: .food,
+                    timeZone: calendar.timeZone
+                )
+            ],
+            year: date(2026, 1, 1),
+            today: date(2026, 3, 10)
+        )
+        let file = CSVExporter(calendar: calendar).year(summary) { $0.rawValue }
+        XCTAssertEqual(file.header, ["분류", "통화", "2026-01", "2026-02", "2026-03", "합계"])
+        XCTAssertEqual(
+            file.rows,
+            [
+                ["food", "KRW", "1000", "0", "2000", "3000"],
+                ["food", "USD", "0.00", "12.50", "0.00", "12.50"],
+                ["other", "KRW", "10000", "10000", "0", "20000"],
+                ["전체", "KRW", "11000", "10000", "2000", "23000"],
+                ["전체", "USD", "0.00", "12.50", "0.00", "12.50"]
+            ]
+        )
+    }
+
     func testAverageCountsFinishedMonthsSinceTheFirstRecord() throws {
         let expenses = [
             try expense(4_000, on: date(2026, 3, 5)),
