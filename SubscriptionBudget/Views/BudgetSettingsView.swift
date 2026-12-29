@@ -14,6 +14,11 @@ struct BudgetSettingsView: View {
                 if let plan {
                     planRows(plan)
                 }
+                if !budgets.isEmpty {
+                    NavigationLink("지난달까지 예산을 지켰는지 보기") {
+                        BudgetHistoryView(today: .now)
+                    }
+                }
             } header: {
                 Text("한 달 전체")
                     .foregroundStyle(Color.supporting)
