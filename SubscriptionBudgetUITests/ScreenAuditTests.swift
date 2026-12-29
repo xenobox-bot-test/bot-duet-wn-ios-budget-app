@@ -71,7 +71,11 @@ final class ScreenAuditTests: XCTestCase {
         app.launch()
         try check("summary", titled: "월간 요약")
         scroll(to: element(containing: "Music, 오늘, "))
-        bringIntoView(element(containing: "보다 ₩149,000 덜 썼어요"))
+        let comparison = element(containing: "보다 ₩149,000 덜 썼어요")
+        bringIntoView(comparison)
+        comparison.tap()
+        try check("month pace", titled: "날마다 비교")
+        app.navigationBars["날마다 비교"].buttons.firstMatch.tap()
         chooseChartMonth()
         try check("summary chart", titled: "월간 요약")
         let year = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "년 요약")).firstMatch
