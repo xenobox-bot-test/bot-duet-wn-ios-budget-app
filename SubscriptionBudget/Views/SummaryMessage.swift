@@ -13,7 +13,7 @@ struct SummaryMessage {
                     ("지출", summary.expenseTotals),
                     ("구독 결제", summary.subscriptionTotals)
                 ],
-                summary.categories.map { ($0.category.displayName, $0.totals) }
+                summary.categories.largestFirst().map { ($0.category.displayName, $0.totals) }
             ],
             locale: locale
         )
@@ -31,7 +31,7 @@ struct SummaryMessage {
                     ("지출", summary.expenseTotals),
                     ("구독 결제", summary.subscriptionTotals)
                 ],
-                summary.categories.map { ($0.category.displayName, $0.totals) },
+                summary.categories.largestFirst().map { ($0.category.displayName, $0.totals) },
                 summary.months.map { ($0.start.formatted(style.month()), $0.totals) }
             ],
             locale: locale
