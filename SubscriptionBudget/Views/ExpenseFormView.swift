@@ -10,6 +10,7 @@ struct ExpenseFormView: View {
     @State private var savedDraft: ExpenseDraft
     @State private var frequentExpenses: [FrequentExpense] = []
     @State private var suggestedTitles: [String] = []
+    @State private var lastExpense: ValidExpense?
     @State private var forecasts: [BudgetScope: BudgetStatus] = [:]
     @State private var isAlreadyRecorded = false
     @State private var hasChosenCategory: Bool
@@ -50,6 +51,14 @@ struct ExpenseFormView: View {
                 }
                 TextField("금액", text: $draft.amountText)
                     .keyboardType(draft.currency.fractionDigits == 0 ? .numberPad : .decimalPad)
+                if let lastExpense, draft.amountText.isEmpty {
+                    Button {
+                        draft.fillAmount(from: lastExpense, locale: locale)
+                    } label: {
+                        Label(text(for: lastExpense), systemImage: "arrow.uturn.backward.circle")
+                    }
+                    .accessibilityHint("지난번에 쓴 금액으로 채워요")
+                }
                 AmountStepsRow(text: $draft.amountText, currency: draft.currency)
                 ForEach(scopes, id: \.self) { scope in
                     if let forecast = forecasts[scope], let message = message(for: forecast, scope) {
@@ -99,6 +108,7 @@ struct ExpenseFormView: View {
             .onChange(of: draft.title) {
                 useUsualCategory()
                 suggestTitles()
+                findLastExpense()
             }
             .onChange(of: draft, initial: true) {
                 updateForecast()
@@ -175,6 +185,18 @@ struct ExpenseFormView: View {
     private func suggestTitles() {
         guard expense == nil else { return }
         suggestedTitles = (try? ExpenseStore(context: modelContext).titles(like: draft.title)) ?? []
+    }
+
+    private func findLastExpense() {
+        guard expense == nil else { return }
+        lastExpense = try? ExpenseStore(context: modelContext).lastExpense(titled: draft.title, calendar: calendar)
+    }
+
+    private func text(for last: ValidExpense) -> String {
+        let day = last.spentAt.formatted(
+            Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone).month().day()
+        )
+        return "지난번 \(last.money.formatted(locale: locale)), \(day)"
     }
 
     private func loadFrequentExpenses() {

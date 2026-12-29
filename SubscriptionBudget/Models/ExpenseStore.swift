@@ -13,12 +13,20 @@ struct ExpenseStore {
     }
 
     func usualCategory(for title: String) throws -> SpendingCategory? {
+        try latest(titled: title)?.category
+    }
+
+    func lastExpense(titled title: String, calendar: Calendar = .current) throws -> ValidExpense? {
+        try latest(titled: title.trimmingCharacters(in: .whitespacesAndNewlines))?.values(in: calendar)
+    }
+
+    private func latest(titled title: String) throws -> Expense? {
         var latest = FetchDescriptor<Expense>(
             predicate: #Predicate { $0.title == title },
             sortBy: [SortDescriptor(\.spentAt, order: .reverse)]
         )
         latest.fetchLimit = 1
-        return try context.fetch(latest).first?.category
+        return try context.fetch(latest).first
     }
 
     func titles(like text: String, limit: Int = 3) throws -> [String] {
