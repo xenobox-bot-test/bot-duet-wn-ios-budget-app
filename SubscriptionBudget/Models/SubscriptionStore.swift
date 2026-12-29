@@ -19,7 +19,7 @@ struct SubscriptionStore {
             nextRenewalAt: values.nextRenewalAt,
             category: values.category,
             isActive: values.isActive,
-            pausedAt: values.isActive ? nil : date,
+            pausedAt: values.isActive ? nil : values.lastDay ?? date,
             timeZone: calendar.timeZone,
             reminder: values.reminder,
             note: values.note
@@ -78,6 +78,9 @@ struct SubscriptionStore {
     ) throws {
         subscription.moveDates(to: calendar)
         subscription.setActive(values.isActive, at: date)
+        if !values.isActive, let lastDay = values.lastDay {
+            subscription.pausedAt = lastDay
+        }
         subscription.setTerms(
             money: values.money,
             billingCycle: values.billingCycle,

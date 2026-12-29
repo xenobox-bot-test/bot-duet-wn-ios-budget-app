@@ -99,6 +99,7 @@ final class SubscriptionCRUDTests: XCTestCase {
         draft.nextRenewalAt = today.addingTimeInterval(864_000)
         draft.category = .productivity
         draft.isActive = false
+        draft.lastDay = today.addingTimeInterval(1_728_000)
         draft.reminder = .threeDaysBefore
         draft.note = "가족 요금제"
         try store.update(subscription, with: draft.validated(calendar: calendar, locale: locale))
@@ -132,6 +133,41 @@ final class SubscriptionCRUDTests: XCTestCase {
         XCTAssertNil(saved.pausedAt)
         XCTAssertEqual(saved.pauses, [PausePeriod(pausedAt: pausedOn, resumedAt: resumedOn)])
         XCTAssertEqual(try saved.planned(in: calendar).schedule.pauses, saved.pauses)
+    }
+
+    func testPaymentsGoOnUntilTheChosenLastDay() throws {
+        let container = try AppStore.openInMemory()
+        let store = SubscriptionStore(context: container.mainContext)
+        let subscription = try store.add(validValues(), at: today, calendar: calendar)
+        let months = try (0...2).map {
+            try XCTUnwrap(calendar.date(byAdding: .month, value: $0, to: today))
+        }
+        var draft = try SubscriptionDraft(subscription: subscription, calendar: calendar, locale: locale)
+        draft.suggestLastDay(today: today)
+        XCTAssertNil(draft.lastDay)
+        draft.isActive = false
+        draft.suggestLastDay(today: today)
+        XCTAssertEqual(draft.lastDay, today)
+        draft.lastDay = months[1]
+        try store.update(
+            subscription, with: draft.validated(calendar: calendar, locale: locale), at: today, calendar: calendar
+        )
+
+        let planned = try subscription.planned(in: calendar)
+        XCTAssertEqual(
+            months.map { planned.payment(inMonthOf: $0, calendar: calendar) != nil }, [true, true, false]
+        )
+        XCTAssertNil(subscription.savedByPausing(until: today, calendar: calendar))
+        XCTAssertEqual(
+            try SubscriptionDraft(subscription: subscription, calendar: calendar, locale: locale).lastDay,
+            months[1]
+        )
+
+        try store.resume(subscription, at: today, calendar: calendar)
+        XCTAssertNil(subscription.lastDay(in: calendar))
+        XCTAssertTrue(subscription.pauses.isEmpty)
+        let resumed = try subscription.planned(in: calendar)
+        XCTAssertTrue(months.allSatisfy { resumed.payment(inMonthOf: $0, calendar: calendar) != nil })
     }
 
     func testResumingWithUnknownPauseDateAddsNoPeriod() throws {

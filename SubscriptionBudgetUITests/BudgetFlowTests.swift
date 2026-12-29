@@ -804,6 +804,11 @@ final class BudgetFlowTests: XCTestCase {
         capture("delete warning")
         app.alerts.buttons["중지"].tap()
         XCTAssertTrue(text(containing: "중지됨").appears(within: 10))
+        row.tap()
+        XCTAssertTrue(text(containing: "마지막 이용일까지의 결제만 세요").appears(within: 10))
+        capture("last day of a subscription")
+        app.navigationBars.buttons["취소"].tap()
+        XCTAssertTrue(row.appears(within: 10))
 
         app.tabBars.buttons["요약"].tap()
         XCTAssertTrue(app.buttons["이전 달"].appears(within: 10))
