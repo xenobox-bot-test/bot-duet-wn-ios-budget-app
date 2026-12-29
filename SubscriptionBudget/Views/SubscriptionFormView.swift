@@ -101,6 +101,7 @@ struct SubscriptionFormView: View {
                 Section {
                     TextField("메모", text: $draft.note, axis: .vertical)
                     TagHint(note: draft.note)
+                    SplitAmountRows(text: $draft.amountText, currency: draft.currency)
                 }
                 if subscription != nil {
                     HistoryRewriteSection(

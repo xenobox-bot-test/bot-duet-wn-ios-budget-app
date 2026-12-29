@@ -534,6 +534,19 @@ final class BudgetFlowTests: XCTestCase {
         enter("music", into: "이름")
         XCTAssertTrue(text(containing: "같은 이름의 구독을 중지해 뒀어요").appears(within: 10))
         capture("same subscription")
+        enter("13500", into: "금액")
+        let share = app.buttons["내 몫 ₩6,750으로 바꾸기"]
+        for _ in 0..<6 where !app.canTap(share) {
+            app.swipeUp()
+        }
+        share.tap()
+        XCTAssertTrue(app.buttons["나누기 전 금액으로 되돌리기"].appears(within: 10))
+        capture("split subscription")
+        let amount = app.textFields["금액"]
+        for _ in 0..<6 where !amount.exists {
+            app.swipeDown()
+        }
+        XCTAssertEqual(amount.value as? String, "6750")
         app.navigationBars.buttons["취소"].tap()
         row.swipeRight()
         app.buttons["다시 시작"].tap()
