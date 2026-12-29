@@ -287,6 +287,11 @@ struct HomeView: View {
                 LabeledContent("1년 비용", value: yearlyTotals.formattedList(locale: locale))
                     .foregroundStyle(Color.supporting)
             }
+            if let costs = costsByCategory, costs.categories.count > 1 {
+                DisclosureGroup("분류별로 보기") {
+                    ForEach(costs.categories) { CategorySummaryRow(summary: $0) }
+                }
+            }
         case .failure:
             Text("합계를 계산할 수 없어요")
                 .foregroundStyle(Color.warning)
@@ -299,6 +304,12 @@ struct HomeView: View {
 
     private var yearlyTotals: [Money]? {
         try? SpendingCalculator.yearlyFixedTotalsByCurrency(of: activeCharges())
+    }
+
+    private var costsByCategory: FixedCostByCategory? {
+        try? FixedCostByCategory(
+            charges: subscriptions.filter(\.isActive).map { ($0.category, try $0.charge()) }
+        )
     }
 
     private func activeCharges() throws -> [RecurringCharge] {
