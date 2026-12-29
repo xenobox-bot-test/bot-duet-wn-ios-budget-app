@@ -256,6 +256,20 @@ final class BudgetFlowTests: XCTestCase {
             format: "label CONTAINS %@ OR value CONTAINS %@", "₩1,352,600 (33%)", "₩1,352,600 (33%)"
         )
         XCTAssertTrue(app.descendants(matching: .any).matching(left).firstMatch.exists)
+        let comparison = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "썼어요")).firstMatch
+        for _ in 0..<4 where !app.canTap(comparison) {
+            app.swipeUp()
+        }
+        comparison.tap()
+        let today = Calendar.current.component(.day, from: .now)
+        XCTAssertTrue(app.staticTexts["\(today)일까지 쓴 돈"].appears(within: 10))
+        capture("day by day")
+        if today > 1 {
+            app.buttons["이전 날"].tap()
+            XCTAssertTrue(app.staticTexts["\(today - 1)일까지 쓴 돈"].appears(within: 10))
+            XCTAssertTrue(app.buttons["다음 날"].isEnabled)
+        }
+        app.navigationBars["날마다 비교"].buttons.firstMatch.tap()
         let share = app.buttons["이 달 요약 보내기"]
         for _ in 0..<4 where !share.exists {
             app.swipeUp()

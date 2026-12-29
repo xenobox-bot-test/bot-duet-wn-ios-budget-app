@@ -164,7 +164,11 @@ struct DashboardView: View {
                 totalBudget(budget, excess: forecast?.excess(over: budget))
             }
             if let comparison {
-                MonthComparisonRow(comparison: comparison)
+                NavigationLink {
+                    MonthPaceView(month: month, today: today)
+                } label: {
+                    MonthComparisonRow(comparison: comparison)
+                }
             }
             LabeledContent("지출", value: text(summary.expenseTotals))
             if let spentToday {
