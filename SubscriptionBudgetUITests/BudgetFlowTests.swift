@@ -291,6 +291,7 @@ final class BudgetFlowTests: XCTestCase {
         let unassigned = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "₩1,300,000", "₩1,300,000")
         XCTAssertTrue(app.descendants(matching: .any).matching(unassigned).firstMatch.appears(within: 10))
         enter("4000000", into: "한 달 수입")
+        enter("1500000", into: "한 달 저축 목표")
         capture("income")
         app.navigationBars["월 예산"].buttons.firstMatch.tap()
         XCTAssertTrue(text(containing: "수입에서 남은 돈").appears(within: 10))
@@ -298,6 +299,7 @@ final class BudgetFlowTests: XCTestCase {
             format: "label CONTAINS %@ OR value CONTAINS %@", "₩1,352,600 (33%)", "₩1,352,600 (33%)"
         )
         XCTAssertTrue(app.descendants(matching: .any).matching(left).firstMatch.exists)
+        XCTAssertTrue(text(containing: "저축 목표까지 ₩147,400 모자라요").exists)
         let comparison = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "썼어요")).firstMatch
         for _ in 0..<4 where !app.canTap(comparison) {
             app.swipeUp()

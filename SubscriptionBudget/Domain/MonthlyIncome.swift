@@ -2,6 +2,7 @@ import Foundation
 
 struct MonthlyIncome: RawRepresentable, Equatable, Sendable {
     static let key = "monthlyIncome"
+    static let savingGoalKey = "savingGoal"
 
     private(set) var amounts: [Int: Int] = [:]
 
@@ -33,6 +34,12 @@ struct MonthlyIncome: RawRepresentable, Equatable, Sendable {
         return Money(minorUnits: amount, currency: .krw)
     }
 
+    func savingGoal(inMonthOf date: Date, calendar: Calendar) -> Money? {
+        let month = MonthIndex.of(date, calendar: calendar)
+        guard amounts.keys.contains(where: { $0 <= month }) else { return nil }
+        return money(inMonthOf: date, calendar: calendar)
+    }
+
     mutating func set(
         _ text: String,
         fromMonthOf date: Date,
@@ -60,6 +67,18 @@ struct IncomeShare: Equatable, Sendable {
     func formatted(locale: Locale) -> String {
         guard fraction >= 0.001 else { return "0.1%보다 적음" }
         return fraction.formatted(.percent.precision(.fractionLength(0...1)).locale(locale))
+    }
+}
+
+struct SavingProgress: Equatable, Sendable {
+    let difference: Money
+    let isReached: Bool
+
+    init?(balance: IncomeBalance, goal: Money?) {
+        guard let goal, goal.currency == balance.difference.currency, goal.minorUnits > 0 else { return nil }
+        let left = balance.isOverspent ? -balance.difference.minorUnits : balance.difference.minorUnits
+        difference = Money(minorUnits: abs(left - goal.minorUnits), currency: goal.currency)
+        isReached = left >= goal.minorUnits
     }
 }
 

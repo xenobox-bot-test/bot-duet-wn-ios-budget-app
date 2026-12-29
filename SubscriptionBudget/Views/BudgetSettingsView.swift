@@ -9,6 +9,7 @@ struct BudgetSettingsView: View {
     var body: some View {
         List {
             MonthlyIncomeSection()
+            SavingGoalSection()
             Section {
                 row(.total)
                 if let plan {
