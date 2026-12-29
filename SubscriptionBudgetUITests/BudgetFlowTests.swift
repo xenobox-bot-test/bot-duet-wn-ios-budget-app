@@ -114,7 +114,16 @@ final class BudgetFlowTests: XCTestCase {
     func testLockHidesRecordsUntilTheOwnerIsChecked() {
         app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "3"
         app.launch()
+        XCTAssertTrue(text(containing: "7일 안의 결제").appears(within: 10))
         app.navigationBars.buttons["설정"].tap()
+        app.buttons["요약에 보일 항목"].tap()
+        let payments = app.switches["7일 안의 결제"]
+        XCTAssertTrue(payments.appears(within: 10))
+        payments.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        let isHidden = expectation(for: NSPredicate(format: "value == %@", "0"), evaluatedWith: payments)
+        wait(for: [isHidden], timeout: 10)
+        capture("summary rows")
+        app.navigationBars["요약 항목"].buttons.firstMatch.tap()
         let toggle = app.switches["앱 잠금"]
         XCTAssertTrue(toggle.appears(within: 10))
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
@@ -138,6 +147,7 @@ final class BudgetFlowTests: XCTestCase {
         app.launch()
         XCTAssertTrue(text(containing: "10,900").appears(within: 20))
         XCTAssertFalse(app.buttons["잠금 해제"].exists)
+        XCTAssertFalse(text(containing: "7일 안의 결제").exists)
     }
 
     func testInvalidExpenseIsNotSavedAndValidOnesFollowEachOther() {

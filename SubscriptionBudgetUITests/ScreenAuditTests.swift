@@ -98,6 +98,11 @@ final class ScreenAuditTests: XCTestCase {
 
         app.navigationBars.buttons["설정"].tap()
         try check("settings", titled: "설정")
+        let summaryRows = app.buttons["요약에 보일 항목"]
+        bringIntoView(summaryRows)
+        summaryRows.tap()
+        try check("summary rows", titled: "요약 항목")
+        app.navigationBars["요약 항목"].buttons.firstMatch.tap()
         app.navigationBars["설정"].buttons.firstMatch.tap()
         app.navigationBars.buttons["예산"].tap()
         try check("budgets", titled: "월 예산")
@@ -353,7 +358,7 @@ final class ScreenAuditTests: XCTestCase {
                 if let element = issue.element {
                     self.findings.append("\(screen): \(issue.compactDescription) '\(element.label)' \(element.frame)")
                 } else {
-                    print("\(screen) has an issue without an element: \(issue.detailedDescription)")
+                    print("\(screen) has an issue without an element: \(issue.debugDescription), cut: \(cut)")
                     unnamed.append("\(screen): \(issue.compactDescription) no element among \(before), cut: \(cut)")
                 }
                 return true

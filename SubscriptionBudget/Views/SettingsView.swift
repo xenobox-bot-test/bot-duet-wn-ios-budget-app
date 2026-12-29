@@ -17,6 +17,9 @@ struct SettingsView: View {
                 Text("앱을 열거나 다시 돌아올 때 Face ID, Touch ID 또는 기기 암호로 확인해요.")
                     .foregroundStyle(Color.supporting)
             }
+            Section {
+                NavigationLink("요약에 보일 항목") { SummaryRowsView() }
+            }
             RecordReminderSection()
             Section {
                 Text("단축어 앱이나 Siri에서 ‘지출 기록’을 쓰면 앱을 열지 않고 지출을 남길 수 있어요.")
