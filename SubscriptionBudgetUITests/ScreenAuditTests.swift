@@ -339,44 +339,56 @@ final class ScreenAuditTests: XCTestCase {
         case .standard: [.hitRegion, .sufficientElementDescription, .trait, .elementDetection]
         case .largest: .textClipped
         }
-        let cut = try cutTexts()
-        var unnamed: [String] = []
-        try app.performAccessibilityAudit(for: types) { issue in
-            if issue.auditType == .textClipped, issue.element?.elementType == .searchField { return true }
-            if let element = issue.element {
-                self.findings.append("\(screen): \(issue.compactDescription) '\(element.label)' \(element.frame)")
-            } else {
-                unnamed.append("\(screen): \(issue.compactDescription) no element among \(texts), cut: \(cut)")
+        var before = texts
+        for _ in 0..<3 {
+            let cut = try cutTexts()
+            var unnamed: [String] = []
+            try app.performAccessibilityAudit(for: types) { issue in
+                if issue.auditType == .textClipped, issue.element?.elementType == .searchField { return true }
+                if let element = issue.element {
+                    self.findings.append("\(screen): \(issue.compactDescription) '\(element.label)' \(element.frame)")
+                } else {
+                    unnamed.append("\(screen): \(issue.compactDescription) no element among \(before), cut: \(cut)")
+                }
+                return true
             }
-            return true
+            let after = try visibleTexts()
+            let hasMoved = after.map(\.frame) != before.map(\.frame)
+            if hasMoved {
+                print("\(screen) moved during the audit, \(unnamed.count) without an element: \(before) -> \(after)")
+            }
+            if unnamed.isEmpty { return }
+            guard hasMoved else {
+                findings += unnamed
+                return
+            }
+            try bringBack(before)
+            let returned = try visibleTexts()
+            let missing = Set(before.map(\.label)).subtracting(returned.map(\.label))
+            guard missing.isEmpty else {
+                findings += unnamed + ["\(screen): \(missing) did not come back"]
+                return
+            }
+            before = returned
         }
-        if unnamed.isEmpty { return }
-        print(unnamed.joined(separator: "\n"))
-        if textSize == .largest, try isEveryTextClearElsewhere(screen, texts) { return }
-        findings += unnamed
+        findings.append("\(screen): moved during every audit")
     }
 
-    private func isEveryTextClearElsewhere(_ screen: String, _ shown: [VisibleText]) throws -> Bool {
-        var unproven = Set(shown.map(\.label))
-        for distance in [40.0, 40, 40, -160, -40, -40] {
+    private func bringBack(_ texts: [VisibleText]) throws {
+        guard let anchor = texts.max(by: { $0.label.count < $1.label.count }) else { return }
+        bringIntoView(element(containing: anchor.label))
+        for _ in 0..<4 {
+            guard let text = try allTexts().first(where: { $0.label == anchor.label }) else { return }
+            let distance = anchor.frame.minY - text.frame.minY
+            if abs(distance) <= 2 { return }
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             start.press(
                 forDuration: 0.1,
-                thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+                thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance + (distance > 0 ? 10 : -10))),
                 withVelocity: .slow,
                 thenHoldForDuration: 0.2
             )
-            let texts = try visibleTexts()
-            var unnamed = 0
-            try app.performAccessibilityAudit(for: .textClipped) { issue in
-                if issue.element == nil { unnamed += 1 }
-                return true
-            }
-            if unnamed == 0 { unproven.subtract(texts.map(\.label)) }
-            print("\(screen) moved by \(distance): \(unnamed) without an element among \(texts), unproven: \(unproven)")
-            if unproven.isEmpty { return true }
         }
-        return false
     }
 
     private func visibleTexts() throws -> [VisibleText] {
