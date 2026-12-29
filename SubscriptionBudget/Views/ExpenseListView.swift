@@ -120,7 +120,11 @@ struct ExpenseListView: View {
 
     @ViewBuilder
     private var listActions: some View {
-        FilterMenu(filter: $filter, showsPeriod: true) {
+        FilterMenu(
+            filter: $filter,
+            showsPeriod: true,
+            tags: NoteTags.distinct(in: expenses.map(\.note))
+        ) {
             Picker("순서", selection: $order) {
                 ForEach(ExpenseOrder.allCases, id: \.self) { Text($0.displayName) }
             }
@@ -242,7 +246,7 @@ struct ExpenseListView: View {
         if !expenses.isEmpty {
             Section {
                 AdaptiveRow {
-                    Text("찾은 지출 \(expenses.count)건")
+                    Text([filter.tag, "찾은 지출 \(expenses.count)건"].compactMap { $0 }.joined(separator: " "))
                 } trailing: {
                     Text(total(expenses))
                 }

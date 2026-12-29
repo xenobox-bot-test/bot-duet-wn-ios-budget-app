@@ -19,9 +19,10 @@ struct RecordFilter: Equatable, Sendable {
     var category: SpendingCategory?
     var activity = ActivityFilter.all
     var period = RecordPeriod.all
+    var tag: String?
 
     var isNarrowing: Bool {
-        !terms.isEmpty || category != nil || activity != .all || period != .all
+        !terms.isEmpty || category != nil || activity != .all || period != .all || tag != nil
     }
 
     func matches(expense: Expense, today: Date = .now, calendar: Calendar = .current) -> Bool {
@@ -42,6 +43,7 @@ struct RecordFilter: Equatable, Sendable {
         return expenses.filter {
             (range?.contains($0.spentAt) ?? true)
                 && includes($0.category)
+                && includes(tagsOf: $0.note)
                 && Self.contains(terms, in: [$0.title, $0.note], money: try? $0.money())
         }
     }
@@ -68,6 +70,10 @@ struct RecordFilter: Equatable, Sendable {
 
     private func includes(_ candidate: SpendingCategory) -> Bool {
         category == nil || category == candidate
+    }
+
+    private func includes(tagsOf note: String) -> Bool {
+        tag.map { NoteTags.contains($0, in: note) } ?? true
     }
 
     private static func contains(

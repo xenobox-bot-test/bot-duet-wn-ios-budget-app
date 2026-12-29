@@ -570,7 +570,7 @@ final class BudgetFlowTests: XCTestCase {
         date,title,category,amount,currency,note,id
         \(gym.joined(separator: "\n"))
         2026-12-01,Lunch,food,9000,KRW,,6F9619FF-8B86-D011-B42D-00C04FC964FF
-        2026-12-02,Book,productivity,12.50,USD,,
+        2026-12-02,Book,productivity,12.50,USD,#gift,
         2026-02-30,Taxi,transport,5000,KRW,,
         """
         app.launch()
@@ -596,6 +596,18 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "추가할 지출이 없어요").exists)
         XCTAssertFalse(app.navigationBars.buttons["0건 추가"].isEnabled)
         app.navigationBars.buttons["취소"].tap()
+
+        let menu = app.navigationBars.buttons["필터"]
+        XCTAssertTrue(menu.appears(within: 10))
+        menu.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "태그")).firstMatch.tap()
+        app.buttons["#gift"].tap()
+        XCTAssertTrue(text(containing: "#gift 찾은 지출 1건").appears(within: 10))
+        XCTAssertFalse(text(containing: "Lunch").exists)
+        capture("expenses with a tag")
+        menu.tap()
+        app.buttons["조건 지우기"].tap()
+        XCTAssertTrue(text(containing: "Lunch").appears(within: 10))
 
         app.searchFields.firstMatch.tap()
         app.searchFields.firstMatch.typeText("gym\n")

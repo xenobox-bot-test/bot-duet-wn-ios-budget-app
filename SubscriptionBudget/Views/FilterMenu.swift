@@ -4,6 +4,7 @@ struct FilterMenu<Ordering: View>: View {
     @Binding var filter: RecordFilter
     var showsActivity = false
     var showsPeriod = false
+    var tags: [String] = []
     @ViewBuilder let ordering: Ordering
 
     var body: some View {
@@ -20,6 +21,13 @@ struct FilterMenu<Ordering: View>: View {
                 ForEach(SpendingCategory.allCases, id: \.self) { category in
                     Text(category.displayName).tag(SpendingCategory?.some(category))
                 }
+            }
+            if !tags.isEmpty {
+                Picker("태그", selection: $filter.tag) {
+                    Text("모든 태그").tag(String?.none)
+                    ForEach(tags, id: \.self) { Text($0).tag(String?.some($0)) }
+                }
+                .pickerStyle(.menu)
             }
             if showsActivity {
                 Picker("상태", selection: $filter.activity) {
@@ -43,5 +51,6 @@ struct FilterMenu<Ordering: View>: View {
 
     private var isFiltering: Bool {
         filter.category != nil || filter.activity != .all || filter.period != .all
+            || filter.tag != nil
     }
 }

@@ -88,6 +88,11 @@ struct ExpenseFormView: View {
                 }
                 DatePicker("날짜", selection: $draft.spentAt, displayedComponents: .date)
                 TextField("메모", text: $draft.note, axis: .vertical)
+                if !draft.note.isEmpty, NoteTags.tags(in: draft.note).isEmpty {
+                    Text("#여행처럼 적으면 필터에서 모아 볼 수 있어요")
+                        .font(.footnote)
+                        .foregroundStyle(Color.supporting)
+                }
                 SplitAmountRows(text: $draft.amountText, currency: draft.currency)
                     .id(savedCount)
                 if let errorMessage {
