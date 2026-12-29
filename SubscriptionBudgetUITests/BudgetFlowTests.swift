@@ -577,7 +577,7 @@ final class BudgetFlowTests: XCTestCase {
         let gym = days.map { day in
             let parts = Calendar.current.dateComponents([.year, .month, .day], from: day)
             let date = String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
-            return "\(date),Gym,health,50000,KRW,,"
+            return "\(date),Gym,health,50000,KRW,#gym,"
         }
         app.launchEnvironment["UITEST_IMPORT_CSV"] = """
         date,title,category,amount,currency,note,id
@@ -620,6 +620,20 @@ final class BudgetFlowTests: XCTestCase {
         capture("expenses with a tag")
         menu.tap()
         app.buttons["조건 지우기"].tap()
+        XCTAssertTrue(text(containing: "Lunch").appears(within: 10))
+        app.tabBars.buttons["요약"].tap()
+        let year = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "년 요약")).firstMatch
+        let tag = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "#gym ")).firstMatch
+        for row in [year, tag] {
+            for _ in 0..<6 where !app.canTap(row) {
+                app.swipeUp()
+            }
+            row.tap()
+        }
+        XCTAssertTrue(app.navigationBars["#gym"].appears(within: 10))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Gym")).firstMatch.exists)
+        capture("year of one tag")
+        app.tabBars.buttons["지출"].tap()
         XCTAssertTrue(text(containing: "Lunch").appears(within: 10))
 
         app.searchFields.firstMatch.tap()

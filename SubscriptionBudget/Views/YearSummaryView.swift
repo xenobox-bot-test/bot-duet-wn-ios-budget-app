@@ -143,6 +143,24 @@ struct YearSummaryView: View {
                     .foregroundStyle(Color.supporting)
             }
         }
+        let tags = tagTotals
+        if let spentPeriod, !tags.isEmpty {
+            Section {
+                ForEach(tags) { spending in
+                    NavigationLink {
+                        TagRecordsView(tag: spending.tag, period: spentPeriod)
+                    } label: {
+                        LabeledContent(
+                            "\(spending.tag) \(spending.count)건",
+                            value: spending.totals.formattedList(locale: locale)
+                        )
+                    }
+                }
+            } header: {
+                Text("태그")
+                    .foregroundStyle(Color.supporting)
+            }
+        }
         let largest = largestExpenses
         if !largest.isEmpty {
             Section {
@@ -192,11 +210,18 @@ struct YearSummaryView: View {
     }
 
     private var repeatedTitles: [TitleSpending] {
+        (try? TitleSpending.most(in: spentValues)) ?? []
+    }
+
+    private var tagTotals: [TagSpending] {
+        (try? TagSpending.all(in: spentValues)) ?? []
+    }
+
+    private var spentValues: [ValidExpense] {
         guard let spentPeriod else { return [] }
-        let values = expenses
+        return expenses
             .compactMap { try? $0.values(in: calendar) }
             .filter { spentPeriod.contains($0.spentAt) }
-        return (try? TitleSpending.most(in: values)) ?? []
     }
 
     private var priceRises: [PriceRise] {
