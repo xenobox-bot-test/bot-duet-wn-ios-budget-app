@@ -32,6 +32,24 @@ struct MonthlyIncomeSection: View {
     }
 }
 
+struct IncomeShareRow: View {
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
+    @AppStorage(MonthlyIncome.key) private var income = MonthlyIncome()
+    @AppStorage(WonRates.key) private var rates = WonRates()
+    let monthlyCosts: [Money]
+
+    var body: some View {
+        if let share = IncomeShare(
+            cost: rates.total(of: monthlyCosts),
+            income: income.money(inMonthOf: .now, calendar: calendar)
+        ) {
+            LabeledContent("수입에서 차지하는 비율", value: share.formatted(locale: locale))
+                .foregroundStyle(Color.supporting)
+        }
+    }
+}
+
 struct IncomeBalanceRow: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale

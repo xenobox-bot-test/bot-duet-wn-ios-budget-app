@@ -305,6 +305,11 @@ final class BudgetFlowTests: XCTestCase {
         }
         XCTAssertTrue(share.exists)
         capture("send the summary")
+        app.tabBars.buttons["구독"].tap()
+        let incomeShare = NSPredicate(format: "label CONTAINS %@", "수입에서 차지하는 비율")
+        XCTAssertTrue(app.descendants(matching: .any).matching(incomeShare).firstMatch.appears(within: 10))
+        capture("share of the income")
+        app.tabBars.buttons["요약"].tap()
         app.navigationBars.buttons["지출 추가"].tap()
         enter("90000", into: "금액")
         XCTAssertEqual(app.textFields["금액"].value as? String, "90000")

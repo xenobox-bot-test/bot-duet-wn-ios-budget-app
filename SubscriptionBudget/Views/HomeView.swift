@@ -291,6 +291,7 @@ struct HomeView: View {
                 LabeledContent("1년 비용", value: yearlyTotals.formattedList(locale: locale))
                     .foregroundStyle(Color.supporting)
             }
+            IncomeShareRow(monthlyCosts: amounts)
             if let costs = costsByCategory, costs.categories.count > 1 {
                 DisclosureGroup("분류별로 보기") {
                     ForEach(costs.categories) { CategorySummaryRow(summary: $0) }
