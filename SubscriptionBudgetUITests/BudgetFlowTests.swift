@@ -457,6 +457,24 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "중지됨").disappears(within: 10))
         XCTAssertFalse(app.staticTexts["₩0"].exists)
 
+        app.tabBars.buttons["월별"].tap()
+        XCTAssertTrue(text(containing: "오늘부터 낼 돈").appears(within: 10))
+        XCTAssertFalse(text(containing: "매달 내지 않는 결제").exists)
+        editSubscription {
+            let cycle = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "주기")).firstMatch
+            XCTAssertTrue(cycle.appears(within: 10))
+            cycle.tap()
+            let quarterly = app.buttons["3개월마다"].firstMatch
+            XCTAssertTrue(quarterly.appears(within: 10))
+            quarterly.tap()
+        }
+        app.tabBars.buttons["월별"].tap()
+        XCTAssertTrue(text(containing: "매달 내지 않는 결제").appears(within: 10))
+        XCTAssertTrue(text(containing: "일 뒤, 3개월마다").exists)
+        capture("long billing cycles")
+        app.tabBars.buttons["구독"].tap()
+        XCTAssertTrue(row.appears(within: 10))
+
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.appears(within: 10))
         search.tap()
@@ -468,7 +486,7 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertFalse(text(containing: "찾은 구독").exists)
         search.tap()
         search.typeText("mus")
-        XCTAssertTrue(text(containing: "찾은 구독 1개, 한 달 ₩12,000").appears(within: 10))
+        XCTAssertTrue(text(containing: "찾은 구독 1개, 한 달 ₩4,000").appears(within: 10))
         capture("found subscriptions")
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3))
         XCTAssertTrue(text(containing: "찾은 구독").disappears(within: 10))

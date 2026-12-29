@@ -117,6 +117,17 @@ struct MonthlyPlanView: View {
         } else {
             paymentSection(plan.payments)
         }
+        if layout == .list, let longCycles, !longCycles.payments.isEmpty {
+            LongCyclePaymentsSection(upcoming: longCycles, open: openSubscription)
+        }
+    }
+
+    private var longCycles: LongCyclePayments? {
+        guard
+            calendar.isDate(month, equalTo: today, toGranularity: .month),
+            let planned = try? subscriptions.filter(\.isActive).map({ try $0.planned(in: calendar) })
+        else { return nil }
+        return LongCyclePayments(subscriptions: planned, after: today, calendar: calendar)
     }
 
     @ViewBuilder
