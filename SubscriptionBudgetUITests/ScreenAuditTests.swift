@@ -353,6 +353,7 @@ final class ScreenAuditTests: XCTestCase {
                 if let element = issue.element {
                     self.findings.append("\(screen): \(issue.compactDescription) '\(element.label)' \(element.frame)")
                 } else {
+                    print("\(screen) has an issue without an element: \(issue.detailedDescription)")
                     unnamed.append("\(screen): \(issue.compactDescription) no element among \(before), cut: \(cut)")
                 }
                 return true
