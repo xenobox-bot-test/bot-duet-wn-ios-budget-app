@@ -555,6 +555,16 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "중지됨").disappears(within: 10))
         XCTAssertFalse(app.staticTexts["₩0"].exists)
 
+        app.buttons["끊으면 아낄 돈 보기"].tap()
+        XCTAssertTrue(app.staticTexts["끊을까 하는 구독을 골라 보세요"].appears(within: 10))
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Music, 1년 ₩144,000")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["한 달에 ₩12,000 아껴요"].appears(within: 10))
+        XCTAssertTrue(app.staticTexts["1년이면 ₩144,000 아껴요"].exists)
+        capture("possible savings")
+        app.navigationBars["아낄 돈 보기"].buttons.firstMatch.tap()
+        XCTAssertTrue(row.appears(within: 10))
+        XCTAssertFalse(text(containing: "중지됨").exists)
+
         app.tabBars.buttons["월별"].tap()
         XCTAssertTrue(text(containing: "오늘부터 낼 돈").appears(within: 10))
         XCTAssertFalse(text(containing: "매달 내지 않는 결제").exists)
