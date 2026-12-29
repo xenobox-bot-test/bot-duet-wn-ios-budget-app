@@ -23,6 +23,10 @@ final class DaySpendingTests: XCTestCase {
             spending?.totals,
             [Money(minorUnits: 5_000, currency: .krw), Money(minorUnits: 1_250, currency: .usd)]
         )
+        XCTAssertEqual(
+            expenses.spent(on: try moment(26, 9), calendar: calendar).map(\.amountMinorUnits),
+            [2_000, 3_000, 1_250]
+        )
         XCTAssertNil(try DaySpending(expenses: expenses, on: moment(24, 9), calendar: calendar))
     }
 
