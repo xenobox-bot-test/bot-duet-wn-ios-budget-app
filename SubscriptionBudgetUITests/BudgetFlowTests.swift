@@ -146,9 +146,17 @@ final class BudgetFlowTests: XCTestCase {
                 suggestion.tap()
                 XCTAssertTrue(suggestion.disappears(within: 10))
                 XCTAssertEqual(app.textFields["내용"].value as? String, "Coffee")
+                let last = app.buttons["지난번 ₩4,500, \(yesterday)"]
+                XCTAssertTrue(last.appears(within: 10))
+                capture("last amount")
+                last.tap()
+                XCTAssertEqual(app.textFields["금액"].value as? String, "4500")
+                XCTAssertFalse(last.exists)
+                replaceAmount(with: amount)
+            } else {
+                enter(amount, into: "금액")
             }
             XCTAssertTrue(shown(category).contains("식비"), shown(category))
-            enter(amount, into: "금액")
             let another = app.buttons["저장하고 하나 더 적기"]
             for _ in 0..<4 where !(another.exists && another.isHittable) {
                 app.swipeUp()

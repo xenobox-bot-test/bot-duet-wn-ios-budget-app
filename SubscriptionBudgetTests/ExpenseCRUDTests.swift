@@ -167,6 +167,40 @@ final class ExpenseCRUDTests: XCTestCase {
         XCTAssertEqual(try fetch(container).map(\.id), [keptIdentifier])
     }
 
+    func testLastExpenseOfATitleFillsOnlyTheAmount() throws {
+        let container = try AppStore.openInMemory()
+        let store = ExpenseStore(context: container.mainContext)
+        let rows: [(String, Int, Currency, TimeInterval)] = [
+            ("Coffee", 4_500, .krw, 2_000),
+            ("Coffee", 399, .usd, 3_000),
+            ("Coffee", 5_000, .krw, 1_000),
+            ("Tea", 7_000, .krw, 4_000)
+        ]
+        for (title, amount, currency, seconds) in rows {
+            try store.add(
+                ValidExpense(
+                    title: title,
+                    money: Money(minorUnits: amount, currency: currency),
+                    spentAt: Date(timeIntervalSince1970: seconds),
+                    category: .food,
+                    note: ""
+                )
+            )
+        }
+        let last = try XCTUnwrap(try store.lastExpense(titled: " Coffee "))
+        XCTAssertEqual(last.money, Money(minorUnits: 399, currency: .usd))
+        XCTAssertNil(try store.lastExpense(titled: "Cof"))
+        XCTAssertNil(try store.lastExpense(titled: ""))
+
+        var draft = ExpenseDraft(today: Date(timeIntervalSince1970: 9_000))
+        draft.title = "Coffee"
+        draft.fillAmount(from: last, locale: locale)
+        XCTAssertEqual(draft.amountText, "3.99")
+        XCTAssertEqual(draft.currency, .usd)
+        XCTAssertEqual(draft.spentAt, Date(timeIntervalSince1970: 9_000))
+        XCTAssertEqual(draft.category, .other)
+    }
+
     func testRepeatedExpenseIsANewRecordOnThatDay() throws {
         let container = try AppStore.openInMemory()
         let store = ExpenseStore(context: container.mainContext)
