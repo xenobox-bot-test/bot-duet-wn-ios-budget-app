@@ -200,7 +200,7 @@ struct DashboardView: View {
                 Text("이 달에는 기록이 없어요")
                     .foregroundStyle(Color.supporting)
             }
-            ForEach(summary.categories) { summary in
+            ForEach(summary.categories.largestFirst()) { summary in
                 NavigationLink(value: summary.category) {
                     CategorySummaryRow(summary: summary)
                 }
