@@ -61,6 +61,29 @@ final class MonthlyIncomeTests: XCTestCase {
         XCTAssertNil(IncomeBalance(income: won(100), spent: nil))
     }
 
+    func testSavingGoalSaysWhatIsLeftOrMissing() throws {
+        let balance = try XCTUnwrap(IncomeBalance(income: won(3_000_000), spent: won(2_400_000)))
+        let reached = SavingProgress(balance: balance, goal: won(500_000))
+        XCTAssertEqual(reached?.difference, won(100_000))
+        XCTAssertEqual(reached?.isReached, true)
+        let missed = SavingProgress(balance: balance, goal: won(1_000_000))
+        XCTAssertEqual(missed?.difference, won(400_000))
+        XCTAssertEqual(missed?.isReached, false)
+        XCTAssertEqual(SavingProgress(balance: balance, goal: won(600_000))?.isReached, true)
+
+        let overspent = try XCTUnwrap(IncomeBalance(income: won(1_000_000), spent: won(1_200_000)))
+        XCTAssertEqual(SavingProgress(balance: overspent, goal: won(300_000))?.difference, won(500_000))
+        XCTAssertNil(SavingProgress(balance: balance, goal: nil))
+    }
+
+    func testSavingGoalDoesNotReachMonthsBeforeItWasSet() throws {
+        var goal = MonthlyIncome()
+        try goal.set("500000", fromMonthOf: date(2026, 12), calendar: calendar, locale: korean)
+        XCTAssertNil(goal.savingGoal(inMonthOf: try date(2026, 11), calendar: calendar))
+        XCTAssertEqual(goal.savingGoal(inMonthOf: try date(2026, 12), calendar: calendar), won(500_000))
+        XCTAssertEqual(goal.savingGoal(inMonthOf: try date(2027, 3), calendar: calendar), won(500_000))
+    }
+
     func testShareSaysHowMuchOfTheIncomeACostTakes() {
         let texts = [(45_700, 4_000_000), (400_000, 4_000_000), (1_000, 4_000_000), (6_000, 4_000)].map {
             IncomeShare(cost: won($0.0), income: won($0.1))?.formatted(locale: korean)

@@ -32,6 +32,34 @@ struct MonthlyIncomeSection: View {
     }
 }
 
+struct SavingGoalSection: View {
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
+    @AppStorage(MonthlyIncome.savingGoalKey) private var goal = MonthlyIncome()
+    @State private var text: String?
+
+    var body: some View {
+        Section {
+            TextField("한 달 저축 목표", text: amount)
+                .keyboardType(.numberPad)
+                .accessibilityLabel("한 달 저축 목표")
+        } header: {
+            Text("한 달 저축 목표 (원)")
+                .foregroundStyle(Color.supporting)
+        }
+    }
+
+    private var amount: Binding<String> {
+        Binding {
+            text ?? goal.savingGoal(inMonthOf: .now, calendar: calendar)
+                .map { AmountParser.editableText(for: $0, locale: locale) } ?? ""
+        } set: {
+            text = $0
+            goal.set($0, fromMonthOf: .now, calendar: calendar, locale: locale)
+        }
+    }
+}
+
 struct IncomeShareRow: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
@@ -54,6 +82,7 @@ struct IncomeBalanceRow: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @AppStorage(MonthlyIncome.key) private var income = MonthlyIncome()
+    @AppStorage(MonthlyIncome.savingGoalKey) private var goal = MonthlyIncome()
     @AppStorage(WonRates.key) private var rates = WonRates()
     let totals: [Money]
     let month: Date
@@ -66,6 +95,14 @@ struct IncomeBalanceRow: View {
                     .foregroundStyle(Color.warning)
             } else {
                 LabeledContent("수입에서 남은 돈", value: "\(amount) (\(balance.savedPercent)%)")
+            }
+            if let progress = SavingProgress(
+                balance: balance, goal: goal.savingGoal(inMonthOf: month, calendar: calendar)
+            ) {
+                let difference = progress.difference.formatted(locale: locale)
+                Text(progress.isReached ? "저축 목표를 빼고 \(difference) 남아요" : "저축 목표까지 \(difference) 모자라요")
+                    .font(.subheadline)
+                    .foregroundStyle(progress.isReached ? Color.supporting : Color.warning)
             }
         }
     }
