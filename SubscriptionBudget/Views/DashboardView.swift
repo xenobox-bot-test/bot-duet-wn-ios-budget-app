@@ -7,6 +7,7 @@ struct DashboardView: View {
     @Query private var expenses: [Expense]
     @Query private var subscriptions: [RecurringSubscription]
     @Query private var budgets: [CategoryBudget]
+    @AppStorage(HiddenSummaryRows.key) private var hiddenRows = HiddenSummaryRows()
     @State private var month = Date.now
     @State private var editor: ExpenseEditor?
     @State private var subscriptionEditor: SubscriptionEditor?
@@ -26,7 +27,9 @@ struct DashboardView: View {
                         forecast: forecast(for: monthly.records),
                         noSpendDays: noSpendDays(in: monthly.records)
                     )
-                    largest(in: monthly.records)
+                    if hiddenRows.shows(.largestExpenses) {
+                        largest(in: monthly.records)
+                    }
                 case .failure:
                     Text("요약을 계산할 수 없어요")
                         .foregroundStyle(Color.warning)
@@ -161,7 +164,7 @@ struct DashboardView: View {
                 }
             }
         }
-        if let upcoming {
+        if hiddenRows.shows(.upcomingPayments), let upcoming {
             UpcomingPaymentsSection(upcoming: upcoming, open: openSubscription)
         }
         Section("합계") {
@@ -172,7 +175,7 @@ struct DashboardView: View {
             if let budget = summary.totalBudget {
                 totalBudget(budget, excess: forecast?.excess(over: budget))
             }
-            if let comparison {
+            if hiddenRows.shows(.monthComparison), let comparison {
                 NavigationLink {
                     MonthPaceView(month: month, today: today)
                 } label: {
@@ -180,14 +183,14 @@ struct DashboardView: View {
                 }
             }
             LabeledContent("지출", value: text(summary.expenseTotals))
-            if let spentToday {
+            if hiddenRows.shows(.spentToday), let spentToday {
                 NavigationLink {
                     DayRecordsView(day: today)
                 } label: {
                     LabeledContent("오늘 쓴 돈 \(spentToday.count)건", value: text(spentToday.totals))
                 }
             }
-            if let spentThisWeek {
+            if hiddenRows.shows(.spentThisWeek), let spentThisWeek {
                 NavigationLink {
                     WeekRecordsView(today: today)
                 } label: {
@@ -196,11 +199,11 @@ struct DashboardView: View {
                     )
                 }
             }
-            if let noSpendDays {
+            if hiddenRows.shows(.noSpendDays), let noSpendDays {
                 LabeledContent("무지출", value: text(noSpendDays))
             }
             LabeledContent("구독 결제", value: text(summary.subscriptionTotals))
-            if let forecast {
+            if hiddenRows.shows(.forecast), let forecast {
                 LabeledContent("이대로 쓰면 월말에", value: "약 \(text(forecast.totals))")
             }
             if let message = message(for: summary) {
