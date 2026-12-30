@@ -201,6 +201,8 @@ final class BudgetFlowTests: XCTestCase {
         for _ in 0..<4 where !app.canTap(remove) {
             app.swipeUp()
         }
+        XCTAssertTrue(text(containing: "영수증 금액 ₩32,000과 같아요").appears(within: 30), app.debugDescription)
+        capture("receipt total")
         remove.tap()
         XCTAssertTrue(app.buttons["영수증 사진 붙이기"].appears(within: 10), app.debugDescription)
         capture("receipt removed")
