@@ -10,7 +10,7 @@ struct InstalmentTitle: Equatable, Sendable {
             let space = trimmed.lastIndex(of: " "),
             Self.isPart(trimmed[trimmed.index(after: space)...])
         else {
-            name = trimmed
+            name = title
             part = ""
             return
         }
