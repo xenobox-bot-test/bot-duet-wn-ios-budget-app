@@ -24,6 +24,7 @@ private struct LockWindow: UIViewRepresentable {
     }
 
     func updateUIView(_ anchor: LockWindowAnchor, context: Context) {
+        anchor.style = context.environment.colorScheme == .dark ? .dark : .light
         anchor.isShown = isShown
     }
 
@@ -33,6 +34,9 @@ private struct LockWindow: UIViewRepresentable {
 }
 
 private final class LockWindowAnchor: UIView {
+    var style = UIUserInterfaceStyle.unspecified {
+        didSet { cover?.overrideUserInterfaceStyle = style }
+    }
     var isShown = false {
         didSet { update() }
     }
@@ -61,6 +65,7 @@ private final class LockWindowAnchor: UIView {
             window.endEditing(true)
             let cover = UIWindow(windowScene: scene)
             cover.windowLevel = .alert + 1
+            cover.overrideUserInterfaceStyle = style
             cover.rootViewController = UIHostingController(rootView: LockView(lock: lock))
             cover.isHidden = false
             self.cover = cover

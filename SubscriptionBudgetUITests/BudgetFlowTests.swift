@@ -126,6 +126,13 @@ final class BudgetFlowTests: XCTestCase {
         wait(for: [isHidden], timeout: 10)
         capture("summary rows")
         app.navigationBars["요약 항목"].buttons.firstMatch.tap()
+        for (mode, isDark) in [("어둡게", true), ("기기 설정대로", false), ("어둡게", true)] {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "화면 모드")).firstMatch.tap()
+            let choice = app.buttons[mode].firstMatch
+            XCTAssertTrue(choice.appears(within: 10))
+            choice.tap()
+            XCTAssertTrue(turns(dark: isDark), mode)
+        }
         let toggle = app.switches["앱 잠금"]
         XCTAssertTrue(toggle.appears(within: 10))
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
@@ -143,6 +150,7 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertFalse(app.tabBars.buttons["지출"].exists)
         app.buttons["잠금 해제"].tap()
         XCTAssertTrue(app.staticTexts["가계부가 잠겨 있어요"].exists)
+        XCTAssertTrue(turns(dark: true))
         capture("locked")
 
         app.terminate()
@@ -151,6 +159,18 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(total.appears(within: 20), app.debugDescription)
         XCTAssertFalse(app.buttons["잠금 해제"].exists)
         XCTAssertFalse(text(containing: "7일 안의 결제").exists)
+        XCTAssertTrue(turns(dark: true))
+    }
+
+    private func turns(dark isDark: Bool) -> Bool {
+        let edge = CGPoint(x: 2, y: app.frame.midY)
+        for _ in 0..<20 {
+            if let pixels = ScreenPixels(app.screenshot().image), (pixels.luminance(at: edge) < 0.05) == isDark {
+                return true
+            }
+            _ = app.staticTexts["-"].waitForExistence(timeout: 0.25)
+        }
+        return false
     }
 
     func testInvalidExpenseIsNotSavedAndValidOnesFollowEachOther() {
