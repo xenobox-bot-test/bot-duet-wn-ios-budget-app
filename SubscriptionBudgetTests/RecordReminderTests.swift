@@ -19,6 +19,7 @@ private actor FakeCenter: ReminderCenter {
     }
 
     func add(_ reminder: PaymentReminder, calendar: Calendar) async throws {}
+    func add(_ reminder: MonthlyReminder) async throws {}
 
     func add(_ reminder: DailyReminder) async throws {
         await Task.yield()

@@ -8,6 +8,7 @@ struct SubscriptionBudgetApp: App {
     private let reminderCenter: any ReminderCenter
     @State private var lock = AppLock.make()
     @State private var recordReminder: RecordReminder
+    @State private var summaryReminder: SummaryReminder
 
     init() {
         #if DEBUG
@@ -16,6 +17,7 @@ struct SubscriptionBudgetApp: App {
         let center = AppReminderCenter.make()
         reminderCenter = center
         _recordReminder = State(initialValue: RecordReminder.make(center: center))
+        _summaryReminder = State(initialValue: SummaryReminder(defaults: .app, center: center))
     }
 
     var body: some Scene {
@@ -28,6 +30,7 @@ struct SubscriptionBudgetApp: App {
                     .modifier(ChosenAppearance())
                     .environment(\.reminderCenter, reminderCenter)
                     .environment(recordReminder)
+                    .environment(summaryReminder)
                     .defaultAppStorage(.app)
                     .modelContainer(container)
             case .failure:

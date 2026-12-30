@@ -33,6 +33,7 @@ private actor FakeReminderCenter: ReminderCenter {
     }
 
     func add(_ reminder: DailyReminder) async throws {}
+    func add(_ reminder: MonthlyReminder) async throws {}
 }
 
 @MainActor

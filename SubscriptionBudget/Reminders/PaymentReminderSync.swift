@@ -8,12 +8,16 @@ struct PaymentReminderSync: ViewModifier {
     @Environment(\.reminderCenter) private var center
     @Environment(AppLock.self) private var lock
     @Environment(RecordReminder.self) private var recordReminder
+    @Environment(SummaryReminder.self) private var summaryReminder
     @Query private var subscriptions: [RecurringSubscription]
     @State private var scheduler = ReminderScheduler()
 
     func body(content: Content) -> some View {
         content
-            .task { await recordReminder.renew() }
+            .task {
+                await recordReminder.renew()
+                await summaryReminder.renew()
+            }
             .onChange(of: sources, initial: true) { schedule() }
             .onChange(of: lock.isEnabled) { schedule() }
             .onChange(of: limit) { schedule() }
@@ -32,7 +36,7 @@ struct PaymentReminderSync: ViewModifier {
     }
 
     private var limit: Int {
-        ReminderPlanner.systemLimit - (recordReminder.daily == nil ? 0 : 1)
+        ReminderPlanner.systemLimit - (recordReminder.daily == nil ? 0 : 1) - (summaryReminder.isOn ? 1 : 0)
     }
 
     private func schedule() {
