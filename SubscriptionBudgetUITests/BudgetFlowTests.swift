@@ -265,7 +265,7 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(newName.appears(within: 10))
         newName.tap()
         newName.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2) + "Bus")
-        XCTAssertEqual(newName.value as? String, "Bus")
+        XCTAssertTrue(newName.shows("Bus", within: 10), newName.debugDescription)
         capture("rename records")
         app.alerts.buttons["바꾸기"].tap()
         XCTAssertTrue(app.navigationBars["택시"].disappears(within: 10))
@@ -340,7 +340,7 @@ final class BudgetFlowTests: XCTestCase {
         app.tabBars.buttons["요약"].tap()
         app.navigationBars.buttons["지출 추가"].tap()
         enter("90000", into: "금액")
-        XCTAssertEqual(app.textFields["금액"].value as? String, "90000")
+        XCTAssertTrue(app.textFields["금액"].shows("90000", within: 10), app.textFields["금액"].debugDescription)
         XCTAssertTrue(text(containing: "전체 예산을 ₩2,900 넘어요").appears(within: 10))
         XCTAssertTrue(app.staticTexts["자주 쓰는 지출"].exists)
         capture("expense over total budget")
@@ -976,7 +976,7 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(amount.appears(within: 10))
         amount.tap()
         amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + value)
-        XCTAssertEqual(amount.value as? String, value)
+        XCTAssertTrue(amount.shows(value, within: 10), amount.debugDescription)
     }
 
     private func addRecord(tab: String, nameField: String, name: String, amount: String) {

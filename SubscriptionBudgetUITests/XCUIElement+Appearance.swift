@@ -8,6 +8,14 @@ extension XCUIElement {
     func disappears(within timeout: TimeInterval) -> Bool {
         !exists || waitForNonExistence(timeout: timeout)
     }
+
+    func shows(_ text: String, within timeout: TimeInterval) -> Bool {
+        if value as? String == text { return true }
+        let isShown = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", text), object: self
+        )
+        return XCTWaiter().wait(for: [isShown], timeout: timeout) == .completed
+    }
 }
 
 extension XCUIApplication {
