@@ -440,6 +440,20 @@ final class BudgetFlowTests: XCTestCase {
         let incomeShare = NSPredicate(format: "label CONTAINS %@", "수입에서 차지하는 비율")
         XCTAssertTrue(app.descendants(matching: .any).matching(incomeShare).firstMatch.appears(within: 10))
         capture("share of the income")
+        app.tabBars.buttons["지출"].tap()
+        let dinner = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "US$1,234.50")).firstMatch
+        XCTAssertTrue(dinner.appears(within: 10))
+        for _ in 0..<4 where !app.canTap(dinner) {
+            app.swipeUp()
+        }
+        dinner.tap()
+        let won = app.buttons["원화 약 ₩1,234,500으로 바꾸기"]
+        XCTAssertTrue(won.appears(within: 10), app.debugDescription)
+        capture("foreign expense in won")
+        won.tap()
+        XCTAssertTrue(app.textFields["금액"].shows("1234500", within: 10))
+        XCTAssertFalse(won.exists)
+        app.navigationBars.buttons["취소"].tap()
         app.tabBars.buttons["요약"].tap()
         app.navigationBars.buttons["지출 추가"].tap()
         enter("90000", into: "금액")
@@ -924,6 +938,13 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons[monthTitle(of: lastMonth)].firstMatch.appears(within: 20), app.debugDescription)
         capture("opened last month")
         app.navigationBars.buttons["설정"].tap()
+        let usualCurrency = app.buttons
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "새 지출의 통화"))
+            .firstMatch
+        XCTAssertTrue(usualCurrency.appears(within: 10), app.debugDescription)
+        usualCurrency.tap()
+        XCTAssertTrue(app.buttons["USD"].appears(within: 10), app.debugDescription)
+        app.buttons["USD"].tap()
         let daily = app.switches["매일 지출 적기 알림"]
         XCTAssertTrue(daily.appears(within: 10))
         XCTAssertFalse(text(containing: "알림 시각").exists)
@@ -945,6 +966,12 @@ final class BudgetFlowTests: XCTestCase {
         editSubscription {
             XCTAssertTrue(reminderPicker(showing: "3일 전").appears(within: 10))
         }
+        app.tabBars.buttons["지출"].tap()
+        app.navigationBars.buttons["추가"].tap()
+        let currency = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "통화")).firstMatch
+        XCTAssertTrue(currency.appears(within: 10), app.debugDescription)
+        XCTAssertTrue(shown(currency).contains("USD"), shown(currency))
+        capture("usual currency")
     }
 
     private func reminderPicker(showing timing: String) -> XCUIElement {

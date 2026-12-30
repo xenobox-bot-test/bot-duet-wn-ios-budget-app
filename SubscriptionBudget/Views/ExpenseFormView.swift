@@ -6,6 +6,7 @@ struct ExpenseFormView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
+    @AppStorage(SpendingCurrencyPicker.key) private var usualCurrency = Currency.krw
     @State private var draft: ExpenseDraft
     @State private var savedDraft: ExpenseDraft
     @State private var frequentExpenses: [FrequentExpense] = []
@@ -77,6 +78,7 @@ struct ExpenseFormView: View {
                 Picker("통화", selection: $draft.currency) {
                     ForEach(Currency.allCases, id: \.self) { Text($0.rawValue) }
                 }
+                WonAmountRow(amount: amount) { draft.fillAmount($0, locale: locale) }
                 Picker("분류", selection: chosenCategory) {
                     ForEach(SpendingCategory.allCases, id: \.self) { Text($0.displayName) }
                 }
@@ -123,6 +125,7 @@ struct ExpenseFormView: View {
                 }
             }
             .onAppear {
+                useUsualCurrency()
                 loadFrequentExpenses()
                 loadRecentTags()
             }
@@ -192,6 +195,12 @@ struct ExpenseFormView: View {
                 draft.move(toDaysAgo: days, from: .now, calendar: calendar)
             }
         }
+    }
+
+    private func useUsualCurrency() {
+        guard expense == nil, draft.isUntouched, draft == savedDraft, draft.currency == .krw else { return }
+        draft.currency = usualCurrency
+        savedDraft = draft
     }
 
     private func useUsualCategory() {
