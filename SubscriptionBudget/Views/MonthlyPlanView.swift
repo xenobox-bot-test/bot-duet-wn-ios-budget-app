@@ -120,6 +120,20 @@ struct MonthlyPlanView: View {
         if layout == .list, let longCycles, !longCycles.payments.isEmpty {
             LongCyclePaymentsSection(upcoming: longCycles, open: openSubscription)
         }
+        if layout == .list, let yearAhead, !yearAhead.totals.isEmpty {
+            Section {
+                NavigationLink("다음 12달 구독료 보기") {
+                    YearAheadView(month: $month, ahead: yearAhead)
+                }
+            }
+        }
+    }
+
+    private var yearAhead: YearAhead? {
+        guard
+            let planned = try? subscriptions.filter(\.hasPayments).map({ try $0.planned(in: calendar) })
+        else { return nil }
+        return try? YearAhead(subscriptions: planned, after: today, calendar: calendar)
     }
 
     private var longCycles: LongCyclePayments? {

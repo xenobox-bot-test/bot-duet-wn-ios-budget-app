@@ -162,6 +162,12 @@ final class ScreenAuditTests: XCTestCase {
 
         app.tabBars.buttons["월별"].tap()
         try check("payments", titled: "월별 고정 지출")
+        let yearAhead = app.buttons["다음 12달 구독료 보기"]
+        bringIntoView(yearAhead)
+        yearAhead.tap()
+        try check("year ahead", titled: "앞으로 낼 구독료")
+        app.navigationBars["앞으로 낼 구독료"].buttons.firstMatch.tap()
+        bringIntoView(app.buttons["캘린더"])
         app.buttons["캘린더"].tap()
         findBrokenDays()
         try check("calendar", titled: "월별 고정 지출")
