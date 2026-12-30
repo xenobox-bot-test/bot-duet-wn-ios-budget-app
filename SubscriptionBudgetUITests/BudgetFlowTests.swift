@@ -401,6 +401,11 @@ final class BudgetFlowTests: XCTestCase {
         capture("expenses by amount")
 
         menu.tap()
+        app.buttons["내용별 합계"].tap()
+        XCTAssertTrue(text(containing: "점심 5건").appears(within: 10))
+        capture("expenses by title")
+
+        menu.tap()
         app.buttons["날짜별 합계"].tap()
         let today = Date.now.formatted(
             .dateTime.month().day().weekday(.wide).locale(Locale(identifier: "ko_KR"))

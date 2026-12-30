@@ -109,6 +109,7 @@ extension ExpenseOrder {
         switch self {
         case .newest: "최근 순"
         case .daily: "날짜별 합계"
+        case .titles: "내용별 합계"
         case .largest: "금액 큰 순"
         }
     }
