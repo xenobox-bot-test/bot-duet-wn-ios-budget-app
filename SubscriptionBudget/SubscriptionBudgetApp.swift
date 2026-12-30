@@ -26,6 +26,7 @@ struct SubscriptionBudgetApp: App {
             case .success(let container):
                 RootView()
                     .modifier(PaymentReminderSync())
+                    .modifier(WidgetSync())
                     .modifier(AppLockGate(lock: lock))
                     .modifier(ChosenAppearance())
                     .environment(\.reminderCenter, reminderCenter)
