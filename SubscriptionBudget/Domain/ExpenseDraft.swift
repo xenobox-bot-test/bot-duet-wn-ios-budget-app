@@ -16,6 +16,7 @@ struct ValidExpense: Equatable, Sendable {
 
 struct ExpenseDraft: Equatable {
     var title = ""
+    var instalments = 1
     var amountText = ""
     var currency = Currency.krw
     var spentAt: Date
@@ -62,6 +63,7 @@ struct ExpenseDraft: Equatable {
         var copy = self
         copy.spentAt = day
         copy.receipt = nil
+        copy.instalments = 1
         return copy
     }
 

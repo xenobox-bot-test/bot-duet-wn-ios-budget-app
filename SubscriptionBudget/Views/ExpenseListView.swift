@@ -17,12 +17,15 @@ struct ExpenseListView: View {
     @State private var moved: MovedExpenses?
     @State private var selection: Set<UUID>?
     @State private var isChoosingDays = false
+    @State private var showsLater = false
 
     var body: some View {
         NavigationStack {
             List {
                 if filter.isNarrowing {
                     foundTotal(visibleExpenses)
+                } else {
+                    laterToggle(laterExpenses)
                 }
                 ForEach(groups) { group in
                     Section {
@@ -35,7 +38,7 @@ struct ExpenseListView: View {
             .overlay {
                 if expenses.isEmpty {
                     ContentUnavailableView("기록한 지출이 없어요", systemImage: "creditcard")
-                } else if visibleExpenses.isEmpty {
+                } else if visibleExpenses.isEmpty, laterExpenses.isEmpty {
                     ContentUnavailableView {
                         Label("조건에 맞는 지출이 없어요", systemImage: "magnifyingglass")
                     } actions: {
@@ -236,7 +239,36 @@ struct ExpenseListView: View {
     }
 
     private var visibleExpenses: [Expense] {
-        filter.expenses(in: expenses, today: .now, calendar: calendar)
+        filter.isNarrowing || showsLater
+            ? filter.expenses(in: expenses, today: .now, calendar: calendar)
+            : UpcomingExpenses(expenses, today: .now, calendar: calendar).untilThisMonth
+    }
+
+    private var laterExpenses: [Expense] {
+        filter.isNarrowing ? [] : UpcomingExpenses(expenses, today: .now, calendar: calendar).later
+    }
+
+    @ViewBuilder
+    private func laterToggle(_ later: [Expense]) -> some View {
+        if !later.isEmpty {
+            Section {
+                Button {
+                    showsLater.toggle()
+                } label: {
+                    AdaptiveRow {
+                        Label(
+                            "다음 달부터 나갈 지출 \(later.count)건",
+                            systemImage: showsLater ? "chevron.down" : "chevron.right"
+                        )
+                    } trailing: {
+                        Text(total(later))
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(showsLater ? "펼침" : "접힘")
+            }
+        }
     }
 
     private func exportFile(of expenses: [Expense], named name: String) -> CSVFile? {

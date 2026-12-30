@@ -288,6 +288,29 @@ final class BudgetFlowTests: XCTestCase {
         app.navigationBars.buttons["취소"].tap()
         XCTAssertTrue(text(containing: "₩7,700").appears(within: 10))
         XCTAssertTrue(text(containing: "Coffee, 식비, \(yesterday)").exists)
+
+        app.navigationBars.buttons["추가"].tap()
+        enter("Laptop", into: "내용")
+        enter("100000", into: "금액")
+        let instalments = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "할부")).firstMatch
+        for _ in 0..<4 where !app.canTap(instalments) {
+            app.swipeUp()
+        }
+        instalments.tap()
+        let threeMonths = app.buttons["3개월"]
+        XCTAssertTrue(threeMonths.appears(within: 10), app.debugDescription)
+        threeMonths.tap()
+        XCTAssertTrue(
+            text(containing: "첫 달에 ₩33,334, 다음 달부터 ₩33,333씩 적어요").appears(within: 10),
+            app.debugDescription
+        )
+        capture("instalments")
+        app.navigationBars.buttons["저장"].tap()
+        XCTAssertTrue(text(containing: "Laptop 1/3").appears(within: 10), app.debugDescription)
+        XCTAssertFalse(text(containing: "Laptop 2/3").exists)
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "다음 달부터 나갈 지출 2건")).firstMatch.tap()
+        XCTAssertTrue(text(containing: "Laptop 3/3").appears(within: 10), app.debugDescription)
+        capture("later instalments")
     }
 
     func testFrequentExpenseIsRecordedAgainInTwoTaps() {
