@@ -7,6 +7,7 @@ struct SubscriptionFormView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Environment(\.reminderCenter) private var reminderCenter
+    @AppStorage(WonRates.key) private var rates = WonRates()
     @State private var draft: SubscriptionDraft
     @State private var savedDraft: SubscriptionDraft
     @State private var rewritesHistory = false
@@ -67,7 +68,7 @@ struct SubscriptionFormView: View {
                     Text("결제")
                 } footer: {
                     if let yearlyCost {
-                        Text("1년 비용: \(yearlyCost.formatted(locale: locale))")
+                        Text("1년 비용: \(yearlyCost.formatted(locale: locale))\(wonText(for: yearlyCost))")
                             .foregroundStyle(Color.supporting)
                     } else if draft.lastDay != nil {
                         Text("마지막 이용일까지의 결제만 세요.")
@@ -161,6 +162,10 @@ struct SubscriptionFormView: View {
             money.minorUnits > 0
         else { return nil }
         return try? RecurringCharge(money: money, cycle: draft.billingCycle).yearlyCost()
+    }
+
+    private func wonText(for money: Money) -> String {
+        rates.won(for: money).map { ", 약 \($0.formatted(locale: locale))" } ?? ""
     }
 
     private func loadPaidSoFar() {

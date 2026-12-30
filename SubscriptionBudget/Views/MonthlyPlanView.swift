@@ -81,6 +81,7 @@ struct MonthlyPlanView: View {
                     Text(Money.zero(.krw).formatted(locale: locale))
                 }
                 ForEach(totals, id: \.currency) { Text($0.formatted(locale: locale)) }
+                WonTotalLink(totals: totals)
                 if !plan.payments.isEmpty {
                     remaining(in: plan)
                 }
