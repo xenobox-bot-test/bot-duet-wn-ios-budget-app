@@ -12,6 +12,13 @@ struct ExpenseStore {
         return expense
     }
 
+    func add(_ values: [ValidExpense], calendar: Calendar = .current) throws {
+        for value in values {
+            _ = inserted(value, calendar: calendar)
+        }
+        try context.saveOrRollback()
+    }
+
     func usualCategory(for title: String) throws -> SpendingCategory? {
         try latest(titled: title)?.category
     }

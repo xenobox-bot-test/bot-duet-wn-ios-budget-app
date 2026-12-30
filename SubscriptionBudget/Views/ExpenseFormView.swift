@@ -89,6 +89,9 @@ struct ExpenseFormView: View {
                     .pickerStyle(.segmented)
                 }
                 DatePicker("날짜", selection: $draft.spentAt, displayedComponents: .date)
+                if expense == nil {
+                    InstalmentRows(count: $draft.instalments, amount: amount)
+                }
                 TextField("메모", text: $draft.note, axis: .vertical)
                 NoteLinkRows(note: draft.note)
                 TagRows(note: $draft.note, recent: recentTags)
@@ -100,7 +103,7 @@ struct ExpenseFormView: View {
                     makeFile: {
                         ReceiptFile(title: draft.title, spentAt: draft.spentAt, photo: $0, calendar: calendar)
                     },
-                    amount: AmountParser.parse(draft.amountText, currency: draft.currency, locale: locale)
+                    amount: amount
                 ) {
                     draft.fillAmount($0, locale: locale)
                 }
@@ -223,11 +226,12 @@ struct ExpenseFormView: View {
         frequentExpenses = (try? ExpenseStore(context: modelContext).frequentExpenses(calendar: calendar)) ?? []
     }
 
+    private var amount: Money? {
+        AmountParser.parse(draft.amountText, currency: draft.currency, locale: locale)
+    }
+
     private func updateForecast() {
-        guard
-            let money = AmountParser.parse(draft.amountText, currency: draft.currency, locale: locale),
-            money.minorUnits > 0
-        else {
+        guard let money = amount?.split(into: draft.instalments).first, money.minorUnits > 0 else {
             forecasts = [:]
             return
         }
@@ -244,9 +248,13 @@ struct ExpenseFormView: View {
     }
 
     private func findsSameExpense() -> Bool {
-        guard expense == nil, let values = try? draft.validated(locale: locale) else { return false }
+        guard expense == nil, let values = firstInstalment else { return false }
         let store = ExpenseStore(context: modelContext)
         return (try? store.isRecorded(values, calendar: calendar)) ?? false
+    }
+
+    private var firstInstalment: ValidExpense? {
+        try? draft.validatedInstalments(calendar: calendar, locale: locale).first
     }
 
     private var scopes: [BudgetScope] {
@@ -284,12 +292,14 @@ struct ExpenseFormView: View {
 
     private func save() -> Bool {
         do {
-            let values = try draft.validated(locale: locale)
             let store = ExpenseStore(context: modelContext)
             if let expense {
-                try store.update(expense, with: values, calendar: calendar)
+                try store.update(expense, with: draft.validated(locale: locale), calendar: calendar)
             } else {
-                try store.add(values, calendar: calendar)
+                try store.add(
+                    draft.validatedInstalments(calendar: calendar, locale: locale),
+                    calendar: calendar
+                )
             }
             errorMessage = nil
             return true
