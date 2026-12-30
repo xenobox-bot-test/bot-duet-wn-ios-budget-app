@@ -92,7 +92,13 @@ struct ExpenseFormView: View {
                 TagHint(note: draft.note)
                 SplitAmountRows(text: $draft.amountText, currency: draft.currency)
                     .id(savedCount)
-                ReceiptSection(photo: $draft.receipt, isLoading: $isLoadingReceipt)
+                ReceiptSection(
+                    photo: $draft.receipt,
+                    isLoading: $isLoadingReceipt,
+                    amount: AmountParser.parse(draft.amountText, currency: draft.currency, locale: locale)
+                ) {
+                    draft.fillAmount($0, locale: locale)
+                }
                 if let errorMessage {
                     Text(errorMessage)
                         .foregroundStyle(Color.warning)

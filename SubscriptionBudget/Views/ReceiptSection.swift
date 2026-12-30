@@ -2,11 +2,15 @@ import PhotosUI
 import SwiftUI
 
 struct ReceiptSection: View {
+    @Environment(\.locale) private var locale
     @Binding var photo: Data?
     @Binding var isLoading: Bool
+    let amount: Money?
+    let useTotal: (Money) -> Void
     @State private var picked: PhotosPickerItem?
     @State private var isShown = false
     @State private var hasFailed = false
+    @State private var total: Money?
 
     var body: some View {
         Section {
@@ -21,6 +25,13 @@ struct ReceiptSection: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("영수증 사진 크게 보기")
                 .sheet(isPresented: $isShown) { ReceiptView(data: data) }
+                .task(id: data) {
+                    total = nil
+                    total = await Task.detached { ReceiptReader.total(in: data) }.value
+                }
+                if let total {
+                    totalRow(total)
+                }
                 Button("사진 지우기", systemImage: "trash", role: .destructive) {
                     photo = nil
                 }
@@ -41,6 +52,22 @@ struct ReceiptSection: View {
         } footer: {
             Text("사진은 CSV 파일에 들어가지 않아요.")
                 .foregroundStyle(Color.supporting)
+        }
+    }
+
+    @ViewBuilder
+    private func totalRow(_ total: Money) -> some View {
+        let text = total.formatted(locale: locale)
+        if total == amount {
+            Label("영수증 금액 \(text)과 같아요", systemImage: "checkmark.circle")
+                .foregroundStyle(Color.supporting)
+        } else {
+            Button {
+                useTotal(total)
+            } label: {
+                Label("영수증에서 읽은 \(text) 넣기", systemImage: "text.viewfinder")
+            }
+            .accessibilityHint("금액 칸을 채워요. 저장하기 전에 확인해 주세요")
         }
     }
 

@@ -50,8 +50,12 @@ struct ExpenseDraft: Equatable {
     }
 
     mutating func fillAmount(from last: ValidExpense, locale: Locale = .current) {
-        amountText = AmountParser.editableText(for: last.money, locale: locale)
-        currency = last.money.currency
+        fillAmount(last.money, locale: locale)
+    }
+
+    mutating func fillAmount(_ money: Money, locale: Locale = .current) {
+        amountText = AmountParser.editableText(for: money, locale: locale)
+        currency = money.currency
     }
 
     func repeated(on day: Date) -> ExpenseDraft {
