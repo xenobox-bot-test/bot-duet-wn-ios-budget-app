@@ -20,7 +20,7 @@ struct WonRatesView: View {
                     }
                 }
             } footer: {
-                Text("환율은 저절로 바뀌지 않아요. 적은 환율로 요약의 외화를 원화로 바꿔 더해요.")
+                Text("환율은 저절로 바뀌지 않아요. 적은 환율로 외화를 원화로 바꿔 보여 줘요.")
                     .foregroundStyle(Color.supporting)
                     .fixedSize(horizontal: false, vertical: true)
             }

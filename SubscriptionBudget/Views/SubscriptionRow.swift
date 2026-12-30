@@ -3,6 +3,7 @@ import SwiftUI
 struct SubscriptionRow: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
+    @AppStorage(WonRates.key) private var rates = WonRates()
     let subscription: RecurringSubscription
     let renewalDate: Date
     let today: Date
@@ -14,11 +15,16 @@ struct SubscriptionRow: View {
             category: subscription.category,
             date: renewalDate,
             distance: distance,
-            amount: (try? subscription.charge().money.formatted(locale: locale)) ?? "금액 확인 필요",
+            amount: money?.formatted(locale: locale) ?? "금액 확인 필요",
+            won: money.flatMap(rates.won)?.formatted(locale: locale),
             status: subscription.isActive ? cycle + firstPayment + yearlyCost : ending ?? "중지됨" + saved,
             note: subscription.note
         )
         .contentShape(Rectangle())
+    }
+
+    private var money: Money? {
+        try? subscription.charge().money
     }
 
     private var distance: DayDistance? {
@@ -66,6 +72,7 @@ struct SubscriptionRowContent: View {
     let date: Date
     var distance: DayDistance?
     let amount: String
+    var won: String?
     let status: String
     var note = ""
 
@@ -87,6 +94,11 @@ struct SubscriptionRowContent: View {
         } trailing: {
             VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing) {
                 Text(amount)
+                if let won {
+                    Text("약 \(won)")
+                        .font(.caption)
+                        .foregroundStyle(Color.supporting)
+                }
                 Text(status)
                     .font(.caption)
                     .foregroundStyle(Color.supporting)

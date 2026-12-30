@@ -461,6 +461,27 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "전체 예산을 ₩2,900 넘어요").appears(within: 10))
         XCTAssertTrue(app.staticTexts["자주 쓰는 지출"].exists)
         capture("expense over total budget")
+        app.navigationBars.buttons["취소"].tap()
+
+        app.tabBars.buttons["구독"].tap()
+        app.navigationBars.buttons["추가"].tap()
+        enter("Cloud", into: "이름")
+        enter("20", into: "금액")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "통화")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["USD"].appears(within: 10), app.debugDescription)
+        app.buttons["USD"].tap()
+        app.navigationBars.buttons["저장"].tap()
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "원화로 합치면 약")).firstMatch
+                .appears(within: 10),
+            app.debugDescription
+        )
+        let cloud = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Cloud")).firstMatch
+        for _ in 0..<4 where !app.canTap(cloud) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(cloud.label.contains("약 ₩20,000"), cloud.label)
+        capture("foreign subscription in won")
     }
 
     func testExpensesAreChangedTogetherAndListsAreOrdered() {
