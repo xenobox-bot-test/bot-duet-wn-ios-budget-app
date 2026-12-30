@@ -25,9 +25,7 @@ struct SubscriptionBudgetApp: App {
                 RootView()
                     .modifier(PaymentReminderSync())
                     .modifier(AppLockGate(lock: lock))
-                    #if DEBUG
-                    .preferredColorScheme(UITestSeed.colorScheme)
-                    #endif
+                    .modifier(ChosenAppearance())
                     .environment(\.reminderCenter, reminderCenter)
                     .environment(recordReminder)
                     .defaultAppStorage(.app)
