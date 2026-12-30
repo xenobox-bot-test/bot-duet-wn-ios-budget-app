@@ -175,6 +175,8 @@ final class BudgetFlowTests: XCTestCase {
 
     func testReceiptIsShownAndCanBeRemoved() {
         app.launchEnvironment["UITEST_RECEIPT"] = "1"
+        app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "3"
+        app.launchEnvironment["UITEST_SUBSCRIPTION_NOTE"] = "#가족"
         app.launch()
         app.tabBars.buttons["지출"].tap()
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "장보기")).firstMatch
@@ -193,6 +195,13 @@ final class BudgetFlowTests: XCTestCase {
         row.tap()
         let photo = app.buttons["영수증 사진 크게 보기"]
         XCTAssertTrue(app.textFields["금액"].appears(within: 10))
+        let tag = app.buttons["#가족"]
+        for _ in 0..<4 where !app.canTap(tag) {
+            app.swipeUp()
+        }
+        capture("recent tags")
+        tag.tap()
+        XCTAssertTrue(tag.disappears(within: 10), app.debugDescription)
         for _ in 0..<4 where !app.canTap(photo) {
             app.swipeUp()
         }
@@ -218,6 +227,7 @@ final class BudgetFlowTests: XCTestCase {
         app.buttons["조건 지우기"].tap()
         XCTAssertTrue(row.appears(within: 10))
         XCTAssertFalse(row.label.contains("영수증 있음"), row.label)
+        XCTAssertTrue(row.label.contains("#가족"), row.label)
     }
 
     func testInvalidExpenseIsNotSavedAndValidOnesFollowEachOther() {

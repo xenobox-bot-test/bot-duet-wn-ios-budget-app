@@ -22,6 +22,38 @@ enum NoteTags {
         return tags(in: note).contains { key(of: $0) == wanted }
     }
 
+    static func recent(in notes: [String]) -> [String] {
+        var seen: Set<String> = []
+        return notes.flatMap(tags).filter { seen.insert(key(of: $0)).inserted }
+    }
+
+    static func suggestions(for note: String, from recent: [String], limit: Int = 5) -> [String] {
+        let written = Set(tags(in: note).map(key))
+        let typed = unfinishedTag(in: note, known: recent).map { key(of: $0) } ?? ""
+        return Array(
+            recent.filter { key(of: $0).hasPrefix(typed) && !written.contains(key(of: $0)) }.prefix(limit)
+        )
+    }
+
+    static func adding(_ tag: String, to note: String, known recent: [String]) -> String {
+        if let typed = unfinishedTag(in: note, known: recent), key(of: tag).hasPrefix(key(of: typed)) {
+            return "\(note.dropLast(typed.count))\(tag) "
+        }
+        let needsSpace = note.last.map { !$0.isWhitespace } ?? false
+        return "\(note)\(needsSpace ? " " : "")\(tag) "
+    }
+
+    private static func unfinishedTag(in note: String, known recent: [String]) -> String? {
+        guard
+            note.last?.isWhitespace == false,
+            let word = note.split(whereSeparator: \.isWhitespace).last,
+            word.first == "#" || word.first == "＃",
+            word.dropFirst().allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" })
+        else { return nil }
+        let typed = String(word)
+        return recent.contains { key(of: $0) == key(of: typed) } ? nil : typed
+    }
+
     private static func key(of tag: String) -> String {
         tag.folding(options: [.caseInsensitive, .widthInsensitive], locale: nil)
             .precomposedStringWithCanonicalMapping

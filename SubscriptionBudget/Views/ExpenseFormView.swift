@@ -10,6 +10,7 @@ struct ExpenseFormView: View {
     @State private var savedDraft: ExpenseDraft
     @State private var frequentExpenses: [FrequentExpense] = []
     @State private var suggestedTitles: [String] = []
+    @State private var recentTags: [String] = []
     @State private var lastExpense: ValidExpense?
     @State private var forecasts: [BudgetScope: BudgetStatus] = [:]
     @State private var isAlreadyRecorded = false
@@ -90,7 +91,7 @@ struct ExpenseFormView: View {
                 DatePicker("날짜", selection: $draft.spentAt, displayedComponents: .date)
                 TextField("메모", text: $draft.note, axis: .vertical)
                 NoteLinkRows(note: draft.note)
-                TagHint(note: draft.note)
+                TagRows(note: $draft.note, recent: recentTags)
                 SplitAmountRows(text: $draft.amountText, currency: draft.currency)
                     .id(savedCount)
                 ReceiptSection(
@@ -118,7 +119,10 @@ struct ExpenseFormView: View {
                     }
                 }
             }
-            .onAppear(perform: loadFrequentExpenses)
+            .onAppear {
+                loadFrequentExpenses()
+                loadRecentTags()
+            }
             .onChange(of: draft.title) {
                 useUsualCategory()
                 suggestTitles()
@@ -271,6 +275,11 @@ struct ExpenseFormView: View {
         savedDraft = draft
         hasChosenCategory = false
         loadFrequentExpenses()
+        loadRecentTags()
+    }
+
+    private func loadRecentTags() {
+        recentTags = (try? RecentTags(context: modelContext).fromExpenses()) ?? []
     }
 
     private func save() -> Bool {
