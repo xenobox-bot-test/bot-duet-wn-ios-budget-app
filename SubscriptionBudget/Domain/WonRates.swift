@@ -42,6 +42,10 @@ struct WonRates: RawRepresentable, Equatable, Sendable {
         amounts[currency] = money.flatMap { $0.minorUnits > 0 ? $0.minorUnits : nil }
     }
 
+    func won(for money: Money) -> Money? {
+        money.currency == .krw ? nil : total(of: [money])
+    }
+
     func total(of money: [Money]) -> Money? {
         let rates = Dictionary(uniqueKeysWithValues: amounts.map { currency, amount in
             (currency, Decimal(amount) / 100 / Decimal(Self.unit(of: currency)))

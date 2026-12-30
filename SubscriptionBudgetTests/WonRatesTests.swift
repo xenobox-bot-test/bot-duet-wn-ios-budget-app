@@ -41,4 +41,15 @@ final class WonRatesTests: XCTestCase {
             XCTAssertNil(WonRates(rawValue: raw), raw)
         }
     }
+
+    func testOnlyForeignMoneyIsShownInWon() {
+        var rates = WonRates()
+        rates.set("1400", for: .usd, locale: korean)
+        XCTAssertEqual(
+            rates.won(for: Money(minorUnits: 1_250, currency: .usd)),
+            Money(minorUnits: 17_500, currency: .krw)
+        )
+        XCTAssertNil(rates.won(for: Money(minorUnits: 1_250, currency: .eur)))
+        XCTAssertNil(rates.won(for: Money(minorUnits: 1_250, currency: .krw)))
+    }
 }

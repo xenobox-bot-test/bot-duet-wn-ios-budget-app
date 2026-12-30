@@ -20,6 +20,7 @@ struct SettingsView: View {
             Section {
                 NavigationLink("요약에 보일 항목") { SummaryRowsView() }
                 AppearancePicker()
+                SpendingCurrencyPicker()
             }
             RecordReminderSection()
             SummaryReminderSection()
