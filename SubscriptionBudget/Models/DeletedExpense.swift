@@ -9,6 +9,7 @@ struct DeletedExpense: Equatable, Sendable {
     let categoryCode: String
     let note: String
     let timeZoneIdentifier: String?
+    let receipt: Data?
 
     init(_ expense: Expense) {
         id = expense.id
@@ -19,6 +20,7 @@ struct DeletedExpense: Equatable, Sendable {
         categoryCode = expense.categoryCode
         note = expense.note
         timeZoneIdentifier = expense.timeZoneIdentifier
+        receipt = expense.receipt
     }
 
     func expense() -> Expense {
@@ -32,6 +34,7 @@ struct DeletedExpense: Equatable, Sendable {
         expense.currencyCode = currencyCode
         expense.categoryCode = categoryCode
         expense.timeZoneIdentifier = timeZoneIdentifier
+        expense.receipt = receipt
         return expense
     }
 }

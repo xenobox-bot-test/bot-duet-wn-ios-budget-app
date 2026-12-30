@@ -16,6 +16,9 @@ enum UITestSeed {
         if let months = environment["UITEST_SUBSCRIPTION_MONTHS_AGO"].flatMap(Int.init) {
             context.insert(subscription("Music", won: 10_900, startedMonthsAgo: months))
         }
+        if environment["UITEST_RECEIPT"] != nil {
+            context.insert(expenseWithReceipt())
+        }
         if environment["UITEST_SAMPLE_RECORDS"] != nil {
             insertSampleRecords(into: context)
         }
@@ -82,6 +85,25 @@ enum UITestSeed {
                 CategoryBudget(category: category, limit: Money(minorUnits: amount, currency: .krw))
             )
         }
+    }
+
+    private static func expenseWithReceipt() -> Expense {
+        let expense = Expense(
+            title: "장보기",
+            money: Money(minorUnits: 32_000, currency: .krw),
+            spentAt: .now,
+            category: .food
+        )
+        let size = CGSize(width: 600, height: 1_800)
+        expense.receipt = UIGraphicsImageRenderer(size: size).jpegData(withCompressionQuality: 0.6) { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(ofSize: 60), .foregroundColor: UIColor.black
+            ]
+            ("합계 32,000원" as NSString).draw(at: CGPoint(x: 60, y: 1_600), withAttributes: attributes)
+        }
+        return expense
     }
 
     private static func subscription(

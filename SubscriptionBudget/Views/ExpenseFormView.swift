@@ -16,6 +16,7 @@ struct ExpenseFormView: View {
     @State private var hasChosenCategory: Bool
     @State private var savedTitle: String?
     @State private var savedCount = 0
+    @State private var isLoadingReceipt = false
     @State private var errorMessage: String?
 
     private static let recentDays = ["오늘", "어제", "그저께"]
@@ -91,6 +92,7 @@ struct ExpenseFormView: View {
                 TagHint(note: draft.note)
                 SplitAmountRows(text: $draft.amountText, currency: draft.currency)
                     .id(savedCount)
+                ReceiptSection(photo: $draft.receipt, isLoading: $isLoadingReceipt)
                 if let errorMessage {
                     Text(errorMessage)
                         .foregroundStyle(Color.warning)
@@ -98,6 +100,7 @@ struct ExpenseFormView: View {
                 if expense == nil {
                     Section {
                         Button("저장하고 하나 더 적기", action: saveAndContinue)
+                            .disabled(isLoadingReceipt)
                         if let savedTitle {
                             Label("'\(savedTitle)' 지출을 저장했어요", systemImage: "checkmark.circle")
                                 .foregroundStyle(Color.supporting)
@@ -125,6 +128,7 @@ struct ExpenseFormView: View {
                     Button("저장") {
                         if save() { dismiss() }
                     }
+                    .disabled(isLoadingReceipt)
                 }
             }
         }

@@ -13,7 +13,8 @@ struct ExpenseRow: View {
             date: expense.spentDate(in: calendar),
             showsYear: showsYear,
             amount: (try? expense.money().formatted(locale: locale)) ?? "금액 확인 필요",
-            note: expense.note
+            note: expense.note,
+            hasReceipt: expense.receipt != nil
         )
         .contentShape(Rectangle())
     }
@@ -27,6 +28,7 @@ struct ExpenseRowContent: View {
     var showsYear = false
     let amount: String
     var note = ""
+    var hasReceipt = false
 
     var body: some View {
         AdaptiveRow {
@@ -36,6 +38,10 @@ struct ExpenseRowContent: View {
                 HStack {
                     Text(category.displayName)
                     Text(date, format: dateStyle)
+                    if hasReceipt {
+                        Image(systemName: "paperclip")
+                            .accessibilityLabel("영수증 있음")
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(Color.supporting)
