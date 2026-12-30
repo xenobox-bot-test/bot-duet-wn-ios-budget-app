@@ -21,6 +21,8 @@ extension XCUIElement {
 extension XCUIApplication {
     func canTap(_ element: XCUIElement) -> Bool {
         guard element.exists, element.isHittable else { return false }
+        let keyboard = keyboards.firstMatch
+        if keyboard.exists, element.frame.maxY > keyboard.frame.minY { return false }
         let bar = tabBars.firstMatch
         let tab = bar.buttons.firstMatch
         guard bar.exists, tab.exists, tab.isHittable else { return true }

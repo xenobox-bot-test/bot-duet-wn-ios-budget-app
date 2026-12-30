@@ -11,6 +11,7 @@ final class Expense {
     var categoryCode: String = "other"
     var note: String = ""
     var timeZoneIdentifier: String?
+    @Attribute(.externalStorage) var receipt: Data?
 
     init(
         id: UUID = UUID(),

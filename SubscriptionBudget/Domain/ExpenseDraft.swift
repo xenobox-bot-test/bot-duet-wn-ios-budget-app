@@ -11,6 +11,7 @@ struct ValidExpense: Equatable, Sendable {
     let spentAt: Date
     let category: SpendingCategory
     let note: String
+    var receipt: Data?
 }
 
 struct ExpenseDraft: Equatable {
@@ -20,6 +21,7 @@ struct ExpenseDraft: Equatable {
     var spentAt: Date
     var category = SpendingCategory.other
     var note = ""
+    var receipt: Data?
 
     init(today: Date) {
         spentAt = today
@@ -33,10 +35,11 @@ struct ExpenseDraft: Equatable {
         spentAt = expense.spentDate(in: calendar)
         category = expense.category
         note = expense.note
+        receipt = expense.receipt
     }
 
     var isUntouched: Bool {
-        title.isEmpty && amountText.isEmpty && note.isEmpty
+        title.isEmpty && amountText.isEmpty && note.isEmpty && receipt == nil
     }
 
     mutating func fill(from frequent: FrequentExpense, locale: Locale = .current) {
@@ -54,6 +57,7 @@ struct ExpenseDraft: Equatable {
     func repeated(on day: Date) -> ExpenseDraft {
         var copy = self
         copy.spentAt = day
+        copy.receipt = nil
         return copy
     }
 
@@ -83,7 +87,8 @@ struct ExpenseDraft: Equatable {
             money: money,
             spentAt: spentAt,
             category: category,
-            note: note.trimmingCharacters(in: .whitespacesAndNewlines)
+            note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+            receipt: receipt
         )
     }
 }

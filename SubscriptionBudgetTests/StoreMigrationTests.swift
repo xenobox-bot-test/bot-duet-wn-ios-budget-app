@@ -337,6 +337,51 @@ final class StoreMigrationTests: XCTestCase {
         }
     }
 
+    func testTenthStoreKeepsNotesAndHasNoReceipts() throws {
+        for schema in [Schema(versionedSchema: AppSchemaV10.self), Schema(AppSchemaV10.models)] {
+            let url = directory.appending(path: "\(UUID().uuidString).store")
+            try autoreleasepool {
+                let container = try ModelContainer(
+                    for: schema,
+                    configurations: ModelConfiguration(url: url)
+                )
+                let subscription = RecurringSubscription(
+                    id: subscriptionIdentifier,
+                    name: "Cloud",
+                    money: Money(minorUnits: 9_999, currency: .krw),
+                    billingCycle: .monthly,
+                    startedAt: startedAt,
+                    nextRenewalAt: nextRenewalAt
+                )
+                subscription.note = "가족과 함께"
+                let expense = AppSchemaV8.Expense(
+                    id: expenseIdentifier, title: "점심", amountMinorUnits: 12_000, spentAt: startedAt
+                )
+                expense.note = "회사 근처"
+                container.mainContext.insert(subscription)
+                container.mainContext.insert(expense)
+                try container.mainContext.save()
+            }
+            let receipt = Data(repeating: 7, count: 300_000)
+            try autoreleasepool {
+                let container = try AppStore.open(at: url)
+                let expense = try XCTUnwrap(container.mainContext.fetch(FetchDescriptor<Expense>()).first)
+                XCTAssertEqual(expense.id, expenseIdentifier)
+                XCTAssertEqual(expense.note, "회사 근처")
+                XCTAssertNil(expense.receipt)
+                let subscription = try XCTUnwrap(
+                    container.mainContext.fetch(FetchDescriptor<RecurringSubscription>()).first
+                )
+                XCTAssertEqual(subscription.note, "가족과 함께")
+                expense.receipt = receipt
+                try container.mainContext.save()
+            }
+            let container = try AppStore.open(at: url)
+            let expense = try XCTUnwrap(container.mainContext.fetch(FetchDescriptor<Expense>()).first)
+            XCTAssertEqual(expense.receipt, receipt)
+        }
+    }
+
     func testUnreadableStoreThrowsAndIsLeftUntouched() throws {
         let contents = Data("not a database".utf8)
         try contents.write(to: storeURL)

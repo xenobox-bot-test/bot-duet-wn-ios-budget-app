@@ -207,6 +207,7 @@ final class ExpenseCRUDTests: XCTestCase {
         var draft = validDraft()
         draft.note = "gift"
         draft.category = .health
+        draft.receipt = Data("photo".utf8)
         let expense = try store.add(draft.validated(locale: locale))
         let day = expense.spentAt.addingTimeInterval(864_000)
 
@@ -218,6 +219,8 @@ final class ExpenseCRUDTests: XCTestCase {
         XCTAssertEqual(try repeated.money(), try expense.money())
         XCTAssertEqual([repeated.title, repeated.note], [expense.title, "gift"])
         XCTAssertEqual(repeated.category, .health)
+        XCTAssertEqual(expense.receipt, Data("photo".utf8))
+        XCTAssertNil(repeated.receipt)
         XCTAssertEqual(try fetch(container).count, 2)
     }
 
@@ -263,6 +266,7 @@ final class ExpenseCRUDTests: XCTestCase {
         var draft = validDraft()
         draft.note = "gift"
         draft.category = .health
+        draft.receipt = Data("photo".utf8)
         let expense = try store.add(draft.validated(locale: locale))
         expense.timeZoneIdentifier = "America/Los_Angeles"
         expense.currencyCode = "XXX"
@@ -271,6 +275,7 @@ final class ExpenseCRUDTests: XCTestCase {
 
         let deleted = try store.delete([expense])
         XCTAssertEqual(deleted, [before])
+        XCTAssertEqual(deleted.first?.receipt, Data("photo".utf8))
         XCTAssertTrue(try fetch(container).isEmpty)
 
         try store.restore(deleted)

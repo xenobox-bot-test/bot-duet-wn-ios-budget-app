@@ -114,6 +114,7 @@ struct ExpenseStore {
         expense.timeZoneIdentifier = calendar.timeZone.identifier
         expense.categoryCode = values.category.rawValue
         expense.note = values.note
+        expense.receipt = values.receipt
         try context.saveOrRollback()
     }
 
@@ -186,6 +187,7 @@ struct ExpenseStore {
             note: values.note,
             timeZone: calendar.timeZone
         )
+        expense.receipt = values.receipt
         context.insert(expense)
         return expense
     }

@@ -173,6 +173,38 @@ final class BudgetFlowTests: XCTestCase {
         return false
     }
 
+    func testReceiptIsShownAndCanBeRemoved() {
+        app.launchEnvironment["UITEST_RECEIPT"] = "1"
+        app.launch()
+        app.tabBars.buttons["지출"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "장보기")).firstMatch
+        XCTAssertTrue(row.appears(within: 10))
+        XCTAssertTrue(row.label.contains("영수증 있음"), row.label)
+        capture("expense with receipt")
+        row.tap()
+        let photo = app.buttons["영수증 사진 크게 보기"]
+        XCTAssertTrue(app.textFields["금액"].appears(within: 10))
+        for _ in 0..<4 where !app.canTap(photo) {
+            app.swipeUp()
+        }
+        photo.tap()
+        XCTAssertTrue(app.navigationBars["영수증"].appears(within: 10))
+        XCTAssertTrue(app.images["영수증 사진"].exists)
+        capture("receipt")
+        app.buttons["닫기"].tap()
+        XCTAssertTrue(app.navigationBars["영수증"].disappears(within: 10))
+        let remove = app.buttons["사진 지우기"]
+        for _ in 0..<4 where !app.canTap(remove) {
+            app.swipeUp()
+        }
+        remove.tap()
+        XCTAssertTrue(app.buttons["영수증 사진 붙이기"].appears(within: 10), app.debugDescription)
+        capture("receipt removed")
+        app.navigationBars.buttons["저장"].tap()
+        XCTAssertTrue(app.navigationBars["지출 편집"].disappears(within: 10))
+        XCTAssertFalse(row.label.contains("영수증 있음"), row.label)
+    }
+
     func testInvalidExpenseIsNotSavedAndValidOnesFollowEachOther() {
         app.launch()
         app.tabBars.buttons["지출"].tap()
@@ -213,11 +245,14 @@ final class BudgetFlowTests: XCTestCase {
             }
             XCTAssertTrue(shown(category).contains("식비"), shown(category))
             let another = app.buttons["저장하고 하나 더 적기"]
-            for _ in 0..<4 where !(another.exists && another.isHittable) {
+            for _ in 0..<4 where !app.canTap(another) {
                 app.swipeUp()
             }
             another.tap()
-            XCTAssertTrue(text(containing: "'Coffee' 지출을 저장했어요").appears(within: 10))
+            XCTAssertTrue(
+                text(containing: "'Coffee' 지출을 저장했어요").appears(within: 10),
+                app.debugDescription
+            )
             capture("saved \(amount)")
             let field = app.textFields["내용"]
             for _ in 0..<4 where !(field.exists && field.isHittable) {
