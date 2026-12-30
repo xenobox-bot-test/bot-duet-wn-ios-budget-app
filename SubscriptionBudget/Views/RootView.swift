@@ -40,6 +40,9 @@ struct RootView: View {
             NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)
         ) { _ in today = .now }
         .expenseSheet($editor)
+        .onOpenURL { link in
+            QuickActions.shared.request(opened: link, whilePresenting: QuickActions.isPresenting)
+        }
         .onChange(of: QuickActions.shared.requested, initial: true) {
             switch QuickActions.shared.takeRequest() {
             case .addExpense: editor = ExpenseEditor(draft: ExpenseDraft(today: .now))

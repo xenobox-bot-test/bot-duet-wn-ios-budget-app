@@ -28,6 +28,7 @@ struct SettingsView: View {
                 Text("‘쓴 돈 확인’을 쓰면 오늘과 이번 달에 쓴 돈을 알려 줘요.")
                 Text("‘낼 구독료 확인’을 쓰면 7일 안의 결제를 알려 줘요.")
                 Text("홈 화면에서 앱 아이콘을 길게 눌러 ‘지출 추가’를 고르면 입력 화면이 바로 열려요.")
+                Text("위젯을 놓으면 이번 달 합계를 보고 바로 지출을 적을 수 있어요.")
             } header: {
                 Text("빠른 기록")
                     .foregroundStyle(Color.supporting)

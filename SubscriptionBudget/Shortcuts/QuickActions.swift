@@ -40,6 +40,17 @@ final class QuickActions {
         return request(action, whilePresenting: isPresenting)
     }
 
+    @discardableResult
+    func request(opened link: URL, whilePresenting isPresenting: Bool = false) -> Bool {
+        request(link == WidgetLink.addExpense ? .addExpense : nil, whilePresenting: isPresenting)
+    }
+
+    static var isPresenting: Bool {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .contains(where: \.isPresenting)
+    }
+
     private func request(_ action: Action?, whilePresenting isPresenting: Bool) -> Bool {
         guard !isPresenting, let action else { return false }
         requested = action
@@ -95,11 +106,9 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        let isPresenting = UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .contains(where: \.isPresenting)
         QuickActions.shared.request(
-            openedNotification: response.notification.request.identifier, whilePresenting: isPresenting
+            openedNotification: response.notification.request.identifier,
+            whilePresenting: QuickActions.isPresenting
         )
         completionHandler()
     }

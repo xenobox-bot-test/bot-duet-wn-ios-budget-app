@@ -57,6 +57,17 @@ final class QuickActionsTests: XCTestCase {
         XCTAssertEqual(actions.takeRequest(), .lastMonthSummary)
     }
 
+    func testTheWidgetLinkOpensAnExpenseForm() throws {
+        let actions = QuickActions()
+        let link = try XCTUnwrap(WidgetLink.addExpense)
+        XCTAssertFalse(actions.request(opened: link, whilePresenting: true))
+        XCTAssertNil(actions.requested)
+        XCTAssertFalse(actions.request(opened: link.appending(path: "other")))
+        XCTAssertNil(actions.requested)
+        XCTAssertTrue(actions.request(opened: link))
+        XCTAssertEqual(actions.takeRequest(), .addExpense)
+    }
+
     func testUnknownItemIsIgnored() {
         let actions = QuickActions()
         XCTAssertFalse(actions.request(UIApplicationShortcutItem(type: "old", localizedTitle: "예전 동작")))
