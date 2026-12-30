@@ -110,6 +110,7 @@ struct SubscriptionFormView: View {
                 }
                 Section {
                     TextField("메모", text: $draft.note, axis: .vertical)
+                    NoteLinkRows(note: draft.note)
                     TagHint(note: draft.note)
                     SplitAmountRows(text: $draft.amountText, currency: draft.currency)
                 }

@@ -868,11 +868,19 @@ final class BudgetFlowTests: XCTestCase {
 
     func testReminderNeedsPermission() {
         app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "3"
+        app.launchEnvironment["UITEST_SUBSCRIPTION_NOTE"] = "해지는 netflix.com/cancel에서"
         app.launch()
         editSubscription {
             chooseReminder("3일 전")
             XCTAssertTrue(text(containing: "알림이 꺼져 있어요").appears(within: 10))
             XCTAssertTrue(reminderPicker(showing: "끄기").appears(within: 10))
+            let link = text(containing: "netflix.com 열기")
+            for _ in 0..<4 where !app.canTap(link) {
+                app.swipeUp()
+            }
+            XCTAssertTrue(link.exists, app.debugDescription)
+            XCTAssertTrue(link.label.contains("/cancel"), link.label)
+            capture("link in a note")
         }
 
         app.terminate()
