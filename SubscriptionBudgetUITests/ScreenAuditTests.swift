@@ -367,7 +367,7 @@ final class ScreenAuditTests: XCTestCase {
         for _ in 0..<3 {
             let cut = try cutTexts()
             var unnamed: [String] = []
-            try app.performAccessibilityAudit(for: types) { issue in
+            try performAudit(of: screen, for: types) { issue in
                 if issue.auditType == .textClipped, issue.element?.elementType == .searchField { return true }
                 if let element = issue.element {
                     self.findings.append("\(screen): \(issue.compactDescription) '\(element.label)' \(element.frame)")
@@ -397,6 +397,23 @@ final class ScreenAuditTests: XCTestCase {
             before = returned
         }
         findings.append("\(screen): moved during every audit")
+    }
+
+    private func performAudit(
+        of screen: String,
+        for types: XCUIAccessibilityAuditType,
+        handling issue: @escaping (XCUIAccessibilityAuditIssue) throws -> Bool
+    ) throws {
+        do {
+            try app.performAccessibilityAudit(for: types, issue)
+        } catch let error as NSError where Self.isTimeout(error) {
+            print("\(screen) audit timed out, trying once more: \(error)")
+            try app.performAccessibilityAudit(for: types, issue)
+        }
+    }
+
+    private static func isTimeout(_ error: NSError) -> Bool {
+        error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56
     }
 
     private func bringBack(_ texts: [VisibleText]) throws {
