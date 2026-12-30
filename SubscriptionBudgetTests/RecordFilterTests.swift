@@ -19,6 +19,7 @@ final class RecordFilterTests: XCTestCase {
         XCTAssertTrue(RecordFilter(category: .food).isNarrowing)
         XCTAssertTrue(RecordFilter(activity: .paused).isNarrowing)
         XCTAssertTrue(RecordFilter(period: .thisMonth).isNarrowing)
+        XCTAssertTrue(RecordFilter(hasReceipt: true).isNarrowing)
     }
 
     func testChosenDaysIncludeBothEndsAndReplaceThePeriod() throws {
@@ -141,6 +142,20 @@ final class RecordFilterTests: XCTestCase {
         XCTAssertTrue(matches(RecordFilter(query: "점", category: .food, period: .lastMonth)))
         XCTAssertFalse(matches(RecordFilter(query: "점", category: .food, period: .thisMonth)))
         XCTAssertFalse(matches(RecordFilter(query: "점", category: .health, period: .lastMonth)))
+    }
+
+    func testOnlyExpensesWithAReceiptAreFound() {
+        let kept = expense("장보기", category: .food)
+        kept.receipt = Data([1])
+        let other = expense("약값", category: .health)
+        other.receipt = Data([2])
+        let expenses = [kept, other, expense("점심", category: .food)]
+        XCTAssertEqual(RecordFilter(hasReceipt: true).expenses(in: expenses).map(\.title), ["장보기", "약값"])
+        XCTAssertEqual(
+            RecordFilter(category: .food, hasReceipt: true).expenses(in: expenses).map(\.title),
+            ["장보기"]
+        )
+        XCTAssertEqual(RecordFilter().expenses(in: expenses).count, 3)
     }
 
     func testSubscriptionsAreFoundByNote() {

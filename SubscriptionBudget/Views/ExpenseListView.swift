@@ -138,6 +138,7 @@ struct ExpenseListView: View {
         FilterMenu(
             filter: $filter,
             showsPeriod: true,
+            showsReceipt: true,
             tags: NoteTags.distinct(in: expenses.map(\.note)),
             chooseDays: { isChoosingDays = true }
         ) {

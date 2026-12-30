@@ -21,10 +21,11 @@ struct RecordFilter: Equatable, Sendable {
     var period = RecordPeriod.all
     var tag: String?
     var days: DayRange?
+    var hasReceipt = false
 
     var isNarrowing: Bool {
         !terms.isEmpty || category != nil || activity != .all || period != .all || tag != nil
-            || days != nil
+            || days != nil || hasReceipt
     }
 
     func matches(expense: Expense, today: Date = .now, calendar: Calendar = .current) -> Bool {
@@ -48,6 +49,7 @@ struct RecordFilter: Equatable, Sendable {
                 && includes(expense.category)
                 && includes(tagsOf: expense.note)
                 && Self.contains(terms, in: [expense.title, expense.note], money: try? expense.money())
+                && (!hasReceipt || expense.receipt != nil)
         }
     }
 

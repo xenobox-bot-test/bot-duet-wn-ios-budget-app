@@ -181,6 +181,10 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(row.appears(within: 10))
         XCTAssertTrue(row.label.contains("영수증 있음"), row.label)
         capture("expense with receipt")
+        app.navigationBars.buttons["필터"].tap()
+        app.buttons["영수증 있는 것만"].tap()
+        XCTAssertTrue(text(containing: "찾은 지출 1건").appears(within: 10), app.debugDescription)
+        capture("only expenses with receipts")
         row.tap()
         let photo = app.buttons["영수증 사진 크게 보기"]
         XCTAssertTrue(app.textFields["금액"].appears(within: 10))
@@ -202,6 +206,9 @@ final class BudgetFlowTests: XCTestCase {
         capture("receipt removed")
         app.navigationBars.buttons["저장"].tap()
         XCTAssertTrue(app.navigationBars["지출 편집"].disappears(within: 10))
+        XCTAssertTrue(app.staticTexts["조건에 맞는 지출이 없어요"].appears(within: 10), app.debugDescription)
+        app.buttons["조건 지우기"].tap()
+        XCTAssertTrue(row.appears(within: 10))
         XCTAssertFalse(row.label.contains("영수증 있음"), row.label)
     }
 

@@ -4,6 +4,7 @@ struct FilterMenu<Ordering: View>: View {
     @Binding var filter: RecordFilter
     var showsActivity = false
     var showsPeriod = false
+    var showsReceipt = false
     var tags: [String] = []
     var chooseDays: (() -> Void)?
     @ViewBuilder let ordering: Ordering
@@ -24,6 +25,9 @@ struct FilterMenu<Ordering: View>: View {
             }
             if let chooseDays {
                 Button("날짜로 찾기", systemImage: "calendar", action: chooseDays)
+            }
+            if showsReceipt {
+                Toggle("영수증 있는 것만", systemImage: "paperclip", isOn: $filter.hasReceipt)
             }
             Picker("분류", selection: $filter.category) {
                 Text("모든 분류").tag(SpendingCategory?.none)
@@ -55,6 +59,6 @@ struct FilterMenu<Ordering: View>: View {
 
     private var isFiltering: Bool {
         filter.category != nil || filter.activity != .all || filter.period != .all
-            || filter.tag != nil || filter.days != nil
+            || filter.tag != nil || filter.days != nil || filter.hasReceipt
     }
 }
