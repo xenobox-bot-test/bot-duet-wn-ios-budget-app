@@ -15,6 +15,7 @@ struct SubscriptionFormView: View {
     @State private var sameNameWarning: String?
     @State private var errorMessage: String?
     @State private var paid: PaidSoFar?
+    @State private var recentTags: [String] = []
 
     private let subscription: RecurringSubscription?
 
@@ -111,7 +112,7 @@ struct SubscriptionFormView: View {
                 Section {
                     TextField("메모", text: $draft.note, axis: .vertical)
                     NoteLinkRows(note: draft.note)
-                    TagHint(note: draft.note)
+                    TagRows(note: $draft.note, recent: recentTags)
                     SplitAmountRows(text: $draft.amountText, currency: draft.currency)
                 }
                 if subscription != nil {
@@ -135,7 +136,10 @@ struct SubscriptionFormView: View {
                 if previous == nil, reminder != nil { requestReminderPermission() }
             }
             .task { await checkReminderPermission() }
-            .onAppear(perform: loadPaidSoFar)
+            .onAppear {
+                loadPaidSoFar()
+                recentTags = (try? RecentTags(context: modelContext).fromSubscriptions()) ?? []
+            }
             .navigationTitle(subscription == nil ? "구독 추가" : "구독 편집")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
