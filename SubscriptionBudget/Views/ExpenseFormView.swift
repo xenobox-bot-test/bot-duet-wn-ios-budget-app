@@ -95,6 +95,9 @@ struct ExpenseFormView: View {
                 ReceiptSection(
                     photo: $draft.receipt,
                     isLoading: $isLoadingReceipt,
+                    makeFile: {
+                        ReceiptFile(title: draft.title, spentAt: draft.spentAt, photo: $0, calendar: calendar)
+                    },
                     amount: AmountParser.parse(draft.amountText, currency: draft.currency, locale: locale)
                 ) {
                     draft.fillAmount($0, locale: locale)
