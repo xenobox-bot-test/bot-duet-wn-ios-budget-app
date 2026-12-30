@@ -28,7 +28,9 @@ struct AddExpenseIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let values = try record(in: AppStore.shared.get().mainContext)
+        let context = try AppStore.shared.get().mainContext
+        let values = try record(in: context)
+        try? WidgetSnapshot.publish(from: context)
         return .result(dialog: "\(values.title) \(values.money.formatted()) 기록했어요")
     }
 
