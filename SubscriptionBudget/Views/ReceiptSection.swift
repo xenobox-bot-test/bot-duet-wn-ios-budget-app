@@ -9,7 +9,8 @@ struct ReceiptSection: View {
     let useTotal: (Money) -> Void
     @State private var picked: PhotosPickerItem?
     @State private var isShown = false
-    @State private var hasFailed = false
+    @State private var isScanning = false
+    @State private var failure: String?
     @State private var total: Money?
 
     var body: some View {
@@ -36,6 +37,20 @@ struct ReceiptSection: View {
                     photo = nil
                 }
             } else {
+                if ReceiptCamera.isAvailable {
+                    Button("영수증 찍기", systemImage: "camera") {
+                        failure = nil
+                        isScanning = true
+                    }
+                    .disabled(isLoading)
+                    .fullScreenCover(isPresented: $isScanning) {
+                        ReceiptCamera { result in
+                            isScanning = false
+                            Task { await keep(result) }
+                        }
+                        .ignoresSafeArea()
+                    }
+                }
                 PhotosPicker(selection: $picked, matching: .images) {
                     Label(isLoading ? "사진을 불러오고 있어요" : "영수증 사진 붙이기", systemImage: "photo")
                 }
@@ -44,8 +59,8 @@ struct ReceiptSection: View {
                     guard let picked else { return }
                     Task { await load(picked) }
                 }
-                if hasFailed {
-                    Text("사진을 불러오지 못했어요. 다른 사진을 골라 주세요")
+                if let failure {
+                    Text(failure)
                         .foregroundStyle(Color.warning)
                 }
             }
@@ -73,12 +88,24 @@ struct ReceiptSection: View {
 
     private func load(_ item: PhotosPickerItem) async {
         isLoading = true
-        hasFailed = false
+        failure = nil
         let original = try? await item.loadTransferable(type: Data.self)
         let shrunk = await Task.detached { original.flatMap { ReceiptPhoto.shrunk($0) } }.value
         photo = shrunk
-        hasFailed = shrunk == nil
+        failure = shrunk == nil ? "사진을 불러오지 못했어요. 다른 사진을 골라 주세요" : nil
         picked = nil
+        isLoading = false
+    }
+
+    private func keep(_ result: Result<[UIImage], Error>) async {
+        guard let pages = try? result.get() else {
+            failure = "카메라를 쓸 수 없어요. 설정에서 허용했는지 확인해 주세요"
+            return
+        }
+        guard !pages.isEmpty else { return }
+        isLoading = true
+        photo = await Task.detached { ReceiptPhoto.joined(pages) }.value
+        failure = photo == nil ? "찍은 사진을 저장하지 못했어요. 다시 찍어 주세요" : nil
         isLoading = false
     }
 }
