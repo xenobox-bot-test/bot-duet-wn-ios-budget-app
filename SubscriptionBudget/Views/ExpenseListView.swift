@@ -286,13 +286,17 @@ struct ExpenseListView: View {
             case .month(let month): Text(month, format: .dateTime.year().month())
             case .day(let day): Text(day, format: dayStyle(day))
             case .title(let title):
-                Text("\(group.expenses.first?.title ?? title) \(group.expenses.count)건")
+                Text("\(name(of: group) ?? title) \(group.expenses.count)건")
             case .currency(let code): Text("\(code) 금액 큰 순")
             }
         } trailing: {
             Text(total(group.expenses))
         }
         .foregroundStyle(Color.supporting)
+    }
+
+    private func name(of group: ExpenseGroup) -> String? {
+        group.expenses.first.map { InstalmentTitle($0.title).name }
     }
 
     private func dayStyle(_ day: Date) -> Date.FormatStyle {
