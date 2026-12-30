@@ -111,6 +111,11 @@ final class ScreenAuditTests: XCTestCase {
         pastBudgets.tap()
         try check("past budgets", titled: "지난 예산")
         app.navigationBars["지난 예산"].buttons.firstMatch.tap()
+        let suggestions = app.buttons["쓴 돈에 맞춰 한도 정하기"]
+        bringIntoView(suggestions)
+        suggestions.tap()
+        try check("limit suggestions", titled: "한도 정하기")
+        app.navigationBars.buttons["취소"].tap()
         bringIntoView(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "식비")).firstMatch)
         open("식비")
         try check("budget form", titled: "식비 예산")

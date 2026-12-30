@@ -100,6 +100,30 @@ struct BudgetStore {
         }
     }
 
+    func limitSuggestions(
+        before date: Date = .now,
+        calendar: Calendar = .current
+    ) throws -> [LimitSuggestion] {
+        try SpendingCategory.allCases.compactMap { category in
+            guard try budget(for: .category(category))?.limit() == nil else { return nil }
+            let averages = try averageSpending(for: .category(category), before: date, calendar: calendar)
+            return averages.first.map { LimitSuggestion(category: category, average: $0.money) }
+        }
+    }
+
+    func setLimits(
+        _ suggestions: [LimitSuggestion],
+        at date: Date = .now,
+        calendar: Calendar = .current
+    ) throws {
+        for suggestion in suggestions {
+            let scope = BudgetScope.category(suggestion.category)
+            let budget = try budget(for: scope) ?? inserted(CategoryBudget(scope: scope))
+            budget.setLimit(suggestion.limit, at: date, calendar: calendar, rewritingHistory: false)
+        }
+        try context.saveOrRollback()
+    }
+
     private func inserted(_ budget: CategoryBudget) -> CategoryBudget {
         context.insert(budget)
         return budget

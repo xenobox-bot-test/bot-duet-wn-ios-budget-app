@@ -5,6 +5,7 @@ struct BudgetSettingsView: View {
     @Environment(\.locale) private var locale
     @Query private var budgets: [CategoryBudget]
     @State private var editedScope: BudgetScope?
+    @State private var isSuggesting = false
 
     var body: some View {
         List {
@@ -26,12 +27,16 @@ struct BudgetSettingsView: View {
             }
             Section {
                 ForEach(SpendingCategory.allCases, id: \.self) { row(.category($0)) }
+                if SpendingCategory.allCases.contains(where: { limit(.category($0)) == nil }) {
+                    Button("쓴 돈에 맞춰 한도 정하기") { isSuggesting = true }
+                }
             } header: {
                 Text("카테고리")
                     .foregroundStyle(Color.supporting)
             }
         }
         .navigationTitle("월 예산")
+        .sheet(isPresented: $isSuggesting) { LimitSuggestionsView() }
         .sheet(item: $editedScope) { scope in
             BudgetFormView(scope: scope, limit: limit(scope), locale: locale)
         }

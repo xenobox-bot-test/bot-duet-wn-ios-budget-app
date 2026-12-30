@@ -567,6 +567,24 @@ final class BudgetFlowTests: XCTestCase {
         clinic.tap()
         XCTAssertTrue(app.navigationBars["지출 편집"].appears(within: 10))
         XCTAssertEqual(app.textFields["금액"].value as? String, "12000")
+        app.navigationBars.buttons["취소"].tap()
+
+        app.navigationBars.buttons["예산"].tap()
+        let fill = app.buttons["쓴 돈에 맞춰 한도 정하기"]
+        XCTAssertTrue(app.textFields["한 달 수입"].appears(within: 10))
+        for _ in 0..<4 where !app.canTap(fill) {
+            app.swipeUp()
+        }
+        fill.tap()
+        XCTAssertTrue(app.buttons["정하기"].appears(within: 10))
+        XCTAssertTrue(text(containing: "₩1,234,000").exists)
+        XCTAssertTrue(text(containing: "₩28,000").exists)
+        capture("limit suggestions")
+        app.buttons["정하기"].tap()
+        let other = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "기타")).firstMatch
+        XCTAssertTrue(app.buttons["정하기"].disappears(within: 10))
+        XCTAssertTrue(shown(other).contains("₩28,000"), shown(other))
+        capture("filled limits")
     }
 
     func testYearSummaryOpensAMonth() {
