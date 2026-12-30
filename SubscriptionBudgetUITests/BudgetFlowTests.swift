@@ -660,6 +660,7 @@ final class BudgetFlowTests: XCTestCase {
 
     func testYearSummaryOpensAMonth() {
         app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "24"
+        app.launchEnvironment["UITEST_SUBSCRIPTION_NOTE"] = "netflix.com/cancel"
         app.launch()
         let year = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "년 요약")).firstMatch
         for _ in 0..<4 where !app.canTap(year) {
@@ -695,6 +696,21 @@ final class BudgetFlowTests: XCTestCase {
         earlier.tap()
         XCTAssertTrue(back.appears(within: 10))
         XCTAssertTrue(app.buttons[monthTitle(of: threeMonthsAgo)].firstMatch.exists)
+
+        app.tabBars.buttons["구독"].tap()
+        app.buttons["끊으면 아낄 돈 보기"].tap()
+        let music = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Music, 1년 ₩130,800")).firstMatch
+        XCTAssertTrue(music.appears(within: 10))
+        music.tap()
+        XCTAssertTrue(text(containing: "Music: netflix.com 열기").appears(within: 10), app.debugDescription)
+        capture("cancel page")
+        app.buttons["해지한 구독 1개를 중지로 바꾸기"].tap()
+        let change = app.alerts.buttons["바꾸기"]
+        XCTAssertTrue(change.appears(within: 10))
+        change.tap()
+        XCTAssertTrue(music.disappears(within: 10))
+        app.navigationBars["아낄 돈 보기"].buttons.firstMatch.tap()
+        XCTAssertTrue(text(containing: "중지됨").appears(within: 10))
     }
 
     func testSubscriptionCanBeEditedSearchedAndDeleted() {

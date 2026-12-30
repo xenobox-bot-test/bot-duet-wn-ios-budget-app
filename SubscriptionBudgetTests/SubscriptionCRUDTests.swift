@@ -201,6 +201,20 @@ final class SubscriptionCRUDTests: XCTestCase {
         XCTAssertNil(planned.payment(inMonthOf: laterMonth, calendar: calendar))
     }
 
+    func testPausingSeveralLeavesTheOthersActive() throws {
+        let container = try AppStore.openInMemory()
+        let store = SubscriptionStore(context: container.mainContext)
+        let first = try store.add(validValues(), at: today, calendar: calendar)
+        let second = try store.add(validValues(), at: today, calendar: calendar)
+        let kept = try store.add(validValues(), at: today, calendar: calendar)
+
+        try store.pause([first, second], at: today, calendar: calendar)
+
+        XCTAssertEqual([first, second, kept].map(\.isActive), [false, false, true])
+        XCTAssertEqual([first, second, kept].map(\.pausedAt), [today, today, nil])
+        XCTAssertEqual(try fetch(container).filter(\.isActive).count, 1)
+    }
+
     func testResumingSkipsOnlyThePausedMonths() throws {
         let container = try AppStore.openInMemory()
         let store = SubscriptionStore(context: container.mainContext)
