@@ -72,6 +72,43 @@ final class InstalmentTests: XCTestCase {
         XCTAssertTrue(march.later.isEmpty)
     }
 
+    func testInstalmentPartIsReadFromTheTitle() {
+        for (title, name, part) in [
+            ("노트북 1/3", "노트북", " 1/3"),
+            (" 새 노트북 12/12 ", "새 노트북", " 12/12"),
+            ("노트북", "노트북", ""),
+            ("편의점 24/7", "편의점 24/7", ""),
+            ("피자 0/2", "피자 0/2", ""),
+            ("피자 1/1", "피자 1/1", ""),
+            ("피자 1/2/3", "피자 1/2/3", ""),
+            ("1/3", "1/3", ""),
+            ("", "", "")
+        ] {
+            let parsed = InstalmentTitle(title)
+            XCTAssertEqual(parsed.name, name, title)
+            XCTAssertEqual(parsed.part, part, title)
+        }
+    }
+
+    func testInstalmentsAreSuggestedAddedUpAndRenamedAsOneThing() throws {
+        let container = try AppStore.openInMemory()
+        let store = ExpenseStore(context: container.mainContext)
+        var draft = makeDraft(amount: "90000", on: day(2027, 1, 31))
+        draft.instalments = 3
+        let parts = try draft.validatedInstalments(calendar: calendar, locale: locale)
+        try store.add(parts, calendar: calendar)
+        XCTAssertEqual(try store.titles(like: "노트"), ["노트북"])
+        let most = try TitleSpending.most(in: parts)
+        XCTAssertEqual(most.map(\.title), ["노트북"])
+        XCTAssertEqual(most.map(\.money.minorUnits), [90_000])
+
+        let sorted = FetchDescriptor<Expense>(sortBy: [SortDescriptor(\.spentAt)])
+        let expenses = try container.mainContext.fetch(sorted)
+        XCTAssertEqual(ExpenseGroup.groups(of: expenses, by: .titles, calendar: calendar).count, 1)
+        try store.rename(expenses, to: "맥북")
+        XCTAssertEqual(expenses.map(\.title), ["맥북 1/3", "맥북 2/3", "맥북 3/3"])
+    }
+
     private func makeDraft(amount: String, on date: Date) -> ExpenseDraft {
         var draft = ExpenseDraft(today: date)
         draft.title = "노트북"

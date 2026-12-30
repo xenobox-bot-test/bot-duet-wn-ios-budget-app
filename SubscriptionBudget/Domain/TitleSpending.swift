@@ -6,7 +6,7 @@ struct TitleSpending: Equatable, Identifiable, Sendable {
         let currency: Currency
 
         init(_ values: ValidExpense) {
-            title = FrequentExpense.Key.comparable(values.title)
+            title = FrequentExpense.Key.comparable(InstalmentTitle(values.title).name)
             currency = values.money.currency
         }
 
@@ -39,7 +39,7 @@ struct TitleSpending: Equatable, Identifiable, Sendable {
                     let latest = group.max(by: { $0.spentAt < $1.spentAt }),
                     let total = try SpendingCalculator.totalsByCurrency(of: group.map(\.money)).first
                 else { return nil }
-                return TitleSpending(id: key, title: latest.title, count: group.count, money: total)
+                return TitleSpending(id: key, title: InstalmentTitle(latest.title).name, count: group.count, money: total)
             }
             .sorted {
                 let first = (Currency.allCases.firstIndex(of: $0.id.currency) ?? 0, -$0.money.minorUnits)

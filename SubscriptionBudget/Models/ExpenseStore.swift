@@ -45,7 +45,7 @@ struct ExpenseStore {
         )
         matching.fetchLimit = 200
         var seen: Set<String> = []
-        let titles = try context.fetch(matching).map(\.title).filter {
+        let titles = try context.fetch(matching).map { InstalmentTitle($0.title).name }.filter {
             seen.insert(FrequentExpense.Key.comparable($0)).inserted
         }
         return titles.contains(typed) ? [] : Array(titles.prefix(limit))
@@ -175,7 +175,7 @@ struct ExpenseStore {
         let typed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty else { throw ExpenseDraftError.emptyTitle }
         for expense in expenses {
-            expense.title = typed
+            expense.title = typed + InstalmentTitle(expense.title).part
         }
         try context.saveOrRollback()
     }

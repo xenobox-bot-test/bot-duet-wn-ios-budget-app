@@ -54,7 +54,9 @@ struct ExpenseGroup: Identifiable {
     }
 
     private static func titles(of expenses: [Expense]) -> [ExpenseGroup] {
-        Dictionary(grouping: expenses) { FrequentExpense.Key.comparable($0.title) }
+        Dictionary(grouping: expenses) {
+            FrequentExpense.Key.comparable(InstalmentTitle($0.title).name)
+        }
             .sorted { $0.key < $1.key }
             .map { title, expenses in
                 ExpenseGroup(kind: .title(title), expenses: expenses.sorted { $0.spentAt > $1.spentAt })
