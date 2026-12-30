@@ -5,6 +5,7 @@ struct ReceiptSection: View {
     @Environment(\.locale) private var locale
     @Binding var photo: Data?
     @Binding var isLoading: Bool
+    let makeFile: (Data) -> ReceiptFile
     let amount: Money?
     let useTotal: (Money) -> Void
     @State private var picked: PhotosPickerItem?
@@ -25,7 +26,7 @@ struct ReceiptSection: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("영수증 사진 크게 보기")
-                .sheet(isPresented: $isShown) { ReceiptView(data: data) }
+                .sheet(isPresented: $isShown) { ReceiptView(file: makeFile(data)) }
                 .task(id: data) {
                     total = nil
                     total = await Task.detached { ReceiptReader.total(in: data) }.value
@@ -124,12 +125,12 @@ private struct ReceiptImage: View {
 
 private struct ReceiptView: View {
     @Environment(\.dismiss) private var dismiss
-    let data: Data
+    let file: ReceiptFile
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                ReceiptImage(data: data)
+                ReceiptImage(data: file.photo)
                     .accessibilityLabel("영수증 사진")
             }
             .navigationTitle("영수증")
@@ -137,6 +138,11 @@ private struct ReceiptView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("닫기") { dismiss() }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    ShareLink(item: file, preview: SharePreview(file.name)) {
+                        Label("사진 보내기", systemImage: "square.and.arrow.up")
+                    }
                 }
             }
         }

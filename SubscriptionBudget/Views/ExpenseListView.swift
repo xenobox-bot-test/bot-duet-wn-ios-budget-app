@@ -152,6 +152,14 @@ struct ExpenseListView: View {
                     Label("찾은 \(visibleExpenses.count)건만 내보내기", systemImage: "line.3.horizontal.decrease")
                 }
             }
+            if filter.hasReceipt {
+                let files = ReceiptFile.files(of: visibleExpenses, calendar: calendar)
+                if !files.isEmpty {
+                    ShareLink(items: files) { SharePreview($0.name) } label: {
+                        Label("영수증 사진 \(files.count)장 보내기", systemImage: "paperclip")
+                    }
+                }
+            }
             if let file = exportFile(of: expenses, named: "expenses.csv") {
                 ShareLink(item: file, preview: SharePreview(file.name)) {
                     Label(filter.isNarrowing ? "모두 내보내기" : "CSV 내보내기", systemImage: "square.and.arrow.up")
