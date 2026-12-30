@@ -191,7 +191,9 @@ final class RecordFilterTests: XCTestCase {
         money: Money = .zero(.krw),
         at date: Date = .now
     ) -> Expense {
-        Expense(title: title, money: money, spentAt: date, category: category, note: note)
+        Expense(
+            title: title, money: money, spentAt: date, category: category, note: note, timeZone: calendar.timeZone
+        )
     }
 
     private func subscription(_ name: String, isActive: Bool) -> RecurringSubscription {

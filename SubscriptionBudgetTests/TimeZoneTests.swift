@@ -123,6 +123,24 @@ final class TimeZoneTests: XCTestCase {
         XCTAssertEqual(day(expense.spentDate(in: seoul), in: seoul), "2026-11-30")
     }
 
+    func testFiltersFindAnExpenseOnTheDayItShows() throws {
+        let abroad = try addExpense(2026, 11, 30, hour: 20, in: losAngeles)
+        let today = try date(2026, 12, 2, in: seoul)
+        XCTAssertEqual(day(abroad.spentDate(in: seoul), in: seoul), "2026-11-30")
+
+        var filter = RecordFilter()
+        filter.period = .thisMonth
+        XCTAssertFalse(filter.matches(expense: abroad, today: today, calendar: seoul))
+        filter.period = .lastMonth
+        XCTAssertTrue(filter.matches(expense: abroad, today: today, calendar: seoul))
+
+        filter = RecordFilter()
+        filter.days = DayRange(first: try date(2026, 11, 29, in: seoul), last: try date(2026, 11, 30, in: seoul))
+        XCTAssertTrue(filter.matches(expense: abroad, today: today, calendar: seoul))
+        filter.days = DayRange(first: try date(2026, 12, 1, in: seoul), last: today)
+        XCTAssertFalse(filter.matches(expense: abroad, today: today, calendar: seoul))
+    }
+
     func testMissingZoneReadsDatesInTheCurrentZone() throws {
         let expense = try addExpense(2026, 11, 1, hour: 9, in: seoul)
         let subscription = try addSubscription(start: (2026, 9, 1), renewal: (2026, 12, 1), in: seoul)

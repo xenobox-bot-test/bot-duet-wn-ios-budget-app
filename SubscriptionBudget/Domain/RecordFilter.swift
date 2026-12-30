@@ -43,11 +43,11 @@ struct RecordFilter: Equatable, Sendable {
         let terms = terms
         let range = days.map { $0.dates(calendar: calendar) }
             ?? period.range(today: today, calendar: calendar)
-        return expenses.filter {
-            (range?.contains($0.spentAt) ?? true)
-                && includes($0.category)
-                && includes(tagsOf: $0.note)
-                && Self.contains(terms, in: [$0.title, $0.note], money: try? $0.money())
+        return expenses.filter { expense in
+            (range.map { $0.contains(expense.spentDate(in: calendar)) } ?? true)
+                && includes(expense.category)
+                && includes(tagsOf: expense.note)
+                && Self.contains(terms, in: [expense.title, expense.note], money: try? expense.money())
         }
     }
 
