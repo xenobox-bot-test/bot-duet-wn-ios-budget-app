@@ -458,6 +458,14 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "전체의 99%").appears(within: 10))
         XCTAssertTrue(text(containing: "전체의 1%").exists)
         capture("fixed costs by category")
+
+        app.terminate()
+        app.launchEnvironment["UITEST_SAMPLE_RECORDS"] = nil
+        app.launch()
+        app.tabBars.buttons["지출"].tap()
+        XCTAssertTrue(text(containing: today).appears(within: 20), app.debugDescription)
+        app.tabBars.buttons["구독"].tap()
+        XCTAssertTrue(text(containing: "1년 ₩14,808,000").appears(within: 10), app.debugDescription)
     }
 
     func testCategoryOpensItsRecordsAndFollowsAnEdit() {

@@ -1,6 +1,6 @@
 import Foundation
 
-enum SubscriptionOrder: CaseIterable, Hashable, Sendable {
+enum SubscriptionOrder: String, CaseIterable, Hashable, Sendable {
     case nextPayment
     case yearlyCost
 }

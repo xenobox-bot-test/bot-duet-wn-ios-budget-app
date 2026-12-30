@@ -8,7 +8,7 @@ struct ExpenseListView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Query private var expenses: [Expense]
     @State private var filter = RecordFilter()
-    @State private var order = ExpenseOrder.newest
+    @AppStorage("expenseOrder") private var order = ExpenseOrder.newest
     @State private var editor: ExpenseEditor?
     @State private var isChoosingFile = false
     @State private var preview: ImportPreview<ValidExpense>?

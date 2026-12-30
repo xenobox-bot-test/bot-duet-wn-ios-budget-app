@@ -1,6 +1,6 @@
 import Foundation
 
-enum ExpenseOrder: CaseIterable, Hashable, Sendable {
+enum ExpenseOrder: String, CaseIterable, Hashable, Sendable {
     case newest
     case daily
     case titles
