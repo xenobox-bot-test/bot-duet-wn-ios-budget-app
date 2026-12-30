@@ -160,6 +160,39 @@ final class BudgetForecastTests: XCTestCase {
         XCTAssertEqual(averages.map(\.monthCount), [3])
     }
 
+    func testSuggestionsFillOnlyMissingLimits() throws {
+        try setLimit(10_000)
+        try spend(6_000, on: date(2026, 11, 3))
+        try spend(3_000, on: date(2026, 9, 1), in: .transport)
+        try spend(7_001, on: date(2026, 11, 30), in: .transport)
+        try spend(2_000, on: date(2026, 11, 30), in: .health)
+
+        let today = try date(2026, 12, 25)
+        let suggestions = try store.limitSuggestions(before: today, calendar: calendar)
+        XCTAssertEqual(suggestions.map(\.category), [.transport, .health])
+        XCTAssertEqual(suggestions.map(\.limit), [won(4_000), won(2_000)])
+
+        try store.setLimits(suggestions, at: today, calendar: calendar)
+        let budgets = try container.mainContext.fetch(FetchDescriptor<CategoryBudget>())
+        var limits: [String: Money] = [:]
+        for budget in budgets {
+            limits[budget.categoryCode] = try budget.limit()?.limit
+        }
+        XCTAssertEqual(limits, ["food": won(10_000), "transport": won(4_000), "health": won(2_000)])
+        XCTAssertTrue(try store.limitSuggestions(before: today, calendar: calendar).isEmpty)
+        let transport = try XCTUnwrap(budgets.first { $0.categoryCode == "transport" })
+        XCTAssertNil(try transport.limit(inMonthOf: date(2026, 11, 1), calendar: calendar))
+    }
+
+    func testSuggestionsRoundUpToTheStepOfTheCurrency() {
+        let dollars = Money(minorUnits: 1_201, currency: .usd)
+        XCTAssertEqual(
+            LimitSuggestion(category: .food, average: dollars).limit, Money(minorUnits: 1_300, currency: .usd)
+        )
+        XCTAssertEqual(LimitSuggestion(category: .food, average: won(3_000)).limit, won(3_000))
+        XCTAssertEqual(LimitSuggestion(category: .food, average: won(1)).limit, won(1_000))
+    }
+
     func testAverageStartsWithTheFirstMonthThatHasSpending() throws {
         XCTAssertTrue(try averages().isEmpty)
         try spend(4_000, on: date(2026, 11, 10))
