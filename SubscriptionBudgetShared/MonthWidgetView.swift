@@ -13,7 +13,16 @@ struct MonthWidgetView: View {
         case .shown(let total, let budget, let payments):
             if isWide {
                 HStack(alignment: .top, spacing: 16) {
-                    month(total: total, budget: budget)
+                    VStack(alignment: .leading, spacing: 8) {
+                        month(total: total, budget: budget)
+                        if let link = WidgetLink.addExpense {
+                            Link(destination: link) {
+                                Label("지출 추가", systemImage: "plus.circle.fill")
+                                    .font(.footnote.bold())
+                                    .frame(minHeight: 44)
+                            }
+                        }
+                    }
                     upcoming(payments, limit: 3)
                 }
             } else {
