@@ -193,7 +193,11 @@ final class BudgetFlowTests: XCTestCase {
         capture("receipt")
         app.buttons["닫기"].tap()
         XCTAssertTrue(app.navigationBars["영수증"].disappears(within: 10))
-        app.buttons["사진 지우기"].tap()
+        let remove = app.buttons["사진 지우기"]
+        for _ in 0..<4 where !app.canTap(remove) {
+            app.swipeUp()
+        }
+        remove.tap()
         XCTAssertTrue(app.buttons["영수증 사진 붙이기"].appears(within: 10), app.debugDescription)
         capture("receipt removed")
         app.navigationBars.buttons["저장"].tap()
@@ -241,11 +245,14 @@ final class BudgetFlowTests: XCTestCase {
             }
             XCTAssertTrue(shown(category).contains("식비"), shown(category))
             let another = app.buttons["저장하고 하나 더 적기"]
-            for _ in 0..<4 where !(another.exists && another.isHittable) {
+            for _ in 0..<4 where !app.canTap(another) {
                 app.swipeUp()
             }
             another.tap()
-            XCTAssertTrue(text(containing: "'Coffee' 지출을 저장했어요").appears(within: 10))
+            XCTAssertTrue(
+                text(containing: "'Coffee' 지출을 저장했어요").appears(within: 10),
+                app.debugDescription
+            )
             capture("saved \(amount)")
             let field = app.textFields["내용"]
             for _ in 0..<4 where !(field.exists && field.isHittable) {

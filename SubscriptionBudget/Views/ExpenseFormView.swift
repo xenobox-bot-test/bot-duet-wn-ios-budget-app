@@ -99,12 +99,12 @@ struct ExpenseFormView: View {
                 }
                 if expense == nil {
                     Section {
-                        Button("저장하고 하나 더 적기", action: saveAndContinue)
-                            .disabled(isLoadingReceipt)
                         if let savedTitle {
                             Label("'\(savedTitle)' 지출을 저장했어요", systemImage: "checkmark.circle")
                                 .foregroundStyle(Color.supporting)
                         }
+                        Button("저장하고 하나 더 적기", action: saveAndContinue)
+                            .disabled(isLoadingReceipt)
                     }
                 }
             }
