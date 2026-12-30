@@ -14,7 +14,9 @@ enum UITestSeed {
         let environment = ProcessInfo.processInfo.environment
         let context = ModelContext(container)
         if let months = environment["UITEST_SUBSCRIPTION_MONTHS_AGO"].flatMap(Int.init) {
-            context.insert(subscription("Music", won: 10_900, startedMonthsAgo: months))
+            let music = subscription("Music", won: 10_900, startedMonthsAgo: months)
+            music.note = environment["UITEST_SUBSCRIPTION_NOTE"] ?? ""
+            context.insert(music)
         }
         if environment["UITEST_RECEIPT"] != nil {
             context.insert(expenseWithReceipt())
