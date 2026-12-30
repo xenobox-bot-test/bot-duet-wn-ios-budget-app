@@ -46,7 +46,7 @@ struct HomeView: View {
     @Environment(\.locale) private var locale
     @Query private var subscriptions: [RecurringSubscription]
     @State private var filter = RecordFilter()
-    @State private var order = SubscriptionOrder.nextPayment
+    @AppStorage("subscriptionOrder") private var order = SubscriptionOrder.nextPayment
     @State private var editor: Editor?
     @State private var deletion: Deletion?
     @State private var deleted: DeletedSubscription?
