@@ -139,6 +139,31 @@ struct ExpenseStore {
         return moved
     }
 
+    @discardableResult
+    func attach(_ tag: String, to expenses: [Expense]) throws -> TaggedExpenses {
+        let changed = expenses.filter { !NoteTags.contains(tag, in: $0.note) }
+        let tagged = TaggedExpenses(
+            tag: tag,
+            previousNotes: Dictionary(changed.map { ($0.id, $0.note) }) { first, _ in first }
+        )
+        for expense in changed {
+            expense.note = expense.note.isEmpty ? tag : "\(expense.note) \(tag)"
+        }
+        try context.saveOrRollback()
+        return tagged
+    }
+
+    func detach(_ tagged: TaggedExpenses) throws {
+        let ids = Array(tagged.previousNotes.keys)
+        let expenses = try context.fetch(
+            FetchDescriptor<Expense>(predicate: #Predicate { ids.contains($0.id) })
+        )
+        for expense in expenses {
+            expense.note = tagged.previousNotes[expense.id] ?? expense.note
+        }
+        try context.saveOrRollback()
+    }
+
     func moveBack(_ moved: MovedExpenses) throws {
         let ids = Array(moved.previousCodes.keys)
         let expenses = try context.fetch(

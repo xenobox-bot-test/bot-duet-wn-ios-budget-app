@@ -516,6 +516,27 @@ final class BudgetFlowTests: XCTestCase {
         app.navigationBars.buttons["선택"].tap()
         taxi.tap()
         clinic.tap()
+        app.navigationBars.buttons["태그 붙이기"].tap()
+        let newTag = app.buttons["새 태그"]
+        XCTAssertTrue(newTag.appears(within: 10), app.debugDescription)
+        newTag.tap()
+        let tagName = app.alerts.textFields.firstMatch
+        XCTAssertTrue(tagName.appears(within: 10))
+        tagName.tap()
+        tagName.typeText("trip")
+        XCTAssertTrue(tagName.shows("trip", within: 10), tagName.debugDescription)
+        app.alerts.buttons["붙이기"].tap()
+        let attached = app.staticTexts["2건에 #trip 태그를 붙였어요"]
+        XCTAssertTrue(attached.appears(within: 10), app.debugDescription)
+        XCTAssertTrue(taxi.label.contains("#trip"), taxi.label)
+        capture("tagged expenses")
+        app.buttons["되돌리기"].tap()
+        XCTAssertTrue(attached.disappears(within: 10))
+        XCTAssertFalse(taxi.label.contains("#trip"), taxi.label)
+
+        app.navigationBars.buttons["선택"].tap()
+        taxi.tap()
+        clinic.tap()
         app.buttons["고른 지출 삭제"].tap()
         XCTAssertTrue(app.staticTexts["지출 2건을 지웠어요"].appears(within: 10))
         XCTAssertFalse(taxi.exists)

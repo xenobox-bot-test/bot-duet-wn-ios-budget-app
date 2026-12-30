@@ -15,6 +15,7 @@ struct ExpenseListView: View {
     @State private var errorMessage: String?
     @State private var deleted: [DeletedExpense] = []
     @State private var moved: MovedExpenses?
+    @State private var tagged: TaggedExpenses?
     @State private var selection: Set<UUID>?
     @State private var isChoosingDays = false
     @State private var showsLater = false
@@ -66,11 +67,19 @@ struct ExpenseListView: View {
                         self.moved = nil
                     }
                     .id(moved.id)
+                } else if let tagged {
+                    UndoBar(message: "\(tagged.count)건에 \(tagged.tag) 태그를 붙였어요") {
+                        detach(tagged)
+                    } close: {
+                        self.tagged = nil
+                    }
+                    .id(tagged.id)
                 }
             }
             .onDisappear {
                 deleted = []
                 moved = nil
+                tagged = nil
                 selection = nil
             }
             .navigationTitle("지출")
@@ -121,12 +130,18 @@ struct ExpenseListView: View {
                 Button("선택") {
                     deleted = []
                     moved = nil
+                    tagged = nil
                     selection = []
                 }
             }
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             if selection != nil {
+                TagSelectionMenu(
+                    count: selectedExpenses.count,
+                    recent: NoteTags.recent(in: expenses.sorted { $0.spentAt > $1.spentAt }.map(\.note)),
+                    attach: tagSelected
+                )
                 Button(selectsEverything ? "모두 해제" : "모두 선택") {
                     selection = selectsEverything ? [] : Set(visibleExpenses.map(\.id))
                 }
@@ -384,6 +399,25 @@ struct ExpenseListView: View {
         }
     }
 
+    private func tagSelected(with tag: String) {
+        do {
+            let tagged = try ExpenseStore(context: modelContext).attach(tag, to: selectedExpenses)
+            self.tagged = tagged.count > 0 ? tagged : nil
+            selection = nil
+        } catch {
+            errorMessage = "태그를 붙이지 못했어요"
+        }
+    }
+
+    private func detach(_ tagged: TaggedExpenses) {
+        do {
+            try ExpenseStore(context: modelContext).detach(tagged)
+            self.tagged = nil
+        } catch {
+            errorMessage = "되돌리지 못했어요"
+        }
+    }
+
     private func moveBack(_ moved: MovedExpenses) {
         do {
             try ExpenseStore(context: modelContext).moveBack(moved)
@@ -397,6 +431,7 @@ struct ExpenseListView: View {
         do {
             deleted = try ExpenseStore(context: modelContext).delete(expenses)
             moved = nil
+            tagged = nil
             selection = nil
         } catch {
             errorMessage = "삭제하지 못했어요"

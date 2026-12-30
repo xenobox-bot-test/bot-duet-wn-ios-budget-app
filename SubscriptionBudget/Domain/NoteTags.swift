@@ -9,6 +9,11 @@ enum NoteTags {
         }
     }
 
+    static func tag(named text: String) -> String? {
+        let name = text.filter { !$0.isWhitespace }.drop { $0 == "#" || $0 == "＃" }
+        return tags(in: "#\(name)").first
+    }
+
     static func distinct(in notes: [String]) -> [String] {
         var names: [String: String] = [:]
         for tag in notes.flatMap(tags) where names[key(of: tag)] == nil {

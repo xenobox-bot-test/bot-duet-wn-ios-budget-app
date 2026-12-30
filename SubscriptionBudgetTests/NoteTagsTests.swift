@@ -93,4 +93,36 @@ final class NoteTagsTests: XCTestCase {
         XCTAssertEqual(try RecentTags(context: context).fromExpenses(), ["#새로운", "#오래된", "#가족"])
         XCTAssertEqual(try RecentTags(context: context).fromSubscriptions(), ["#가족", "#새로운", "#오래된"])
     }
+
+    func testATypedNameBecomesATag() {
+        for (text, tag) in [("여행", "#여행"), (" #제주 여행 ", "#제주여행"), ("＃Trip!", "#Trip"), ("##회사", "#회사")] {
+            XCTAssertEqual(NoteTags.tag(named: text), tag, text)
+        }
+        for text in ["", " ", "#", "!"] {
+            XCTAssertNil(NoteTags.tag(named: text), text)
+        }
+    }
+
+    func testTagIsAttachedOnceAndTakenBack() throws {
+        let container = try AppStore.openInMemory()
+        let store = ExpenseStore(context: container.mainContext)
+        let notes = ["", "숙소", "항공권 #제주"]
+        let expenses = try notes.map { note in
+            try store.add(
+                ValidExpense(
+                    title: "x",
+                    money: Money(minorUnits: 1_000, currency: .krw),
+                    spentAt: Date(timeIntervalSince1970: 0),
+                    category: .other,
+                    note: note
+                )
+            )
+        }
+        let tagged = try store.attach("#제주", to: expenses)
+        XCTAssertEqual(tagged.count, 2)
+        XCTAssertEqual(expenses.map(\.note), ["#제주", "숙소 #제주", "항공권 #제주"])
+        XCTAssertEqual(try store.attach("#제주", to: expenses).count, 0)
+        try store.detach(tagged)
+        XCTAssertEqual(expenses.map(\.note), notes)
+    }
 }
