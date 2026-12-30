@@ -8,10 +8,10 @@ struct DashboardView: View {
     @Query private var subscriptions: [RecurringSubscription]
     @Query private var budgets: [CategoryBudget]
     @AppStorage(HiddenSummaryRows.key) private var hiddenRows = HiddenSummaryRows()
-    @State private var month = Date.now
     @State private var editor: ExpenseEditor?
     @State private var subscriptionEditor: SubscriptionEditor?
 
+    @Binding var month: Date
     let today: Date
 
     var body: some View {

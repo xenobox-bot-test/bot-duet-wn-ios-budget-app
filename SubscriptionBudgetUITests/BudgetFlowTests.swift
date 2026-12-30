@@ -809,7 +809,11 @@ final class BudgetFlowTests: XCTestCase {
 
         app.terminate()
         app.launchEnvironment["UITEST_REMINDERS_ALLOWED"] = "1"
+        app.launchEnvironment["UITEST_OPENED_NOTIFICATION"] = "summary-monthly"
         app.launch()
+        let lastMonth = Calendar.current.date(byAdding: .month, value: -1, to: .now) ?? .now
+        XCTAssertTrue(app.buttons[monthTitle(of: lastMonth)].firstMatch.appears(within: 20), app.debugDescription)
+        capture("opened last month")
         app.navigationBars.buttons["설정"].tap()
         let daily = app.switches["매일 지출 적기 알림"]
         XCTAssertTrue(daily.appears(within: 10))
@@ -817,6 +821,13 @@ final class BudgetFlowTests: XCTestCase {
         daily.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertTrue(text(containing: "알림 시각").appears(within: 10))
         capture("daily reminder")
+        let summary = app.switches["지난달 요약 알림"]
+        for _ in 0..<4 where !app.canTap(summary) {
+            app.swipeUp()
+        }
+        summary.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertTrue(summary.shows("1", within: 10), summary.debugDescription)
+        capture("monthly reminder")
         editSubscription {
             chooseReminder("3일 전")
             XCTAssertTrue(reminderPicker(showing: "3일 전").appears(within: 10))

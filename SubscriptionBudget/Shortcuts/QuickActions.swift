@@ -7,6 +7,7 @@ import UserNotifications
 final class QuickActions {
     enum Action: String {
         case addExpense
+        case lastMonthSummary
     }
 
     static let shared = QuickActions()
@@ -31,7 +32,12 @@ final class QuickActions {
 
     @discardableResult
     func request(openedNotification identifier: String, whilePresenting isPresenting: Bool = false) -> Bool {
-        request(identifier == DailyReminder.identifier ? .addExpense : nil, whilePresenting: isPresenting)
+        let action: Action? = switch identifier {
+        case DailyReminder.identifier: .addExpense
+        case MonthlyReminder.identifier: .lastMonthSummary
+        default: nil
+        }
+        return request(action, whilePresenting: isPresenting)
     }
 
     private func request(_ action: Action?, whilePresenting isPresenting: Bool) -> Bool {
@@ -53,6 +59,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> Bool {
         application.shortcutItems = QuickActions.items
         UNUserNotificationCenter.current().delegate = self
+        #if DEBUG
+        if let identifier = ProcessInfo.processInfo.environment["UITEST_OPENED_NOTIFICATION"] {
+            QuickActions.shared.request(openedNotification: identifier)
+        }
+        #endif
         return true
     }
 

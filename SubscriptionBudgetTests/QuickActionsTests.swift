@@ -44,7 +44,7 @@ final class QuickActionsTests: XCTestCase {
         root.dismiss(animated: false)
     }
 
-    func testOnlyTheDailyReminderOpensTheForm() {
+    func testRepeatingRemindersOpenTheirScreens() {
         XCTAssertTrue(UNUserNotificationCenter.current().delegate is AppDelegate)
         let actions = QuickActions()
         XCTAssertFalse(actions.request(openedNotification: "\(PaymentReminder.identifierPrefix)a-24"))
@@ -53,6 +53,8 @@ final class QuickActionsTests: XCTestCase {
         XCTAssertNil(actions.requested)
         XCTAssertTrue(actions.request(openedNotification: DailyReminder.identifier))
         XCTAssertEqual(actions.takeRequest(), .addExpense)
+        XCTAssertTrue(actions.request(openedNotification: MonthlyReminder.identifier))
+        XCTAssertEqual(actions.takeRequest(), .lastMonthSummary)
     }
 
     func testUnknownItemIsIgnored() {

@@ -22,6 +22,7 @@ struct SettingsView: View {
                 AppearancePicker()
             }
             RecordReminderSection()
+            SummaryReminderSection()
             Section {
                 Text("단축어 앱이나 Siri에서 ‘지출 기록’을 쓰면 앱을 열지 않고 지출을 남길 수 있어요.")
                 Text("‘쓴 돈 확인’을 쓰면 오늘과 이번 달에 쓴 돈을 알려 줘요.")

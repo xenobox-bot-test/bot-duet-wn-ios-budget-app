@@ -8,6 +8,7 @@ protocol ReminderCenter: Sendable {
     func remove(_ identifiers: [String]) async
     func add(_ reminder: PaymentReminder, calendar: Calendar) async throws
     func add(_ reminder: DailyReminder) async throws
+    func add(_ reminder: MonthlyReminder) async throws
 }
 
 struct SystemReminderCenter: ReminderCenter {
@@ -37,6 +38,22 @@ struct SystemReminderCenter: ReminderCenter {
 
     func add(_ reminder: DailyReminder) async throws {
         try await UNUserNotificationCenter.current().add(Self.request(reminder))
+    }
+
+    func add(_ reminder: MonthlyReminder) async throws {
+        try await UNUserNotificationCenter.current().add(Self.request(reminder))
+    }
+
+    static func request(_ reminder: MonthlyReminder) -> UNNotificationRequest {
+        let content = UNMutableNotificationContent()
+        content.title = "지난달에 얼마나 썼을까요?"
+        content.body = "눌러서 지난달 요약을 확인해 보세요."
+        content.sound = .default
+        return UNNotificationRequest(
+            identifier: MonthlyReminder.identifier,
+            content: content,
+            trigger: UNCalendarNotificationTrigger(dateMatching: MonthlyReminder.time, repeats: true)
+        )
     }
 
     static func request(_ reminder: DailyReminder) -> UNNotificationRequest {
@@ -86,6 +103,7 @@ struct UITestReminderCenter: ReminderCenter {
     func remove(_ identifiers: [String]) async {}
     func add(_ reminder: PaymentReminder, calendar: Calendar) async throws {}
     func add(_ reminder: DailyReminder) async throws {}
+    func add(_ reminder: MonthlyReminder) async throws {}
 }
 #endif
 
