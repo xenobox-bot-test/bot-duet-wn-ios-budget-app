@@ -79,6 +79,9 @@ struct ExpenseFormView: View {
                     ForEach(Currency.allCases, id: \.self) { Text($0.rawValue) }
                 }
                 WonAmountRow(amount: amount) { draft.fillAmount($0, locale: locale) }
+                if expense != nil {
+                    RefundRow(draft: $draft)
+                }
                 Picker("분류", selection: chosenCategory) {
                     ForEach(SpendingCategory.allCases, id: \.self) { Text($0.displayName) }
                 }

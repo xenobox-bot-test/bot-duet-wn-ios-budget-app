@@ -629,6 +629,15 @@ final class BudgetFlowTests: XCTestCase {
         clinic.tap()
         XCTAssertTrue(app.navigationBars["지출 편집"].appears(within: 10))
         XCTAssertEqual(app.textFields["금액"].value as? String, "12000")
+        app.buttons["환불받은 금액 빼기"].tap()
+        let refund = app.alerts.textFields.firstMatch
+        XCTAssertTrue(refund.appears(within: 10))
+        refund.tap()
+        refund.typeText("2000")
+        XCTAssertTrue(refund.shows("2000", within: 10), refund.debugDescription)
+        app.alerts.buttons["빼기"].tap()
+        XCTAssertTrue(app.textFields["금액"].shows("10000", within: 10), app.debugDescription)
+        capture("refund")
         app.navigationBars.buttons["취소"].tap()
 
         app.navigationBars.buttons["예산"].tap()
