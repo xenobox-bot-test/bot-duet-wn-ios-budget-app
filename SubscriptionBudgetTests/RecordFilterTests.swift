@@ -21,6 +21,36 @@ final class RecordFilterTests: XCTestCase {
         XCTAssertTrue(RecordFilter(period: .thisMonth).isNarrowing)
     }
 
+    func testChosenDaysIncludeBothEndsAndReplaceThePeriod() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
+        func moment(_ day: Int, _ hour: Int) throws -> Date {
+            try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour)))
+        }
+        let expenses = try [(4, 23), (5, 0), (8, 12), (10, 23), (11, 0)].map { day, hour in
+            Expense(
+                title: "\(day)일",
+                money: Money(minorUnits: 100, currency: .krw),
+                spentAt: try moment(day, hour),
+                timeZone: calendar.timeZone
+            )
+        }
+        var filter = RecordFilter(period: .lastSevenDays)
+        filter.days = DayRange(first: try moment(5, 15), last: try moment(10, 9))
+        XCTAssertTrue(filter.isNarrowing)
+        let today = try moment(29, 9)
+        XCTAssertEqual(
+            filter.expenses(in: expenses, today: today, calendar: calendar).map(\.title),
+            ["5일", "8일", "10일"]
+        )
+        filter.days = DayRange(first: try moment(10, 9), last: try moment(5, 15))
+        XCTAssertEqual(filter.expenses(in: expenses, today: today, calendar: calendar).count, 3)
+        filter.days = .thisMonth(today: try moment(8, 1), calendar: calendar)
+        XCTAssertEqual(filter.expenses(in: expenses, today: today, calendar: calendar).count, 3)
+        filter.days = nil
+        XCTAssertTrue(filter.expenses(in: expenses, today: today, calendar: calendar).isEmpty)
+    }
+
     func testQueryIgnoresCaseAndSearchesTitleAndNote() {
         let record = expense("Coffee Beans", note: "회사 간식")
         XCTAssertTrue(RecordFilter(query: "coffee").matches(expense: record))
