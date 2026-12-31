@@ -27,6 +27,13 @@ struct CategoryRecordsView: View {
         }
         .navigationTitle(category.displayName)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            Button("지출 추가", systemImage: "plus") {
+                editor = ExpenseEditor(
+                    draft: ExpenseDraft(category: category, monthOf: month, today: .now, calendar: calendar)
+                )
+            }
+        }
         .expenseSheet($editor)
         .subscriptionSheet($subscriptionEditor)
         .alert(

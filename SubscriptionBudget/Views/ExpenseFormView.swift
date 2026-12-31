@@ -28,7 +28,7 @@ struct ExpenseFormView: View {
     init(draft: ExpenseDraft, expense: Expense? = nil) {
         _draft = State(initialValue: draft)
         _savedDraft = State(initialValue: draft)
-        _hasChosenCategory = State(initialValue: !draft.isUntouched)
+        _hasChosenCategory = State(initialValue: !draft.isUntouched || draft.category != .other)
         self.expense = expense
     }
 
