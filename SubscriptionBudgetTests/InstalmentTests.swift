@@ -53,6 +53,8 @@ final class InstalmentTests: XCTestCase {
         }
         XCTAssertEqual(draft.next.instalments, 1)
         XCTAssertEqual(draft.repeated(on: day(2027, 2, 1)).instalments, 1)
+        XCTAssertEqual(draft.repeated(on: day(2027, 2, 1)).title, draft.title)
+        XCTAssertEqual(draft.repeated(on: day(2027, 2, 1), named: "Phone").title, "Phone")
     }
 
     func testLaterMonthsAreKeptApartFromThisMonth() throws {
