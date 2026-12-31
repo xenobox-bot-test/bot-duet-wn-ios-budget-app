@@ -77,8 +77,7 @@ final class ScreenAuditTests: XCTestCase {
         try check("month pace", titled: "날마다 비교")
         app.navigationBars["날마다 비교"].buttons.firstMatch.tap()
         let week = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "이번 주 쓴 돈")).firstMatch
-        XCTAssertTrue(week.appears(within: 10), app.debugDescription)
-        bringIntoView(week)
+        bringIntoView(week, lookingUpFirst: true)
         week.tap()
         try check("week", titled: "한 주 지출")
         app.navigationBars["한 주 지출"].buttons.firstMatch.tap()
@@ -303,11 +302,12 @@ final class ScreenAuditTests: XCTestCase {
         moveCutLineOffTheTop()
     }
 
-    private func bringIntoView(_ element: XCUIElement) {
+    private func bringIntoView(_ element: XCUIElement, lookingUpFirst: Bool = false) {
         let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
         let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
-        for (start, end) in [(lower, top), (upper, lower)] {
+        let ways = [(lower, top), (upper, lower)]
+        for (start, end) in lookingUpFirst ? ways.reversed() : ways {
             var previous: [String]?
             for _ in 0..<14 {
                 if app.canTap(element) { return }
