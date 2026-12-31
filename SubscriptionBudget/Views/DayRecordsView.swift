@@ -24,6 +24,11 @@ struct DayRecordsView: View {
                     LabeledContent("합계", value: spending.totals.formattedList(locale: locale))
                         .font(.headline)
                 }
+                if let average {
+                    Text("앞선 \(average.days)일 하루 평균 \(average.totals.formattedList(locale: locale))")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.supporting)
+                }
                 ForEach(spent) { expense in
                     Button {
                         edit(expense)
@@ -42,6 +47,11 @@ struct DayRecordsView: View {
             }
         }
         .expenseSheet($editor)
+    }
+
+    private var average: DailyAverage? {
+        guard let amounts = try? expenses.map({ try $0.datedAmount(in: calendar) }) else { return nil }
+        return DailyAverage(expenses: amounts, before: day, calendar: calendar)
     }
 
     private var isToday: Bool {
