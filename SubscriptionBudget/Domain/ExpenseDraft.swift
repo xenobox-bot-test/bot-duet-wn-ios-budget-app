@@ -29,10 +29,14 @@ struct ExpenseDraft: Equatable {
     }
 
     init(category: SpendingCategory, monthOf month: Date, today: Date, calendar: Calendar) {
-        self.init(today: today)
+        self.init(closestTo: today, in: .month, of: month, calendar: calendar)
         self.category = category
+    }
+
+    init(closestTo today: Date, in component: Calendar.Component, of date: Date, calendar: Calendar) {
+        self.init(today: today)
         guard
-            let interval = calendar.dateInterval(of: .month, for: month),
+            let interval = calendar.dateInterval(of: component, for: date),
             !(interval.start <= today && today < interval.end)
         else { return }
         let lastDay = calendar.date(byAdding: .day, value: -1, to: interval.end) ?? interval.start

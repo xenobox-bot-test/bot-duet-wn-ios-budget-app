@@ -22,6 +22,18 @@ final class CategoryDraftTests: XCTestCase {
         XCTAssertTrue(draft(today).isUntouched)
     }
 
+    func testDraftStartsInTheWeekOnScreen() throws {
+        calendar.firstWeekday = 1
+        let today = try date(2027, 1, 1).addingTimeInterval(60)
+        func day(_ week: Date) -> Date {
+            ExpenseDraft(closestTo: today, in: .weekOfYear, of: week, calendar: calendar).spentAt
+        }
+        XCTAssertEqual(day(try date(2026, 12, 27)), today)
+        XCTAssertEqual(day(try date(2027, 1, 2)), today)
+        XCTAssertEqual(day(try date(2026, 12, 20)), try date(2026, 12, 26))
+        XCTAssertEqual(day(try date(2027, 1, 6)), try date(2027, 1, 3))
+    }
+
     private func date(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
         try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: day)))
     }

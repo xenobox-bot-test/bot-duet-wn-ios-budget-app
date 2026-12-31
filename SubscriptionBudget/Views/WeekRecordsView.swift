@@ -40,6 +40,13 @@ struct WeekRecordsView: View {
         }
         .navigationTitle("한 주 지출")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            Button("지출 추가", systemImage: "plus") {
+                editor = ExpenseEditor(
+                    draft: ExpenseDraft(closestTo: .now, in: .weekOfYear, of: week, calendar: calendar)
+                )
+            }
+        }
         .expenseSheet($editor)
     }
 
