@@ -26,6 +26,7 @@ final class ScreenAuditTests: XCTestCase {
     }
 
     private static let smallestVisibleHeight = 100.0
+    private static let auditShifts: [CGFloat] = [0, 0, 120, 0, 240, 0]
     private static let textTypes: Set<XCUIElement.ElementType> = [.staticText, .button, .other, .cell]
 
     private var app: XCUIApplication!
@@ -368,8 +369,14 @@ final class ScreenAuditTests: XCTestCase {
         case .standard: [.hitRegion, .sufficientElementDescription, .trait, .elementDetection]
         case .largest: .textClipped
         }
-        var before = texts
-        for _ in 0..<3 {
+        var unchecked = Set(texts.map(\.label))
+        var reports: [String] = []
+        for (attempt, shift) in Self.auditShifts.enumerated() {
+            if attempt > 0 {
+                try bringBack(texts, shiftedBy: shift)
+                if shift != 0 { moveCutLineOffTheTop() }
+            }
+            let before = attempt == 0 ? texts : try visibleTexts()
             let cut = try cutTexts()
             var unnamed: [String] = []
             try performAudit(of: screen, for: types) { issue in
@@ -377,7 +384,8 @@ final class ScreenAuditTests: XCTestCase {
                 if let element = issue.element {
                     self.findings.append("\(screen): \(issue.compactDescription) '\(element.label)' \(element.frame)")
                 } else {
-                    print("\(screen) has an issue without an element: \(issue.debugDescription), cut: \(cut)")
+                    let shown = (try? self.visibleTexts()) ?? []
+                    print("\(screen) has an issue without an element: \(issue.debugDescription), cut: \(cut), shown: \(shown)")
                     unnamed.append("\(screen): \(issue.compactDescription) no element among \(before), cut: \(cut)")
                 }
                 return true
@@ -387,21 +395,18 @@ final class ScreenAuditTests: XCTestCase {
             if hasMoved {
                 print("\(screen) moved during the audit, \(unnamed.count) without an element: \(before) -> \(after), cut: \(cut)")
             }
-            if unnamed.isEmpty { return }
+            if unnamed.isEmpty {
+                unchecked.subtract(before.map(\.label))
+                if unchecked.isEmpty { return }
+                continue
+            }
             guard hasMoved else {
                 findings += unnamed
                 return
             }
-            try bringBack(before)
-            let returned = try visibleTexts()
-            let missing = Set(before.map(\.label)).subtracting(returned.map(\.label))
-            guard missing.isEmpty else {
-                findings += unnamed + ["\(screen): \(missing) did not come back"]
-                return
-            }
-            before = returned
+            reports += unnamed
         }
-        findings.append("\(screen): moved during every audit")
+        findings += reports + ["\(screen): no audit without an issue showed \(unchecked)"]
     }
 
     private func performAudit(
@@ -421,12 +426,12 @@ final class ScreenAuditTests: XCTestCase {
         error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56
     }
 
-    private func bringBack(_ texts: [VisibleText]) throws {
+    private func bringBack(_ texts: [VisibleText], shiftedBy shift: CGFloat) throws {
         guard let anchor = texts.max(by: { $0.label.count < $1.label.count }) else { return }
         bringIntoView(element(containing: anchor.label))
         for _ in 0..<4 {
             guard let text = try allTexts().first(where: { $0.label == anchor.label }) else { return }
-            let distance = anchor.frame.minY - text.frame.minY
+            let distance = anchor.frame.minY + shift - text.frame.minY
             if abs(distance) <= 2 { return }
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             start.press(
