@@ -1024,6 +1024,20 @@ final class BudgetFlowTests: XCTestCase {
                 let page = app.navigationBars["요일마다 쓴 돈"]
                 XCTAssertTrue(page.appears(within: 10), app.debugDescription)
                 capture("spending by weekday")
+                let today = Date.now.formatted(
+                    Date.FormatStyle(locale: Locale(identifier: "ko_KR")).weekday(.wide)
+                )
+                let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(today) ")).firstMatch
+                for _ in 0..<4 where !app.canTap(row) {
+                    app.swipeUp()
+                }
+                row.tap()
+                let records = app.navigationBars["\(today)에 쓴 돈"]
+                XCTAssertTrue(records.appears(within: 10), app.debugDescription)
+                XCTAssertTrue(text(containing: "Gym").exists)
+                capture("records of one weekday")
+                records.buttons.firstMatch.tap()
+                XCTAssertTrue(page.appears(within: 10))
                 page.buttons.firstMatch.tap()
                 XCTAssertTrue(app.navigationBars["1년 요약"].appears(within: 10))
             }
