@@ -24,6 +24,19 @@ final class AmountShareTests: XCTestCase {
         XCTAssertNotNil(share(of: String(AmountParser.largestMinorUnits), among: 20))
     }
 
+    func testTheMessageSaysWhatEachPersonPays() {
+        let total = Money(minorUnits: 10_000, currency: .krw)
+        let share = Money(minorUnits: 3_334, currency: .krw)
+        XCTAssertEqual(
+            SplitMessage(title: " 저녁 ", total: total, share: share, people: 3).text(locale: korean),
+            "저녁 ₩10,000, 3명이 ₩3,334씩 내면 돼요."
+        )
+        XCTAssertEqual(
+            SplitMessage(title: " ", total: total, share: share, people: 3).text(locale: korean),
+            "₩10,000, 3명이 ₩3,334씩 내면 돼요."
+        )
+    }
+
     private func share(of text: String, among people: Int, _ currency: Currency = .krw) -> Int? {
         AmountShare.share(of: text, among: people, currency: currency, locale: korean)?.minorUnits
     }

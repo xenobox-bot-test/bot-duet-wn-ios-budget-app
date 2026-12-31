@@ -12,3 +12,17 @@ enum AmountShare {
         return Money(minorUnits: (money.minorUnits + people - 1) / people, currency: currency)
     }
 }
+
+struct SplitMessage: Equatable, Sendable {
+    let title: String
+    let total: Money
+    let share: Money
+    let people: Int
+
+    func text(locale: Locale) -> String {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let paid = total.formatted(locale: locale)
+        let subject = title.isEmpty ? paid : "\(title) \(paid)"
+        return "\(subject), \(people)명이 \(share.formatted(locale: locale))씩 내면 돼요."
+    }
+}

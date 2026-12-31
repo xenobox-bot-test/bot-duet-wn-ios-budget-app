@@ -830,6 +830,11 @@ final class BudgetFlowTests: XCTestCase {
         }
         share.tap()
         XCTAssertTrue(app.buttons["나누기 전 금액으로 되돌리기"].appears(within: 10))
+        let message = app.buttons["나눠 낼 금액 알려 주기"]
+        for _ in 0..<3 where !message.exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(message.exists, app.debugDescription)
         capture("split subscription")
         let amount = app.textFields["금액"]
         for _ in 0..<6 where !amount.exists {

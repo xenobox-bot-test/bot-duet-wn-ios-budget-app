@@ -100,7 +100,7 @@ struct ExpenseFormView: View {
                 TextField("메모", text: $draft.note, axis: .vertical)
                 NoteLinkRows(note: draft.note)
                 TagRows(note: $draft.note, recent: recentTags)
-                SplitAmountRows(text: $draft.amountText, currency: draft.currency)
+                SplitAmountRows(text: $draft.amountText, title: draft.title, currency: draft.currency)
                     .id(savedCount)
                 ReceiptSection(
                     photo: $draft.receipt,
