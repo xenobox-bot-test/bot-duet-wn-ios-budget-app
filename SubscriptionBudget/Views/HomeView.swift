@@ -165,7 +165,7 @@ struct HomeView: View {
                     SubscriptionFormView(draft: draft, subscription: subscription)
                 }
             }
-            .csvImporter(.subscriptions, isPresented: $isChoosingFile, errorMessage: $errorMessage) { url in
+            .recordImporter(.subscriptions, isPresented: $isChoosingFile, errorMessage: $errorMessage) { url in
                 let file = try await ImportSource.read(url) { [calendar] in
                     try SubscriptionImport($0, calendar: calendar)
                 }

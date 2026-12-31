@@ -1,6 +1,6 @@
 import Foundation
 
-struct DeletedSubscription: Equatable, Sendable {
+struct DeletedSubscription: Codable, Equatable, Sendable {
     let id: UUID
     let name: String
     let amountMinorUnits: Int

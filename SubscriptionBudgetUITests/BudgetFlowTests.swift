@@ -113,6 +113,7 @@ final class BudgetFlowTests: XCTestCase {
 
     func testLockHidesRecordsUntilTheOwnerIsChecked() {
         app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "3"
+        app.launchEnvironment["UITEST_BACKUP"] = backup(of: "옛날 책", spentDaysAgo: 400)
         app.launch()
         XCTAssertTrue(text(containing: "7일 안의 결제").appears(within: 10))
         let total = text(containing: "전체, ₩10,900")
@@ -140,6 +141,7 @@ final class BudgetFlowTests: XCTestCase {
         wait(for: [isOn], timeout: 10)
         XCTAssertFalse(app.buttons["잠금 해제"].exists)
         capture("settings")
+        restoreBackup()
 
         app.terminate()
         app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = nil
@@ -160,6 +162,34 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["잠금 해제"].exists)
         XCTAssertFalse(text(containing: "7일 안의 결제").exists)
         XCTAssertTrue(turns(dark: true))
+    }
+
+    private func backup(of title: String, spentDaysAgo days: Double) -> String {
+        let spentAt = Date.now.addingTimeInterval(-days * 86_400).timeIntervalSinceReferenceDate
+        return """
+        {"format":"subscription-budget-backup","version":1,"subscriptions":[],"settings":{},
+        "expenses":[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","title":"\(title)","amountMinorUnits":9000,
+        "currencyCode":"KRW","spentAt":\(spentAt),"categoryCode":"other","note":""}],
+        "budgets":[{"categoryCode":"transport","hasLimit":true,"limitMinorUnits":100000,
+        "currencyCode":"KRW","pastLimits":[]}]}
+        """
+    }
+
+    private func restoreBackup() {
+        let choose = app.buttons["백업에서 되살리기"]
+        for _ in 0..<5 where !app.canTap(choose) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(app.buttons["모든 기록 백업하기"].exists, app.debugDescription)
+        choose.tap()
+        let confirm = app.alerts.buttons["되살리기"]
+        XCTAssertTrue(confirm.appears(within: 10), app.debugDescription)
+        capture("backup to restore")
+        confirm.tap()
+        XCTAssertTrue(text(containing: "되살린 기록: 지출 1건, 예산 1개").appears(within: 10), app.debugDescription)
+        choose.tap()
+        XCTAssertTrue(text(containing: "백업에 있는 기록이 모두 앱에 있어요").appears(within: 10), app.debugDescription)
+        capture("backup restored")
     }
 
     private func turns(dark isDark: Bool) -> Bool {

@@ -1,7 +1,7 @@
 import Foundation
 
 enum ImportError: Error, Equatable {
-    case tooLarge
+    case tooLarge(limit: Int)
     case missingColumns([String])
 }
 
@@ -76,13 +76,17 @@ enum ImportSource {
         _ url: URL,
         as make: @Sendable (CSVDocument) throws -> ImportFile<Values>
     ) async throws -> ImportFile<Values> {
+        try make(CSVDocument(parsing: contents(of: url, upTo: largestFileSize)))
+    }
+
+    static func contents(of url: URL, upTo limit: Int) throws -> Data {
         let isScoped = url.startAccessingSecurityScopedResource()
         defer {
             if isScoped { url.stopAccessingSecurityScopedResource() }
         }
         let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-        guard size <= largestFileSize else { throw ImportError.tooLarge }
-        return try make(CSVDocument(parsing: Data(contentsOf: url)))
+        guard size <= limit else { throw ImportError.tooLarge(limit: limit) }
+        return try Data(contentsOf: url)
     }
 }
 

@@ -1,26 +1,36 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
-enum CSVImportKind {
+enum ImportKind {
     case expenses
     case subscriptions
+    case backup
 
     var testVariable: String {
         switch self {
         case .expenses: "UITEST_IMPORT_CSV"
         case .subscriptions: "UITEST_IMPORT_SUBSCRIPTIONS_CSV"
+        case .backup: "UITEST_BACKUP"
+        }
+    }
+
+    var contentTypes: [UTType] {
+        switch self {
+        case .expenses, .subscriptions: [.commaSeparatedText, .plainText]
+        case .backup: [.json]
         }
     }
 }
 
 extension View {
-    func csvImporter(
-        _ kind: CSVImportKind,
+    func recordImporter(
+        _ kind: ImportKind,
         isPresented: Binding<Bool>,
         errorMessage: Binding<String?>,
         open: @escaping @MainActor (URL) async throws -> Void
     ) -> some View {
         modifier(
-            CSVImporter(
+            RecordImporter(
                 kind: kind,
                 isPresented: isPresented,
                 errorMessage: errorMessage,
@@ -30,8 +40,8 @@ extension View {
     }
 }
 
-private struct CSVImporter: ViewModifier {
-    let kind: CSVImportKind
+private struct RecordImporter: ViewModifier {
+    let kind: ImportKind
     @Binding var isPresented: Bool
     @Binding var errorMessage: String?
     let open: @MainActor (URL) async throws -> Void
@@ -43,7 +53,7 @@ private struct CSVImporter: ViewModifier {
                     get: { isPresented && testFile == nil },
                     set: { isPresented = $0 }
                 ),
-                allowedContentTypes: [.commaSeparatedText, .plainText]
+                allowedContentTypes: kind.contentTypes
             ) { result in
                 switch result {
                 case .success(let url): read(url)

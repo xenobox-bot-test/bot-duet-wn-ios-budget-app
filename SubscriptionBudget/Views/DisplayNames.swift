@@ -146,10 +146,29 @@ enum ImportFailure {
             "\(row)행에서 연 따옴표가 닫히지 않아 읽을 수 없어요."
         case ImportError.missingColumns(let names):
             "이 화면에서 내보낸 파일이 아니에요. 첫 줄에 \(names.joined(separator: ", ")) 칸이 있어야 해요."
-        case ImportError.tooLarge:
-            "10MB보다 큰 파일은 가져올 수 없어요."
+        case ImportError.tooLarge(let limit):
+            "\(limit / 1_000_000)MB보다 큰 파일은 가져올 수 없어요."
+        case BackupError.notABackup:
+            "이 앱에서 만든 백업 파일이 아니에요."
+        case BackupError.fromANewerApp:
+            "더 새로운 앱에서 만든 백업이에요. 앱을 업데이트한 뒤 다시 골라 주세요."
+        case BackupError.damaged:
+            "백업 파일이 망가져서 읽을 수 없어요. 아무것도 바꾸지 않았어요."
         default:
             "파일을 읽지 못했어요."
         }
+    }
+}
+
+extension Backup {
+    var contents: String {
+        [
+            expenses.isEmpty ? nil : "지출 \(expenses.count)건",
+            subscriptions.isEmpty ? nil : "구독 \(subscriptions.count)개",
+            budgets.isEmpty ? nil : "예산 \(budgets.count)개",
+            settings.isEmpty ? nil : "수입과 환율 설정"
+        ]
+        .compactMap { $0 }
+        .joined(separator: ", ")
     }
 }

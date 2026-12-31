@@ -99,7 +99,7 @@ struct ExpenseListView: View {
                     filter.days = days
                 }
             }
-            .csvImporter(.expenses, isPresented: $isChoosingFile, errorMessage: $errorMessage) { url in
+            .recordImporter(.expenses, isPresented: $isChoosingFile, errorMessage: $errorMessage) { url in
                 let file = try await ImportSource.read(url) { [calendar] in
                     try ExpenseImport($0, calendar: calendar)
                 }
