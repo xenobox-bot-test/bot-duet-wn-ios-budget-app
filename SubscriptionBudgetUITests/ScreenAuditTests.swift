@@ -77,6 +77,7 @@ final class ScreenAuditTests: XCTestCase {
         try check("month pace", titled: "날마다 비교")
         app.navigationBars["날마다 비교"].buttons.firstMatch.tap()
         let week = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "이번 주 쓴 돈")).firstMatch
+        XCTAssertTrue(week.appears(within: 10), app.debugDescription)
         bringIntoView(week)
         week.tap()
         try check("week", titled: "한 주 지출")
@@ -184,7 +185,7 @@ final class ScreenAuditTests: XCTestCase {
     private func openCategory(withLimit limit: String) {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", limit)).firstMatch
         bringIntoView(row)
-        row.tap()
+        tapRow(row)
     }
 
     private func openDayWithExpenses() {
@@ -310,6 +311,15 @@ final class ScreenAuditTests: XCTestCase {
             var previous: [String]?
             for _ in 0..<14 {
                 if app.canTap(element) { return }
+                if element.exists, element.isHittable, app.isUnderTheTitle(element) {
+                    upper.press(
+                        forDuration: 0.1,
+                        thenDragTo: upper.withOffset(CGVector(dx: 0, dy: 200)),
+                        withVelocity: .slow,
+                        thenHoldForDuration: 0.2
+                    )
+                    if app.canTap(element) { return }
+                }
                 let current = try? allTexts().map(\.description)
                 if let current, current == previous { break }
                 previous = current
@@ -348,6 +358,11 @@ final class ScreenAuditTests: XCTestCase {
         if !row.waitForExistence(timeout: 2) || !app.canTap(row) {
             bringIntoView(row)
         }
+        tapRow(row)
+    }
+
+    private func tapRow(_ row: XCUIElement) {
+        print("tapping \(row.label) at \(row.frame) in \(app.frame)")
         row.tap()
     }
 

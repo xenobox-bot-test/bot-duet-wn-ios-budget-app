@@ -20,12 +20,19 @@ extension XCUIElement {
 
 extension XCUIApplication {
     func canTap(_ element: XCUIElement) -> Bool {
-        guard element.exists, element.isHittable else { return false }
+        guard element.exists, element.isHittable, !isUnderTheTitle(element) else { return false }
         let keyboard = keyboards.firstMatch
         if keyboard.exists, element.frame.maxY > keyboard.frame.minY { return false }
         let bar = tabBars.firstMatch
         let tab = bar.buttons.firstMatch
         guard bar.exists, tab.exists, tab.isHittable else { return true }
         return element.frame.midY < bar.frame.minY - 10
+    }
+
+    func isUnderTheTitle(_ element: XCUIElement) -> Bool {
+        let title = navigationBars.firstMatch
+        guard title.exists else { return false }
+        let bar = title.frame, frame = element.frame
+        return frame.minY < bar.minY && frame.midY < bar.maxY
     }
 }
