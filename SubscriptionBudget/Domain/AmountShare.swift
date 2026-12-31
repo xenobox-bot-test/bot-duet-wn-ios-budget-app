@@ -9,7 +9,14 @@ enum AmountShare {
             let money = AmountParser.parse(text, currency: currency, locale: locale),
             money.minorUnits > 0
         else { return nil }
-        return Money(minorUnits: (money.minorUnits + people - 1) / people, currency: currency)
+        return money.share(among: people)
+    }
+}
+
+extension Money {
+    func share(among people: Int) -> Money {
+        let (units, rest) = minorUnits.quotientAndRemainder(dividingBy: people)
+        return Money(minorUnits: units + (rest > 0 ? 1 : 0), currency: currency)
     }
 }
 
