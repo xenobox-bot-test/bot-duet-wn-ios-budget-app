@@ -64,6 +64,13 @@ struct TagRecordsView: View {
         }
         .navigationTitle(tag)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            Button("지출 추가", systemImage: "plus") {
+                editor = ExpenseEditor(
+                    draft: ExpenseDraft(tag: tag, today: .now, in: period, lastDay: summary?.lastDay)
+                )
+            }
+        }
         .expenseSheet($editor)
     }
 
