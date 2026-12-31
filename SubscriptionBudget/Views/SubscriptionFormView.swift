@@ -123,6 +123,13 @@ struct SubscriptionFormView: View {
                         rewritingExplanation: "지난달까지의 모든 결제도 지금 입력한 값으로 다시 계산해요."
                     )
                 }
+                if let charge, charge.cycle != .yearly {
+                    Section {
+                        NavigationLink("1년 요금제와 비교하기") {
+                            YearlyPlanView(charge: charge)
+                        }
+                    }
+                }
                 if let errorMessage {
                     Text(errorMessage)
                         .foregroundStyle(Color.warning)
@@ -156,12 +163,16 @@ struct SubscriptionFormView: View {
     }
 
     private var yearlyCost: Money? {
+        try? charge?.yearlyCost()
+    }
+
+    private var charge: RecurringCharge? {
         guard
             draft.isActive,
             let money = AmountParser.parse(draft.amountText, currency: draft.currency, locale: locale),
             money.minorUnits > 0
         else { return nil }
-        return try? RecurringCharge(money: money, cycle: draft.billingCycle).yearlyCost()
+        return RecurringCharge(money: money, cycle: draft.billingCycle)
     }
 
     private func wonText(for money: Money) -> String {

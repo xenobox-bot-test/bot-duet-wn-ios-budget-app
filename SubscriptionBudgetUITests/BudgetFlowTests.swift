@@ -1082,6 +1082,19 @@ final class BudgetFlowTests: XCTestCase {
             XCTAssertTrue(link.exists, app.debugDescription)
             XCTAssertTrue(link.label.contains("/cancel"), link.label)
             capture("link in a note")
+            let plan = app.buttons["1년 요금제와 비교하기"]
+            for _ in 0..<4 where !app.canTap(plan) {
+                app.swipeUp()
+            }
+            plan.tap()
+            let comparison = app.navigationBars["1년 요금제 비교"]
+            XCTAssertTrue(comparison.appears(within: 10), app.debugDescription)
+            enter("109000", into: "1년 요금")
+            XCTAssertTrue(app.staticTexts["1년에 ₩21,800 아껴요 (16%)"].appears(within: 10), app.debugDescription)
+            XCTAssertTrue(app.staticTexts["10달 넘게 쓰면 1년 요금제가 더 싸요"].exists)
+            capture("yearly plan")
+            comparison.buttons.firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["구독 편집"].appears(within: 10))
         }
 
         app.terminate()
