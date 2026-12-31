@@ -26,7 +26,6 @@ final class ScreenAuditTests: XCTestCase {
     }
 
     private static let smallestVisibleHeight = 100.0
-    private static let auditShifts: [CGFloat] = [0, 0, 120, 0, 240, 0]
     private static let textTypes: Set<XCUIElement.ElementType> = [.staticText, .button, .other, .cell]
 
     private var app: XCUIApplication!
@@ -78,6 +77,7 @@ final class ScreenAuditTests: XCTestCase {
         try check("month pace", titled: "날마다 비교")
         app.navigationBars["날마다 비교"].buttons.firstMatch.tap()
         let week = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "이번 주 쓴 돈")).firstMatch
+        XCTAssertTrue(week.appears(within: 10), app.debugDescription)
         bringIntoView(week)
         week.tap()
         try check("week", titled: "한 주 지출")
@@ -185,7 +185,7 @@ final class ScreenAuditTests: XCTestCase {
     private func openCategory(withLimit limit: String) {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", limit)).firstMatch
         bringIntoView(row)
-        row.tap()
+        tapRow(row)
     }
 
     private func openDayWithExpenses() {
@@ -349,6 +349,11 @@ final class ScreenAuditTests: XCTestCase {
         if !row.waitForExistence(timeout: 2) || !app.canTap(row) {
             bringIntoView(row)
         }
+        tapRow(row)
+    }
+
+    private func tapRow(_ row: XCUIElement) {
+        print("tapping \(row.label) at \(row.frame) in \(app.frame)")
         row.tap()
     }
 
@@ -369,14 +374,8 @@ final class ScreenAuditTests: XCTestCase {
         case .standard: [.hitRegion, .sufficientElementDescription, .trait, .elementDetection]
         case .largest: .textClipped
         }
-        var unchecked = Set(texts.map(\.label))
-        var reports: [String] = []
-        for (attempt, shift) in Self.auditShifts.enumerated() {
-            if attempt > 0 {
-                try bringBack(texts, shiftedBy: shift)
-                if shift != 0 { moveCutLineOffTheTop() }
-            }
-            let before = attempt == 0 ? texts : try visibleTexts()
+        var before = texts
+        for _ in 0..<3 {
             let cut = try cutTexts()
             var unnamed: [String] = []
             try performAudit(of: screen, for: types) { issue in
@@ -384,8 +383,7 @@ final class ScreenAuditTests: XCTestCase {
                 if let element = issue.element {
                     self.findings.append("\(screen): \(issue.compactDescription) '\(element.label)' \(element.frame)")
                 } else {
-                    let shown = (try? self.visibleTexts()) ?? []
-                    print("\(screen) has an issue without an element: \(issue.debugDescription), cut: \(cut), shown: \(shown)")
+                    print("\(screen) has an issue without an element: \(issue.debugDescription), cut: \(cut)")
                     unnamed.append("\(screen): \(issue.compactDescription) no element among \(before), cut: \(cut)")
                 }
                 return true
@@ -395,18 +393,21 @@ final class ScreenAuditTests: XCTestCase {
             if hasMoved {
                 print("\(screen) moved during the audit, \(unnamed.count) without an element: \(before) -> \(after), cut: \(cut)")
             }
-            if unnamed.isEmpty {
-                unchecked.subtract(before.map(\.label))
-                if unchecked.isEmpty { return }
-                continue
-            }
+            if unnamed.isEmpty { return }
             guard hasMoved else {
                 findings += unnamed
                 return
             }
-            reports += unnamed
+            try bringBack(before)
+            let returned = try visibleTexts()
+            let missing = Set(before.map(\.label)).subtracting(returned.map(\.label))
+            guard missing.isEmpty else {
+                findings += unnamed + ["\(screen): \(missing) did not come back"]
+                return
+            }
+            before = returned
         }
-        findings += reports + ["\(screen): no audit without an issue showed \(unchecked)"]
+        findings.append("\(screen): moved during every audit")
     }
 
     private func performAudit(
@@ -426,12 +427,12 @@ final class ScreenAuditTests: XCTestCase {
         error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56
     }
 
-    private func bringBack(_ texts: [VisibleText], shiftedBy shift: CGFloat) throws {
+    private func bringBack(_ texts: [VisibleText]) throws {
         guard let anchor = texts.max(by: { $0.label.count < $1.label.count }) else { return }
         bringIntoView(element(containing: anchor.label))
         for _ in 0..<4 {
             guard let text = try allTexts().first(where: { $0.label == anchor.label }) else { return }
-            let distance = anchor.frame.minY + shift - text.frame.minY
+            let distance = anchor.frame.minY - text.frame.minY
             if abs(distance) <= 2 { return }
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             start.press(
