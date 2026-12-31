@@ -53,8 +53,8 @@ struct MonthWidget: Widget {
                 .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName("이번 달 지출")
-        .description("이번 달 합계와 다음 결제를 보여 줘요.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .description("이번 달 합계와 남은 예산, 다음 결제를 보여 줘요.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
     }
 }
 
@@ -68,7 +68,12 @@ struct MonthEntryView: View {
     let entry: MonthEntry
 
     var body: some View {
-        MonthWidgetView(state: entry.state, isWide: family == .systemMedium)
+        switch family {
+        case .accessoryRectangular, .accessoryInline:
+            LockScreenMonthView(state: entry.state, isInline: family == .accessoryInline)
+        default:
+            MonthWidgetView(state: entry.state, isWide: family == .systemMedium)
+        }
     }
 }
 

@@ -51,6 +51,25 @@ final class WidgetTests: XCTestCase {
         )
     }
 
+    func testTheLockScreenLeadsWithTheBudgetThatIsLeft() throws {
+        let snapshot = try makeSnapshot(isHidden: false)
+        let state = WidgetState(snapshot: snapshot, at: try date(12, 14), calendar: calendar)
+        XCTAssertEqual(state.lockScreenLines, ["예산 ₩59,100 남음", "이번 달 ₩40,900", "내일 음악 ₩10,900"])
+        let withoutBudget = WidgetState.shown(total: "₩40,900", budget: nil, payments: [])
+        XCTAssertEqual(withoutBudget.lockScreenLines, ["이번 달 ₩40,900"])
+        let nextYear = WidgetState(snapshot: snapshot, at: try date(1, 1, year: 2027), calendar: calendar)
+        XCTAssertEqual(nextYear.lockScreenLines, ["앱을 열면 새로 보여요"])
+    }
+
+    func testTheLockScreenShowsNoAmountsWhileTheAppIsLocked() throws {
+        let hidden = WidgetState(snapshot: try makeSnapshot(isHidden: true), at: .now, calendar: calendar)
+        for state in [hidden, .empty] {
+            XCTAssertFalse(state.showsAmounts)
+            XCTAssertEqual(state.lockScreenLines.count, 1)
+            XCTAssertFalse(state.lockScreenLines.joined().contains("₩"))
+        }
+    }
+
     func testTheWidgetChangesAtMidnight() throws {
         let dates = WidgetState.changeDates(after: try date(12, 10), calendar: calendar)
         XCTAssertEqual(dates.count, 8)
@@ -74,14 +93,24 @@ final class WidgetTests: XCTestCase {
                     .padding(16)
                     .frame(width: isWide ? 338 : 158, height: 158)
                     .background(Color.white)
-                let renderer = ImageRenderer(content: view)
-                renderer.scale = 2
-                let attachment = XCTAttachment(image: try XCTUnwrap(renderer.uiImage))
-                attachment.name = "widget \(name) \(isWide ? "wide" : "small")"
-                attachment.lifetime = .keepAlways
-                add(attachment)
+                try attach(view, named: "widget \(name) \(isWide ? "wide" : "small")")
             }
+            try attach(
+                LockScreenMonthView(state: state, isInline: false)
+                    .frame(width: 172, height: 76)
+                    .background(Color.white),
+                named: "lock screen \(name)"
+            )
         }
+    }
+
+    private func attach(_ view: some View, named name: String) throws {
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 2
+        let attachment = XCTAttachment(image: try XCTUnwrap(renderer.uiImage))
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     private func upcoming(_ distance: String) -> WidgetState.Upcoming {
