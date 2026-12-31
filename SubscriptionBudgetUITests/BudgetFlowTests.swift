@@ -947,12 +947,20 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "Lunch").appears(within: 10))
         app.tabBars.buttons["요약"].tap()
         let year = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "년 요약")).firstMatch
+        let weekdays = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "요일")).firstMatch
         let tag = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "#gym ")).firstMatch
-        for row in [year, tag] {
+        for row in [year, weekdays, tag] {
             for _ in 0..<6 where !app.canTap(row) {
                 app.swipeUp()
             }
             row.tap()
+            if row == weekdays {
+                let page = app.navigationBars["요일마다 쓴 돈"]
+                XCTAssertTrue(page.appears(within: 10), app.debugDescription)
+                capture("spending by weekday")
+                page.buttons.firstMatch.tap()
+                XCTAssertTrue(app.navigationBars["1년 요약"].appears(within: 10))
+            }
         }
         XCTAssertTrue(app.navigationBars["#gym"].appears(within: 10))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Gym")).firstMatch.exists)
