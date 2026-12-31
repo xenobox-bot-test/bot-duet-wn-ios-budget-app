@@ -13,6 +13,14 @@ struct DaySpending: Equatable, Sendable {
 }
 
 extension [Expense] {
+    func spent(onWeekday weekday: Int, in period: Range<Date>, calendar: Calendar) -> [Expense] {
+        filter {
+            let day = $0.spentDate(in: calendar)
+            return period.contains(day) && calendar.component(.weekday, from: day) == weekday
+        }
+        .sorted { ($0.spentAt, $1.title) > ($1.spentAt, $0.title) }
+    }
+
     func spent(on day: Date, calendar: Calendar) -> [Expense] {
         let margin = 3.0 * 24 * 60 * 60
         return filter {

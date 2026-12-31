@@ -16,7 +16,17 @@ struct WeekdaySpendingView: View {
                     .foregroundStyle(Color.supporting)
             } else {
                 Section {
-                    ForEach(week) { row($0, in: week) }
+                    ForEach(week) { weekday in
+                        if weekday.expenseCount > 0 {
+                            NavigationLink {
+                                WeekdayRecordsView(weekday: weekday.number, period: period)
+                            } label: {
+                                row(weekday, in: week)
+                            }
+                        } else {
+                            row(weekday, in: week)
+                        }
+                    }
                 } footer: {
                     Text("구독 결제는 빼고, 지출로 적은 돈만 더했어요. 평균은 첫 기록이 있는 날부터 세요.")
                         .foregroundStyle(Color.supporting)
