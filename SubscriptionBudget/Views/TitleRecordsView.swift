@@ -31,6 +31,11 @@ struct TitleRecordsView: View {
                         .font(.subheadline)
                         .foregroundStyle(Color.supporting)
                 }
+                if let latest = found.first, period.contains(.now) {
+                    Button("오늘 다시 기록", systemImage: "plus.square.on.square") {
+                        recordAgain(latest)
+                    }
+                }
             }
             Section {
                 ForEach(found) { expense in
@@ -106,6 +111,14 @@ struct TitleRecordsView: View {
     private func average(of expenses: [Expense]) -> String? {
         guard let amounts = try? expenses.map({ try $0.datedAmount(in: calendar) }) else { return nil }
         return FoundSpending(expenses: amounts, today: .now, calendar: calendar)?.sentence(locale: locale)
+    }
+
+    private func recordAgain(_ expense: Expense) {
+        guard let draft = try? ExpenseDraft(expense: expense, calendar: calendar, locale: locale) else {
+            errorMessage = "이 지출을 다시 기록할 수 없어요"
+            return
+        }
+        editor = ExpenseEditor(draft: draft.repeated(on: .now, named: title))
     }
 
     private func edit(_ expense: Expense) {

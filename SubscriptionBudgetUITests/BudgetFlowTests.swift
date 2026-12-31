@@ -394,6 +394,13 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(text(containing: "지출 2건, ₩108,000").appears(within: 10))
         XCTAssertTrue(text(containing: "한 번에 평균 ₩54,000").exists)
         capture("records of one title")
+        app.buttons["오늘 다시 기록"].tap()
+        XCTAssertTrue(app.navigationBars["지출 추가"].appears(within: 10))
+        XCTAssertEqual(app.textFields["내용"].value as? String, "택시")
+        XCTAssertEqual(app.textFields["금액"].value as? String, "54000")
+        capture("same expense recorded today")
+        app.navigationBars["지출 추가"].buttons["취소"].tap()
+        XCTAssertTrue(app.navigationBars["지출 추가"].disappears(within: 10))
         app.navigationBars["택시"].buttons["이름 바꾸기"].tap()
         let newName = app.alerts.textFields.firstMatch
         XCTAssertTrue(newName.appears(within: 10))

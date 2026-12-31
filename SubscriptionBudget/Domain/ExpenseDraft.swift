@@ -70,8 +70,9 @@ struct ExpenseDraft: Equatable {
         currency = money.currency
     }
 
-    func repeated(on day: Date) -> ExpenseDraft {
+    func repeated(on day: Date, named title: String? = nil) -> ExpenseDraft {
         var copy = self
+        copy.title = title ?? self.title
         copy.spentAt = day
         copy.receipt = nil
         copy.instalments = 1
