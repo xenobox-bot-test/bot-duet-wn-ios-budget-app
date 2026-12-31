@@ -353,11 +353,9 @@ struct ExpenseListView: View {
 
     private func averageText(_ expenses: [Expense]) -> String? {
         guard
-            let amounts = try? expenses.map({ try $0.datedAmount(in: calendar) }),
-            let found = FoundSpending(expenses: amounts, today: .now, calendar: calendar)
+            let amounts = try? expenses.map({ try $0.datedAmount(in: calendar) })
         else { return nil }
-        let average = "한 번에 평균 \(found.average.formatted(locale: locale))"
-        return found.latest.map { "\(average), 마지막은 \($0.displayText)" } ?? average
+        return FoundSpending(expenses: amounts, today: .now, calendar: calendar)?.sentence(locale: locale)
     }
 
     private func total(_ expenses: [Expense]) -> String {

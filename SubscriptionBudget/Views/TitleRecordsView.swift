@@ -26,6 +26,11 @@ struct TitleRecordsView: View {
                 }
                 .font(.headline)
                 .accessibilityElement(children: .combine)
+                if let average = average(of: found) {
+                    Text(average)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.supporting)
+                }
             }
             Section {
                 ForEach(found) { expense in
@@ -96,6 +101,11 @@ struct TitleRecordsView: View {
     private func total(of expenses: [Expense]) -> String {
         let totals = try? SpendingCalculator.totalsByCurrency(of: expenses.map { try $0.money() })
         return totals?.formattedList(locale: locale) ?? "합계 확인 필요"
+    }
+
+    private func average(of expenses: [Expense]) -> String? {
+        guard let amounts = try? expenses.map({ try $0.datedAmount(in: calendar) }) else { return nil }
+        return FoundSpending(expenses: amounts, today: .now, calendar: calendar)?.sentence(locale: locale)
     }
 
     private func edit(_ expense: Expense) {

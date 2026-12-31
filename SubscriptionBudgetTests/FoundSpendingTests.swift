@@ -22,6 +22,28 @@ final class FoundSpendingTests: XCTestCase {
         XCTAssertNil(planned?.latest)
     }
 
+    func testIntervalNeedsThreeDaysUntilToday() throws {
+        XCTAssertEqual(try found([spent(1, on: 1), spent(1, on: 10), spent(1, on: 22)])?.interval, 11)
+        XCTAssertEqual(try found([spent(1, on: 23), spent(1, on: 24), spent(1, on: 25)])?.interval, 1)
+        XCTAssertNil(try found([spent(1, on: 1), spent(1, on: 1), spent(1, on: 9)])?.interval)
+        XCTAssertNil(try found([spent(1, on: 1), spent(1, on: 9), spent(1, on: 30)])?.interval)
+    }
+
+    func testSentenceSaysHowOften() throws {
+        let locale = Locale(identifier: "ko_KR")
+        XCTAssertEqual(
+            try found([spent(4_500, on: 1), spent(5_000, on: 22), spent(4_600, on: 10)])?.sentence(locale: locale),
+            "한 번에 평균 ₩4,700, 약 11일마다, 마지막은 3일 전"
+        )
+        XCTAssertEqual(
+            try found([spent(3, on: 23), spent(3, on: 24), spent(3, on: 25)])?.sentence(locale: locale),
+            "한 번에 평균 ₩3, 거의 날마다, 마지막은 오늘"
+        )
+        XCTAssertEqual(
+            try found([spent(1, on: 26), spent(3, on: 30)])?.sentence(locale: locale), "한 번에 평균 ₩2"
+        )
+    }
+
     func testOneExpenseAndMixedCurrenciesHaveNoAverage() throws {
         XCTAssertNil(try found([]))
         XCTAssertNil(try found([spent(1_000, on: 1)]))

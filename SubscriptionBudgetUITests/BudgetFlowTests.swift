@@ -392,6 +392,7 @@ final class BudgetFlowTests: XCTestCase {
         }
         XCTAssertTrue(app.navigationBars["택시"].appears(within: 10))
         XCTAssertTrue(text(containing: "지출 2건, ₩108,000").appears(within: 10))
+        XCTAssertTrue(text(containing: "한 번에 평균 ₩54,000").exists)
         capture("records of one title")
         app.navigationBars["택시"].buttons["이름 바꾸기"].tap()
         let newName = app.alerts.textFields.firstMatch
@@ -994,7 +995,10 @@ final class BudgetFlowTests: XCTestCase {
         app.searchFields.firstMatch.tap()
         app.searchFields.firstMatch.typeText("gym\n")
         XCTAssertTrue(text(containing: "찾은 지출 3건, ₩150,000").appears(within: 10))
-        XCTAssertTrue(app.staticTexts["한 번에 평균 ₩50,000, 마지막은 오늘"].exists)
+        let average = app.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH %@ AND label ENDSWITH %@", "한 번에 평균 ₩50,000, 약 ", "일마다, 마지막은 오늘"
+        ))
+        XCTAssertTrue(average.firstMatch.exists, app.debugDescription)
         capture("average of what was found")
 
         app.tabBars.buttons["구독"].tap()
