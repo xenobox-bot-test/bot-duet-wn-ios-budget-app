@@ -75,6 +75,7 @@ struct YearSummaryView: View {
             if let average = summary.average {
                 row("한 달 평균 (\(average.monthCount)달)", average.totals)
             }
+            YearSavingRow(months: summary.months, today: today)
             if let spentPeriod, !summary.expenseTotals.isEmpty {
                 NavigationLink {
                     WeekdaySpendingView(period: spentPeriod)

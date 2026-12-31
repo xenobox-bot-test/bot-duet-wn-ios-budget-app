@@ -18,6 +18,9 @@ enum UITestSeed {
             music.note = environment["UITEST_SUBSCRIPTION_NOTE"] ?? ""
             context.insert(music)
         }
+        if let income = environment["UITEST_INCOME"] {
+            UserDefaults.app.set(income, forKey: MonthlyIncome.key)
+        }
         if environment["UITEST_RECEIPT"] != nil {
             context.insert(expenseWithReceipt())
         }
