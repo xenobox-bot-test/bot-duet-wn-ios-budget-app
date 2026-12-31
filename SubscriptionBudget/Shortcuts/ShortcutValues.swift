@@ -1,4 +1,5 @@
 import AppIntents
+import Foundation
 
 extension SpendingCategory: AppEnum {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "분류"
@@ -25,4 +26,13 @@ extension Currency: AppEnum {
 
 extension ExpenseDraftError: CustomLocalizedStringResourceConvertible {
     var localizedStringResource: LocalizedStringResource { "\(message)" }
+}
+
+extension BudgetStatus {
+    func sentence(for scope: BudgetScope, locale: Locale) -> String {
+        let amount = difference.formatted(locale: locale)
+        return level == .exceeded
+            ? "\(scope.displayName) 예산을 \(amount) 넘었어요."
+            : "\(scope.displayName) 예산은 \(amount) 남았어요."
+    }
 }

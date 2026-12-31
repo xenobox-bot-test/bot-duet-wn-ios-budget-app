@@ -31,7 +31,41 @@ struct AddExpenseIntent: AppIntent {
         let context = try AppStore.shared.get().mainContext
         let values = try record(in: context)
         try? WidgetSnapshot.publish(from: context)
-        return .result(dialog: "\(values.title) \(values.money.formatted()) 기록했어요")
+        return .result(dialog: "\(answer(after: values, in: context))")
+    }
+
+    @MainActor
+    func answer(
+        after values: ValidExpense,
+        in context: ModelContext,
+        calendar: Calendar = .current,
+        locale: Locale = .current
+    ) -> String {
+        let budgets = (try? budgets(for: values, in: context, calendar: calendar)) ?? []
+        let recorded = "\(values.title) \(values.money.formatted(locale: locale)) 기록했어요."
+        return ([recorded] + budgets.map { $0.status.sentence(for: $0.scope, locale: locale) })
+            .joined(separator: " ")
+    }
+
+    @MainActor
+    private func budgets(
+        for values: ValidExpense, in context: ModelContext, calendar: Calendar
+    ) throws -> [(scope: BudgetScope, status: BudgetStatus)] {
+        let summary = try MonthlySummary(
+            expenses: context.fetch(FetchDescriptor<Expense>()),
+            subscriptions: context.fetch(FetchDescriptor<RecurringSubscription>()),
+            budgets: context.fetch(FetchDescriptor<CategoryBudget>()),
+            monthOf: values.spentAt,
+            calendar: calendar
+        )
+        let scopes: [BudgetScope] = [.category(values.category), .total]
+        return scopes.compactMap { scope in
+            guard
+                let status = summary.budget(for: scope),
+                status.limit.currency == values.money.currency
+            else { return nil }
+            return (scope, status)
+        }
     }
 
     @MainActor
