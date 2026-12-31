@@ -755,7 +755,17 @@ final class BudgetFlowTests: XCTestCase {
         capture("year savings")
         savings.buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["1년 요약"].appears(within: 10))
-        app.buttons.matching(identifier: "year-month").firstMatch.tap()
+        let january = app.buttons.matching(identifier: "year-month").firstMatch
+        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        for _ in 0..<8 where !app.canTap(january) {
+            middle.press(
+                forDuration: 0.1,
+                thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -200)),
+                withVelocity: .slow,
+                thenHoldForDuration: 0.2
+            )
+        }
+        january.tap()
         XCTAssertTrue(app.navigationBars["월간 요약"].appears(within: 10))
         for _ in 0..<4 where !app.buttons["이전 달"].exists {
             app.swipeDown()
