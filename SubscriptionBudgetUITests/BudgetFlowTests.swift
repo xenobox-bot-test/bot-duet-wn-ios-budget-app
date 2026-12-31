@@ -1025,6 +1025,8 @@ final class BudgetFlowTests: XCTestCase {
         }
         XCTAssertTrue(app.navigationBars["#gym"].appears(within: 10))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Gym")).firstMatch.exists)
+        XCTAssertTrue(app.buttons["나눠 낼 금액 알려 주기"].exists, app.debugDescription)
+        XCTAssertTrue(text(containing: "2명이 나눠 내기").exists)
         capture("year of one tag")
         app.tabBars.buttons["지출"].tap()
         XCTAssertTrue(text(containing: "Lunch").appears(within: 10))

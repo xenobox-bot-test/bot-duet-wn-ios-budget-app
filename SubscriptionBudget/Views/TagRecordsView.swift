@@ -6,6 +6,7 @@ struct TagRecordsView: View {
     @Environment(\.locale) private var locale
     @Query private var expenses: [Expense]
     @State private var editor: ExpenseEditor?
+    @State private var people = AmountShare.people.lowerBound
 
     let tag: String
     let period: Range<Date>
@@ -41,6 +42,15 @@ struct TagRecordsView: View {
                         .foregroundStyle(Color.supporting)
                 }
             }
+            if let split = self.split(of: found, summary) {
+                Section {
+                    Stepper("\(people)명이 나눠 내기", value: $people, in: AmountShare.people)
+                    LabeledContent("한 사람 몫", value: split.shares.formattedList(locale: locale))
+                    ShareLink(item: split.text(categoryName: \.displayName, locale: locale)) {
+                        Label("나눠 낼 금액 알려 주기", systemImage: "square.and.arrow.up")
+                    }
+                }
+            }
             Section {
                 ForEach(found) { expense in
                     Button {
@@ -63,9 +73,29 @@ struct TagRecordsView: View {
             .sorted { $0.spentAt > $1.spentAt }
     }
 
-    private func sentence(for summary: TagSummary) -> String {
+    private func split(of expenses: [Expense], _ summary: TagSummary?) -> TagSplit? {
+        guard
+            let summary,
+            let totals = try? SpendingCalculator.totalsByCurrency(of: expenses.map { try $0.money() }),
+            totals.contains(where: { $0.minorUnits > 0 })
+        else { return nil }
+        return TagSplit(
+            tag: tag,
+            days: days(of: summary),
+            totals: totals,
+            categories: summary.categories,
+            people: people
+        )
+    }
+
+    private func days(of summary: TagSummary) -> String {
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone).month().day()
-        let days = "\(summary.firstDay.formatted(style)) ~ \(summary.lastDay.formatted(style))"
+        let first = summary.firstDay.formatted(style)
+        return summary.dayCount > 1 ? "\(first) ~ \(summary.lastDay.formatted(style))" : first
+    }
+
+    private func sentence(for summary: TagSummary) -> String {
+        let days = self.days(of: summary)
         guard !summary.dailyAverage.isEmpty else { return days }
         let average = summary.dailyAverage.formattedList(locale: locale)
         return "\(days), \(summary.dayCount)일 동안 하루 평균 \(average)"
