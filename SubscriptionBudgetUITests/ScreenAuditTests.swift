@@ -91,6 +91,8 @@ final class ScreenAuditTests: XCTestCase {
         openCategory(withLimit: "한도 ₩100,000")
         try check("category records", titled: "식비")
         app.navigationBars["식비"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["월간 요약"].appears(within: 10))
+        reopen()
         bringIntoView(element(containing: "감기약과 진료비"))
         dragTowardsTheEnd()
         moveCutLineOffTheTop()
@@ -179,6 +181,13 @@ final class ScreenAuditTests: XCTestCase {
         openDayWithExpenses()
         try check("calendar day", titled: "월별 고정 지출")
         XCTAssertTrue(findings.isEmpty, "\n" + findings.joined(separator: "\n"))
+    }
+
+    private func reopen() {
+        app.terminate()
+        app.launchEnvironment["UITEST_SAMPLE_RECORDS"] = nil
+        app.launch()
+        XCTAssertTrue(app.navigationBars["월간 요약"].appears(within: 20), app.debugDescription)
     }
 
     private func openCategory(withLimit limit: String) {
