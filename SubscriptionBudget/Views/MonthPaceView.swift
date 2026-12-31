@@ -61,15 +61,18 @@ struct MonthPaceView: View {
         if !changes.isEmpty {
             Section {
                 ForEach(changes) { change in
-                    AdaptiveRow {
-                        HStack {
-                            CategoryIcon(category: change.category)
-                            Text(change.category.displayName)
+                    NavigationLink {
+                        CategoryRecordsView(category: change.category, month: month, today: today)
+                    } label: {
+                        AdaptiveRow {
+                            HStack {
+                                CategoryIcon(category: change.category)
+                                Text(change.category.displayName)
+                            }
+                        } trailing: {
+                            Text(change.sentence(locale: locale))
                         }
-                    } trailing: {
-                        Text(change.sentence(locale: locale))
                     }
-                    .accessibilityElement(children: .combine)
                 }
             } header: {
                 Text("분류별로 달라진 돈")
