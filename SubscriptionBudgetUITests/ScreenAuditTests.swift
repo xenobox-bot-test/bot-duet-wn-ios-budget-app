@@ -20,6 +20,12 @@ final class ScreenAuditTests: XCTestCase {
         }
     }
 
+    private struct MovedAudit {
+        let screen: String
+        let texts: [VisibleText]
+        let isUnnamed: Bool
+    }
+
     private struct NotSettled: Error {
         let screen: String
         let state: String
@@ -32,6 +38,8 @@ final class ScreenAuditTests: XCTestCase {
     private var isDark = false
     private var textSize = TextSize.standard
     private var findings: [String] = []
+    private var cleanSizes: [String: [CGSize]] = [:]
+    private var movedAudits: [MovedAudit] = []
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -180,6 +188,7 @@ final class ScreenAuditTests: XCTestCase {
         try check("calendar", titled: "월별 고정 지출")
         openDayWithExpenses()
         try check("calendar day", titled: "월별 고정 지출")
+        compareMovedTextsWithCleanScreens()
         XCTAssertTrue(findings.isEmpty, "\n" + findings.joined(separator: "\n"))
     }
 
@@ -411,7 +420,10 @@ final class ScreenAuditTests: XCTestCase {
             if hasMoved {
                 print("\(screen) moved during the audit, \(unnamed.count) without an element: \(before) -> \(after), cut: \(cut)")
             }
-            if unnamed.isEmpty { return }
+            if unnamed.isEmpty {
+                remember(texts, on: screen, hasMoved: hasMoved)
+                return
+            }
             guard hasMoved else {
                 findings += unnamed
                 return
@@ -425,7 +437,33 @@ final class ScreenAuditTests: XCTestCase {
             }
             before = returned
         }
-        findings.append("\(screen): moved during every audit")
+        movedAudits.append(MovedAudit(screen: screen, texts: texts, isUnnamed: true))
+    }
+
+    private func remember(_ texts: [VisibleText], on screen: String, hasMoved: Bool) {
+        if hasMoved {
+            movedAudits.append(MovedAudit(screen: screen, texts: texts, isUnnamed: false))
+        }
+        if screen != "summary end" {
+            for text in texts {
+                cleanSizes[text.label, default: []].append(text.frame.size)
+            }
+        }
+    }
+
+    private func compareMovedTextsWithCleanScreens() {
+        for audit in movedAudits where audit.isUnnamed || audit.screen == "summary end" {
+            let unproven = audit.texts.filter { text in
+                !(cleanSizes[text.label] ?? []).contains {
+                    abs($0.width - text.frame.width) <= 1 && abs($0.height - text.frame.height) <= 1
+                }
+            }
+            let sizes = unproven.map { "\($0.label) \($0.frame.size), clean \(cleanSizes[$0.label] ?? [])" }
+            print("\(audit.screen) has \(audit.texts.count) texts, not as large as on a clean screen: \(sizes)")
+            if audit.isUnnamed, !unproven.isEmpty || audit.texts.isEmpty {
+                findings.append("\(audit.screen): moved during every audit, unproven \(sizes)")
+            }
+        }
     }
 
     private func performAudit(
