@@ -23,6 +23,14 @@ final class RecentPeriodsTests: XCTestCase {
         )
     }
 
+    func testDaysGoBackAcrossALeapDay() throws {
+        let noon = try day(2028, 3, 1).addingTimeInterval(12 * 60 * 60)
+        XCTAssertEqual(
+            RecentPeriods.starts(of: .day, endingAt: noon, count: 3, calendar: calendar),
+            [try day(2028, 3, 1), try day(2028, 2, 29), try day(2028, 2, 28)]
+        )
+    }
+
     private func day(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
         try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: day)))
     }

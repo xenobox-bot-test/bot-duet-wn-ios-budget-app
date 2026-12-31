@@ -5,16 +5,20 @@ struct DayRecordsView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Query private var expenses: [Expense]
+    @State private var day: Date
     @State private var editor: ExpenseEditor?
 
-    let day: Date
+    init(day: Date) {
+        _day = State(initialValue: day)
+    }
 
     var body: some View {
         let spent = expenses.spent(on: day, calendar: calendar).sorted { $0.spentAt > $1.spentAt }
         List {
             Section {
+                PeriodPicker(date: $day, unit: .day)
                 if spent.isEmpty {
-                    Text("오늘은 아직 쓴 돈이 없어요")
+                    Text(isToday ? "오늘은 아직 쓴 돈이 없어요" : "이 날에는 쓴 돈이 없어요")
                         .foregroundStyle(Color.supporting)
                 } else if let spending = try? DaySpending(expenses: spent, on: day, calendar: calendar) {
                     LabeledContent("합계", value: spending.totals.formattedList(locale: locale))
@@ -28,19 +32,20 @@ struct DayRecordsView: View {
                     }
                     .buttonStyle(.plain)
                 }
-            } header: {
-                Text(day, format: .dateTime.month().day().weekday())
-                    .foregroundStyle(Color.supporting)
             }
         }
-        .navigationTitle("오늘 쓴 돈")
+        .navigationTitle(isToday ? "오늘 쓴 돈" : "하루 지출")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             Button("지출 추가", systemImage: "plus") {
-                editor = ExpenseEditor(draft: ExpenseDraft(today: .now))
+                editor = ExpenseEditor(draft: ExpenseDraft(today: isToday ? .now : day))
             }
         }
         .expenseSheet($editor)
+    }
+
+    private var isToday: Bool {
+        calendar.isDate(day, inSameDayAs: .now)
     }
 
     private func edit(_ expense: Expense) {
