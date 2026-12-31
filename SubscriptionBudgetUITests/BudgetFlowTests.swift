@@ -733,6 +733,7 @@ final class BudgetFlowTests: XCTestCase {
     func testYearSummaryOpensAMonth() {
         app.launchEnvironment["UITEST_SUBSCRIPTION_MONTHS_AGO"] = "24"
         app.launchEnvironment["UITEST_SUBSCRIPTION_NOTE"] = "netflix.com/cancel"
+        app.launchEnvironment["UITEST_INCOME"] = "24000=100000"
         app.launch()
         let year = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "년 요약")).firstMatch
         for _ in 0..<4 where !app.canTap(year) {
@@ -747,6 +748,13 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["달마다 나눈 표로 내보내기"].exists)
         XCTAssertTrue(text(containing: "한 달 평균 (12달)").exists)
         capture("year summary")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "수입에서 모은 돈 (12달)")).firstMatch.tap()
+        let savings = app.navigationBars["1년에 모은 돈"]
+        XCTAssertTrue(savings.appears(within: 10), app.debugDescription)
+        XCTAssertTrue(text(containing: "₩1,069,200 (89%)").appears(within: 10), app.debugDescription)
+        capture("year savings")
+        savings.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["1년 요약"].appears(within: 10))
         app.buttons.matching(identifier: "year-month").firstMatch.tap()
         XCTAssertTrue(app.navigationBars["월간 요약"].appears(within: 10))
         for _ in 0..<4 where !app.buttons["이전 달"].exists {
