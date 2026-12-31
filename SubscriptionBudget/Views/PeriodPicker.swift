@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PeriodPicker: View {
     enum Unit {
+        case day
         case week
         case month
         case year
@@ -70,6 +71,7 @@ struct PeriodPicker: View {
 
     private var component: Calendar.Component {
         switch unit {
+        case .day: .day
         case .week: .weekOfYear
         case .month: .month
         case .year: .year
@@ -78,6 +80,7 @@ struct PeriodPicker: View {
 
     private var wayBack: String {
         switch unit {
+        case .day: "오늘로"
         case .week: "이번 주로"
         case .month: "이번 달로"
         case .year: "올해로"
@@ -95,6 +98,7 @@ struct PeriodPicker: View {
 
     private var recentCount: Int {
         switch unit {
+        case .day: 7
         case .week: 8
         case .month: 12
         case .year: 5
@@ -104,6 +108,8 @@ struct PeriodPicker: View {
     private func title(of date: Date) -> String {
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
         switch unit {
+        case .day:
+            return date.formatted(style.month().day().weekday())
         case .week:
             guard
                 let start = calendar.dateInterval(of: .weekOfYear, for: date)?.start,
@@ -119,6 +125,7 @@ struct PeriodPicker: View {
 
     private var name: String {
         switch unit {
+        case .day: "날"
         case .week: "주"
         case .month: "달"
         case .year: "해"
