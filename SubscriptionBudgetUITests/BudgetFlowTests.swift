@@ -675,6 +675,14 @@ final class BudgetFlowTests: XCTestCase {
         let lunch = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "점심")).firstMatch
         XCTAssertEqual(app.buttons.matching(identifier: "chart-month").count, 6)
         capture("category trend")
+        app.navigationBars["식비"].buttons["지출 추가"].tap()
+        XCTAssertTrue(app.navigationBars["지출 추가"].appears(within: 10))
+        let chosen = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "분류")).firstMatch
+        XCTAssertTrue(chosen.appears(within: 10))
+        XCTAssertTrue(shown(chosen).contains("식비"), shown(chosen))
+        capture("expense added in a category")
+        app.navigationBars["지출 추가"].buttons["취소"].tap()
+        XCTAssertTrue(app.navigationBars["지출 추가"].disappears(within: 10))
         for _ in 0..<4 where !app.canTap(lunch) {
             app.swipeUp()
         }

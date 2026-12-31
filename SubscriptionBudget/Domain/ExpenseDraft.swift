@@ -28,6 +28,17 @@ struct ExpenseDraft: Equatable {
         spentAt = today
     }
 
+    init(category: SpendingCategory, monthOf month: Date, today: Date, calendar: Calendar) {
+        self.init(today: today)
+        self.category = category
+        guard
+            let interval = calendar.dateInterval(of: .month, for: month),
+            !(interval.start <= today && today < interval.end)
+        else { return }
+        let lastDay = calendar.date(byAdding: .day, value: -1, to: interval.end) ?? interval.start
+        spentAt = today < interval.start ? interval.start : lastDay
+    }
+
     init(expense: Expense, calendar: Calendar, locale: Locale = .current) throws {
         let money = try expense.money()
         title = expense.title
