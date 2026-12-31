@@ -42,15 +42,27 @@ struct BudgetHistoryView: View {
             Text("\(history.months.count)달 가운데 \(history.keptCount)달을 지켰어요")
                 .font(.headline)
             ForEach(history.months) { month in
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(name(of: month.start))
-                    BudgetProgress(budget: month.status)
+                NavigationLink {
+                    records(in: history.scope, monthOf: month.start)
+                } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(name(of: month.start))
+                        BudgetProgress(budget: month.status)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
-                .accessibilityElement(children: .combine)
             }
         } header: {
             Text(history.scope.displayName)
                 .foregroundStyle(Color.supporting)
+        }
+    }
+
+    @ViewBuilder
+    private func records(in scope: BudgetScope, monthOf month: Date) -> some View {
+        switch scope {
+        case .total: MonthPaceView(month: month, today: today)
+        case .category(let category): CategoryRecordsView(category: category, month: month, today: today)
         }
     }
 
