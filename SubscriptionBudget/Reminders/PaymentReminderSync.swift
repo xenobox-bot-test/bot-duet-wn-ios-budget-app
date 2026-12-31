@@ -9,6 +9,7 @@ struct PaymentReminderSync: ViewModifier {
     @Environment(AppLock.self) private var lock
     @Environment(RecordReminder.self) private var recordReminder
     @Environment(SummaryReminder.self) private var summaryReminder
+    @AppStorage(ReminderPlanner.minutesKey) private var minutes = ReminderPlanner.usualMinutes
     @Query private var subscriptions: [RecurringSubscription]
     @State private var scheduler = ReminderScheduler()
 
@@ -21,6 +22,7 @@ struct PaymentReminderSync: ViewModifier {
             .onChange(of: sources, initial: true) { schedule() }
             .onChange(of: lock.isEnabled) { schedule() }
             .onChange(of: limit) { schedule() }
+            .onChange(of: minutes) { schedule() }
             .onChange(of: scenePhase) {
                 if scenePhase == .active { schedule() }
             }
@@ -41,8 +43,13 @@ struct PaymentReminderSync: ViewModifier {
 
     private func schedule() {
         scheduler.replaceAll(
-            with: ReminderPlanner(calendar: calendar, locale: locale, showsAmounts: !lock.isEnabled)
-                .reminders(for: sources, after: .now, limit: limit),
+            with: ReminderPlanner(
+                calendar: calendar,
+                locale: locale,
+                showsAmounts: !lock.isEnabled,
+                minutes: minutes
+            )
+            .reminders(for: sources, after: .now, limit: limit),
             in: center,
             calendar: calendar
         )

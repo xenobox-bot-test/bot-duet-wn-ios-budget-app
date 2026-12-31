@@ -61,6 +61,29 @@ final class ReminderPlannerTests: XCTestCase {
         )
     }
 
+    func testChosenTimeIsUsedForEveryReminder() throws {
+        let source = try source(.oneDayBefore, start: (2026, 12, 31))
+        var evening = planner
+        evening.minutes = 20 * 60 + 30
+        let now = try date(2026, 12, 30, hour: 10)
+        XCTAssertEqual(
+            evening.reminders(for: [source], after: now).prefix(2).map(\.fireAt),
+            [
+                try date(2026, 12, 30, hour: 20).addingTimeInterval(30 * 60),
+                try date(2027, 1, 30, hour: 20).addingTimeInterval(30 * 60)
+            ]
+        )
+        XCTAssertEqual(planner.reminders(for: [source], after: now).first?.fireAt, try date(2027, 1, 30, hour: 9))
+        XCTAssertEqual(
+            evening.reminders(for: [source], after: now).dropFirst().first?.identifier,
+            planner.reminders(for: [source], after: now).first?.identifier
+        )
+        evening.minutes = 24 * 60
+        XCTAssertEqual(
+            evening.reminders(for: [source], after: now), planner.reminders(for: [source], after: now)
+        )
+    }
+
     func testOnlyTheSoonestRemindersFitTheSystemLimit() throws {
         let sources = try (1...28).map { try source(.sameDay, start: (2026, 11, $0)) }
         let now = try date(2026, 12, 1)
