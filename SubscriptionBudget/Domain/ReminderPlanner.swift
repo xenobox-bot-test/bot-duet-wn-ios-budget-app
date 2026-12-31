@@ -26,11 +26,17 @@ struct PaymentReminder: Equatable, Sendable {
 
 struct ReminderPlanner {
     static let systemLimit = 64
-    static let hour = 9
+    static let minutesKey = "paymentReminderMinutes"
+    static let usualMinutes = 9 * 60
 
     let calendar: Calendar
     var locale = Locale.current
     var showsAmounts = true
+    var minutes = ReminderPlanner.usualMinutes
+
+    static func valid(_ minutes: Int) -> Int {
+        (0..<24 * 60).contains(minutes) ? minutes : usualMinutes
+    }
 
     func reminders(
         for sources: [ReminderSource],
@@ -63,9 +69,10 @@ struct ReminderPlanner {
     }
 
     private func reminder(for source: ReminderSource, payment: Date) -> PaymentReminder? {
+        let start = Self.valid(minutes)
         guard
             let day = calendar.date(byAdding: .day, value: -source.timing.rawValue, to: payment),
-            let fireAt = calendar.date(bySettingHour: Self.hour, minute: 0, second: 0, of: day)
+            let fireAt = calendar.date(bySettingHour: start / 60, minute: start % 60, second: 0, of: day)
         else { return nil }
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
             .month()

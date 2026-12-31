@@ -1171,6 +1171,12 @@ final class BudgetFlowTests: XCTestCase {
         summary.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertTrue(summary.shows("1", within: 10), summary.debugDescription)
         capture("monthly reminder")
+        let paymentTime = text(containing: "결제를 알릴 시각")
+        for _ in 0..<4 where !paymentTime.exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(paymentTime.exists, app.debugDescription)
+        capture("payment reminder time")
         editSubscription {
             chooseReminder("3일 전")
             XCTAssertTrue(reminderPicker(showing: "3일 전").appears(within: 10))
