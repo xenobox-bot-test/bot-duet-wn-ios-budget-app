@@ -38,10 +38,7 @@ struct CheckSpendingIntent: AppIntent {
             sentences.append("이번 달은 구독까지 \(summary.totals.formattedList(locale: locale)) 들어요.")
         }
         if let budget = summary.totalBudget {
-            let difference = budget.difference.formatted(locale: locale)
-            sentences.append(
-                budget.level == .exceeded ? "전체 예산을 \(difference) 넘었어요." : "전체 예산은 \(difference) 남았어요."
-            )
+            sentences.append(budget.sentence(for: .total, locale: locale))
         }
         return sentences.joined(separator: " ")
     }

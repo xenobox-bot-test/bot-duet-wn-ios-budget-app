@@ -39,6 +39,29 @@ final class AddExpenseIntentTests: XCTestCase {
         XCTAssertEqual(latest.category, .food)
     }
 
+    func testTheAnswerTellsTheBudgetThatIsLeft() throws {
+        let locale = Locale(identifier: "ko_KR")
+        let date = Date(timeIntervalSince1970: 1_798_182_000)
+        func answer(_ intent: AddExpenseIntent) throws -> String {
+            let values = try intent.record(in: container.mainContext, at: date, calendar: calendar)
+            return intent.answer(after: values, in: container.mainContext, calendar: calendar, locale: locale)
+        }
+        XCTAssertEqual(try answer(intent("점심", 9_000, .krw, .food)), "점심 ₩9,000 기록했어요.")
+
+        container.mainContext.insert(CategoryBudget(category: .food, limit: Money(minorUnits: 20_000, currency: .krw)))
+        container.mainContext.insert(CategoryBudget(scope: .total, limit: Money(minorUnits: 30_000, currency: .krw)))
+        XCTAssertEqual(
+            try answer(intent("저녁", 12_000, .krw, .food)),
+            "저녁 ₩12,000 기록했어요. 식비 예산을 ₩1,000 넘었어요. 전체 예산은 ₩9,000 남았어요."
+        )
+        XCTAssertEqual(
+            try answer(intent("택시", 5_000, .krw, .transport)),
+            "택시 ₩5,000 기록했어요. 전체 예산은 ₩4,000 남았어요."
+        )
+        let dollars = try answer(intent("Book", 3, .usd, .food))
+        XCTAssertTrue(dollars.hasSuffix("기록했어요."), dollars)
+    }
+
     func testBrokenValuesAreNotSaved() throws {
         assertInvalid(intent("  ", 1_000), .emptyTitle)
         for amount in [0, -1, 0.4, 12.5, .infinity, .nan, 1e30, 100_000_000_000_001] {
