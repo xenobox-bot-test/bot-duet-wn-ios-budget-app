@@ -1047,12 +1047,22 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["나눠 낼 금액 알려 주기"].exists, app.debugDescription)
         XCTAssertTrue(text(containing: "2명이 나눠 내기").exists)
         capture("year of one tag")
+        app.navigationBars["#gym"].buttons["지출 추가"].tap()
+        enter("Shoes", into: "내용")
+        enter("50000", into: "금액")
+        app.navigationBars.buttons["저장"].tap()
+        let shoes = text(containing: "Shoes")
+        for _ in 0..<4 where !shoes.appears(within: 3) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(shoes.exists, app.debugDescription)
+        capture("expense added with a tag")
         app.tabBars.buttons["지출"].tap()
         XCTAssertTrue(text(containing: "Lunch").appears(within: 10))
 
         app.searchFields.firstMatch.tap()
         app.searchFields.firstMatch.typeText("gym\n")
-        XCTAssertTrue(text(containing: "찾은 지출 3건, ₩150,000").appears(within: 10))
+        XCTAssertTrue(text(containing: "찾은 지출 4건, ₩200,000").appears(within: 10))
         let average = app.staticTexts.matching(NSPredicate(
             format: "label BEGINSWITH %@ AND label ENDSWITH %@", "한 번에 평균 ₩50,000, 약 ", "일마다, 마지막은 오늘"
         ))

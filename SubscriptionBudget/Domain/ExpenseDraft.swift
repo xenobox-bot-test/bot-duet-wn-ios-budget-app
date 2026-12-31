@@ -23,6 +23,7 @@ struct ExpenseDraft: Equatable {
     var category = SpendingCategory.other
     var note = ""
     var receipt: Data?
+    private var startingNote = ""
 
     init(today: Date) {
         spentAt = today
@@ -43,6 +44,12 @@ struct ExpenseDraft: Equatable {
         spentAt = today < interval.start ? interval.start : lastDay
     }
 
+    init(tag: String, today: Date, in period: Range<Date>, lastDay: Date?) {
+        self.init(today: period.contains(today) ? today : lastDay ?? period.lowerBound)
+        startingNote = "\(tag) "
+        note = startingNote
+    }
+
     init(expense: Expense, calendar: Calendar, locale: Locale = .current) throws {
         let money = try expense.money()
         title = expense.title
@@ -55,7 +62,7 @@ struct ExpenseDraft: Equatable {
     }
 
     var isUntouched: Bool {
-        title.isEmpty && amountText.isEmpty && note.isEmpty && receipt == nil
+        title.isEmpty && amountText.isEmpty && note == startingNote && receipt == nil
     }
 
     mutating func fill(from frequent: FrequentExpense, locale: Locale = .current) {
@@ -94,6 +101,8 @@ struct ExpenseDraft: Equatable {
     var next: ExpenseDraft {
         var draft = ExpenseDraft(today: spentAt)
         draft.currency = currency
+        draft.startingNote = startingNote
+        draft.note = startingNote
         return draft
     }
 
