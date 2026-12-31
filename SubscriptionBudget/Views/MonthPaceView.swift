@@ -16,7 +16,9 @@ struct MonthPaceView: View {
     var body: some View {
         List {
             if let pace, let series = series(in: pace) {
-                content(of: series, in: pace)
+                let day = min(chosenDay ?? pace.dayCount, pace.dayCount)
+                content(of: series, on: day, in: pace)
+                changes(in: series.currency, through: day)
             } else {
                 Text("비교할 기록이 없어요")
                     .foregroundStyle(Color.supporting)
@@ -27,12 +29,20 @@ struct MonthPaceView: View {
     }
 
     private var pace: MonthPace? {
+        makePace(of: nil)
+    }
+
+    private func makePace(of category: SpendingCategory?) -> MonthPace? {
         let margin = 65.0 * 24 * 60 * 60
         return try? MonthPace(
             expenses: expenses
-                .filter { abs($0.spentAt.timeIntervalSince(month)) < margin }
+                .filter {
+                    abs($0.spentAt.timeIntervalSince(month)) < margin
+                        && (category == nil || $0.category == category)
+                }
                 .map { try $0.datedAmount(in: calendar) },
             subscriptions: subscriptions.filter(\.hasPayments).map { try $0.planned(in: calendar) },
+            category: category,
             monthOf: month,
             today: today,
             calendar: calendar
@@ -44,8 +54,31 @@ struct MonthPaceView: View {
     }
 
     @ViewBuilder
-    private func content(of series: MonthPace.Series, in pace: MonthPace) -> some View {
-        let day = min(chosenDay ?? pace.dayCount, pace.dayCount)
+    private func changes(in currency: Currency, through day: Int) -> some View {
+        let paces: [SpendingCategory: MonthPace] = SpendingCategory.allCases
+            .reduce(into: [:]) { $0[$1] = makePace(of: $1) }
+        let changes = CategoryChange.all(in: paces, currency: currency, through: day)
+        if !changes.isEmpty {
+            Section {
+                ForEach(changes) { change in
+                    AdaptiveRow {
+                        HStack {
+                            CategoryIcon(category: change.category)
+                            Text(change.category.displayName)
+                        }
+                    } trailing: {
+                        Text(change.sentence(locale: locale))
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            } header: {
+                Text("분류별로 달라진 돈")
+                    .foregroundStyle(Color.supporting)
+            }
+        }
+    }
+
+    private func content(of series: MonthPace.Series, on day: Int, in pace: MonthPace) -> some View {
         Section {
             if pace.series.count > 1 {
                 Picker("통화", selection: Binding(get: { series.currency }, set: { chosenCurrency = $0 })) {

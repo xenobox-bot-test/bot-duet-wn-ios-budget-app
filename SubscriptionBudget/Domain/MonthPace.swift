@@ -30,6 +30,7 @@ struct MonthPace: Equatable, Sendable {
     init?(
         expenses: [DatedAmount],
         subscriptions: [PlannedSubscription],
+        category: SpendingCategory? = nil,
         monthOf date: Date,
         today: Date,
         calendar: Calendar
@@ -45,6 +46,7 @@ struct MonthPace: Equatable, Sendable {
         func amountsByDay(in month: DateInterval, before end: Date) -> [[Money]] {
             let payments = MonthlyPlan(subscriptions: subscriptions, monthOf: month.start, calendar: calendar)
                 .payments
+                .filter { category == nil || $0.category == category }
                 .map { DatedAmount(money: $0.money, date: $0.date) }
             let spent = Dictionary(
                 grouping: (expenses + payments).filter {

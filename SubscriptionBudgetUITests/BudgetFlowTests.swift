@@ -480,7 +480,15 @@ final class BudgetFlowTests: XCTestCase {
             app.buttons["이전 날"].tap()
             XCTAssertTrue(app.staticTexts["\(today - 1)일까지 쓴 돈"].appears(within: 10))
             XCTAssertTrue(app.buttons["다음 날"].isEnabled)
+            app.buttons["다음 날"].tap()
+            XCTAssertTrue(app.staticTexts["\(today)일까지 쓴 돈"].appears(within: 10))
         }
+        let food = text(containing: "식비, ₩215,000 덜 썼어요")
+        for _ in 0..<3 where !food.exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(food.exists, app.debugDescription)
+        capture("changes by category")
         app.navigationBars["날마다 비교"].buttons.firstMatch.tap()
         let share = app.buttons["이 달 요약 보내기"]
         for _ in 0..<4 where !share.exists {
