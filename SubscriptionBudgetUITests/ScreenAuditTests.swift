@@ -311,6 +311,15 @@ final class ScreenAuditTests: XCTestCase {
             var previous: [String]?
             for _ in 0..<14 {
                 if app.canTap(element) { return }
+                if element.exists, element.isHittable, app.isUnderTheTitle(element) {
+                    upper.press(
+                        forDuration: 0.1,
+                        thenDragTo: upper.withOffset(CGVector(dx: 0, dy: 200)),
+                        withVelocity: .slow,
+                        thenHoldForDuration: 0.2
+                    )
+                    if app.canTap(element) { return }
+                }
                 let current = try? allTexts().map(\.description)
                 if let current, current == previous { break }
                 previous = current
